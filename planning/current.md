@@ -32,7 +32,14 @@ The [first Windows job](https://github.com/austin-thompson/agentic-workspace/act
 
 The resumed root session and a separate agent with no inherited conversation discovered all five skills. The agent audited the workspace without changing Git status and recovered the next action from the new task and local checkpoint. Vim followed the knowledge index to the decision template.
 
-Main protections remain unverified and unchanged. The authenticated owner has admin rights, but the connector lacks settings operations and no authenticated CLI was available. Check private repository plan support and existing rules before making changes. Preserve stronger rules. Require a PR, resolved conversations and both `integration (windows-latest)` and `integration (ubuntu-latest)`. Block force pushes and deletion. Add no approval count for this solo repository. CI requests only contents read and disables checkout credential persistence.
+## Main branch protections
+
+Verified on 2026-12-22 through GitHub's active rules for `main`. Both repositories require a PR, resolved review threads and up-to-date passing checks. Both block branch deletion and force pushes. Neither requires an approving review.
+
+- [Workspace rules](https://api.github.com/repos/austin-thompson/agentic-workspace/rules/branches/main) require `integration (windows-latest)` and `integration (ubuntu-latest)`.
+- [Market Suite rules](https://api.github.com/repos/austin-thompson/osrs-market-suite/rules/branches/main) require `lint-type-test` and `market`.
+
+Recheck these rules when renaming CI jobs or changing merge settings.
 
 Scope covers [Phases 0 and 1](backlog.md). The live project was clean on main and the original health check passed. The independent code review found a stale temporary checkpoint collision and omitted task and research links. Unique temporary writes and expanded candidate coverage address both. Regression cases cover stale files and broken links in both areas. Windows verification explicitly selects Git Bash after an initial WSL launcher collision.
 

@@ -11,7 +11,7 @@
 | P0-007 | Four verification modes | Implemented |
 | P0-008 | GitHub workflow | [PR run passed](https://github.com/austin-thompson/agentic-workspace/actions/runs/50948467971) |
 | P0-009 | Windows and Ubuntu | Local and hosted pass at 7f9fe7a |
-| P0-010 | [Protection recommendations](../docs/verification.md) | Settings access blocked |
+| P0-010 | [Main branch protections](current.md#main-branch-protections) | Verified 2026-12-22 |
 | P0-011 | [Development loop](../workflows/development-loop.md) | Documented |
 | P0-012 | Checkpoint and retry recovery | Local pass |
 | P0-013 | Independent review and resolutions | See current |
@@ -36,7 +36,13 @@
 
 See [current progress](current.md) for the integration baseline and remaining operational checks.
 
+## One-time recovery exercise
+
+On a fresh machine or disposable VM, follow the README using only published repositories and the documented recovery sources. Restore the registered clone, run `ws doctor` and workspace acceptance, then recover an indexed decision and identify the next Market task. Record missing prerequisites and any dependence on the original machine. Keep credentials and private data out of the evidence.
+
 ## CLI usability
+
+[P2-013](../tasks/P2-013.md) plans [agent interoperability](agent-interoperability.md), including instruction discovery, accurate task state and handoff tests across clients.
 
 [P7-003](../tasks/P7-003.md) covers post-merge cleanup and offline warnings for Git and planning records.
 
