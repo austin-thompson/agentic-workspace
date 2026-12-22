@@ -46,7 +46,7 @@ def validate(root):
             "registry schema")
     for path in (root / "scripts").glob("*.sh"):
         run(root, "bash", "-n", str(path))
-    for name in "workspace-audit code-review session-handoff research project-bootstrap".split():
+    for name in "workspace-audit code-review session-handoff research project-bootstrap deliver".split():
         skill = root / ".agents/skills" / name / "SKILL.md"
         require(skill.is_file() and re.fullmatch(
             rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
@@ -104,6 +104,8 @@ def suite(temp, level, files):
     validate(root)
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
+    from cli import launcher_contract, caller_contract
+    launcher_contract(root, ENV)
     before = snapshot(root)
     run(root, "bash", "scripts/bootstrap.sh")
     require(before == snapshot(root), "bootstrap changed existing state")
@@ -150,6 +152,8 @@ def suite(temp, level, files):
     health()
     git(root, "add", "-A")
     require(git(root, "diff", "--cached", "--name-only") == ".env.example", "unsafe staging")
+    require(json.loads(run(root, "bash", "scripts/ws", "--json", "context"))["data"]["dirty"],
+            "staged-only workspace change hidden")
     require(snapshot(project) == project_before,
             "project changed")
     print("PASS registry failure cases, read-only health, isolation and staging", flush=True)
@@ -181,6 +185,7 @@ def suite(temp, level, files):
             and event("review") == "awaiting-acceptance", "recovery")
     print("PASS negative controls, retry cap, restart and review gate")
     working_day(root, ENV, snapshot, project)
+    caller_contract(root, ENV, project, snapshot)
     from parallel_day import parallel_day
     parallel_day(root, ENV, git, snapshot)
 

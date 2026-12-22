@@ -1,0 +1,74 @@
+"""Metadata for help, shell completion and agent discovery."""
+COMMANDS = {
+    "help": ("[TOPIC]", "Show usage or help for a command."),
+    "status": ("", "Check workspace and registered clones."),
+    "projects": ("", "List registered projects. A star marks the active one."),
+    "doctor": ("", "Report dependencies and run live preflight."),
+    "version": ("", "Print the workspace CLI version."),
+    "morning": ("", "Check health and list tasks."),
+    "check": ("", "Run live preflight and disposable acceptance."),
+    "handoff": ("ID", "Read the task, checkpoint history and next step."),
+    "tasks": ("", "List tasks and local stages."),
+    "add": ('"TITLE"', "Create a shareable Markdown task in the P0 queue."),
+    "start": ("ID EVIDENCE", "Begin a ready task with baseline evidence."),
+    "blocked": ("ID REASON", "Pause a working or verified task."),
+    "done": ("ID EVIDENCE", "Record passing checks. Independent review is still required."),
+    "task": ("ACTION ...", "Manage tasks and record progress with evidence."),
+    "plan": ("ID [ID ...]", "Group selected tasks by stage for today."),
+    "recall": ("QUERY", "Search portable knowledge for literal text."),
+    "run": ("morning | check | handoff ID", "Run a named routine."),
+    "remote": ("ID REVISION", "Read the committed title at an exact approved HEAD."),
+    "combine": ("BASE LEFT RIGHT", "Test two trusted writer commits in a temporary clone."),
+    "context": ("", "Identify the workspace and caller repository."),
+    "commands": ("", "Discover available commands and arguments."),
+    "completion": ("bash | powershell", "Print a shell completion script for this session."),
+    "deliver": ("", "Read the Codex delivery skill without executing it."),
+}
+
+TASK_ACTIONS = "list create show next start fail block resume verify review accept"
+
+
+def catalog():
+    return [{"name": key, "arguments": spec, "description": description}
+            for key, (spec, description) in COMMANDS.items()]
+
+
+def help_text(topic):
+    spec, description = COMMANDS[topic]
+    text = f"Usage: ws {topic} {spec}\n{description}"
+    if topic in {"task", "tasks"}:
+        text += """
+  ws task list | create ID TITLE | show ID | next ID
+  ws task start|fail|block|resume|verify|review|accept ID EVIDENCE
+  ws add "Review docs"    Create a shareable task
+  ws start 12 "Baseline checked"    12 means P0-012"""
+    return text
+
+
+def completion(shell):
+    names = " ".join(COMMANDS)
+    if shell == "bash":
+        return """_workspace_complete() {
+    local choices='NAMES'
+    if [[ $COMP_CWORD -gt 1 ]]; then
+        case "${COMP_WORDS[1]}" in
+            task) choices='ACTIONS' ;;
+            run) choices='morning check handoff' ;;
+            completion) choices='bash powershell' ;;
+            help|--json) ;;
+            *) return 0 ;;
+        esac
+    fi
+    COMPREPLY=( $(compgen -W "$choices" -- "${COMP_WORDS[COMP_CWORD]}") )
+}
+complete -F _workspace_complete ws""".replace("NAMES", names).replace("ACTIONS", TASK_ACTIONS)
+    return """Register-ArgumentCompleter -Native -CommandName ws -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    $choices = 'NAMES'
+    switch ($commandAst.CommandElements[1].Value) {
+        'task' { $choices = 'ACTIONS' }
+        'run' { $choices = 'morning check handoff' }
+        'completion' { $choices = 'bash powershell' }
+    }
+    $choices.Split(' ') | Where-Object { $_.StartsWith($wordToComplete) }
+}""".replace("NAMES", names).replace("ACTIONS", TASK_ACTIONS)
