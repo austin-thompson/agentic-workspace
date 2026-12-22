@@ -251,13 +251,23 @@ def main(args):
             return data
         case ["doctor"]:
             from action_checks import warnings_for
+            from maintenance import git_warnings, record_warnings
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
-            for name in [".", *context()["projects"]]:
+            registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
+            projects = re.findall(r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
+                                  r"    default_branch: ([\w][-\w./]*)$", registry, re.M | re.ASCII)
+            for name, remote, branch in [(".", "origin", "main"), *projects]:
                 repo = ROOT / name
-                if (repo / ".git").is_dir() and repo.resolve() == repo:
+                if (repo / ".git").exists() and repo.resolve() == repo:
                     for warning in warnings_for(repo):
                         print(f"WARN {name}/{warning}", flush=True)
+                    for warning in git_warnings(repo, remote + "/" + branch):
+                        print(f"WARN {name} {warning}", flush=True)
+            def accepted(task):
+                return ID.fullmatch(task) and checkpoint(task)["stage"] == "accepted"
+            for warning in record_warnings(ROOT, accepted):
+                print(f"WARN {warning}", flush=True)
             script("verify.sh", "preflight")
         case ["combine", base, left, right]:
             if JSON_MODE:

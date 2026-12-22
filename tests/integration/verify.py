@@ -110,6 +110,54 @@ def action_contract(temp):
     print("PASS offline Actions maintenance checks", flush=True)
 
 
+def maintenance_contract(root, project, other, target):
+    def doctor():
+        return run(root, "bash", "scripts/ws", "doctor")
+
+    git(project, "branch", "--set-upstream-to", target)
+    (other / "new file").write_bytes(b"shared")
+    git(other, "add", "tracked", "new file")
+    blob = git(other, "rev-parse", ":new file")
+    git(other, "update-index", "--add", "--cacheinfo", f"120000,{blob},link")
+    git(other, "update-index", "--force-remove", "retired")
+    git(other, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+        "commit", "-qm", "upstream change")
+    git(project, "update-ref", "refs/remotes/" + target, "isolated")
+    git(project, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+        "commit", "--allow-empty", "-qm", "local")
+    (project / "tracked").write_text("isolated edit")
+    (project / "new file").write_bytes(b"shared")
+    (project / "link").write_bytes(b"shared")
+    git(project, "update-index", "--force-remove", "retired")
+    (project / ".gitignore").write_text("retired\n")
+    (project / "retired").write_text("unpublished replacement")
+    task = root / "tasks/P7-999.md"
+    handoff = root / "tasks/P7-999-handoff.md"
+    task.write_text("# Fixture\n\nStatus: complete\n")
+    handoff.write_text("# Resume")
+    plan = root / "planning/fixture.md"
+    plan.write_text("Review by: 2001-01-01\n")
+    before = snapshot(root)
+    output = doctor()
+    require(before == snapshot(root), "doctor mutated fixture")
+    require("'link' matches" not in output and "'retired' matches" not in output,
+            "mistook symlink or ignored replacement for a duplicate")
+    for message in ["diverged", "'tracked' matches " + target, "'new file' matches " + target,
+                    "linked worktree isolated",
+                    "P7-999-handoff.md", "fixture.md overdue"]:
+        require(message in output, "missing doctor warning " + message)
+    task.write_text("# Fixture\n\nStatus: active\n")
+    plan.write_text("Review by: 2999-01-01\n")
+    (project / "tracked").write_text("unique local work")
+    git(project, "add", "tracked")
+    (project / "tracked").write_text("isolated edit")
+    (project / "new file").write_bytes(b"unique")
+    output = doctor()
+    for message in ["matches " + target, "P7-999-handoff.md", "fixture.md overdue"]:
+        require(message not in output, "stale warning " + message)
+    print("PASS offline maintenance warnings and recovery", flush=True)
+
+
 def suite(temp, level, files):
     # Keep all Git metadata, hooks, identity and indexes independent of the host.
     for key in list(ENV):
@@ -159,6 +207,7 @@ def suite(temp, level, files):
         project = root / rel
         project.mkdir()
         (project / "tracked").write_text("initial")
+        (project / "retired").write_text("initial")
         seed(project)
         git(project, "remote", "add", remote, "https://example.invalid/fixture")
         git(project, "update-ref", f"refs/remotes/{remote}/{branch}", "HEAD")
@@ -185,6 +234,7 @@ def suite(temp, level, files):
     require(snapshot(project) == project_before,
             "project changed")
     print("PASS registry failure cases, read-only health, isolation and staging", flush=True)
+    maintenance_contract(root, project, other, f"{remote}/{branch}")
     if level != "acceptance":
         return
     ignore = root / ".gitignore"
