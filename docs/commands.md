@@ -1,6 +1,6 @@
 # Workspace command contract
 
-Run `bash scripts/ws` from the workspace root using Git Bash or Linux and Python 3.10+. An explicit path to the script works from other directories. No installation is needed for this form.
+Run `bash scripts/ws` from the workspace root using Git Bash or Linux and Python 3.10+. An explicit path to the script works from other directories. No installation is needed for this form. GitHub CLI (`gh`) is optional and used only for hosted PR workflows; offline workspace commands and tests run without it.
 
 ## Setup and removal
 
@@ -45,7 +45,7 @@ If a check fails, record `task fail` with a diagnosis. Three failures block prog
 
 ## Maintenance warnings
 
-`ws doctor` uses local state only. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
+`ws doctor` uses local state only. It prints local Python, Bash, Git and optional GitHub CLI (`gh`) versions without querying remote hosts or credentials; missing or broken `gh` never fails preflight. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
 
 - **Git** checks branches with commits on both sides of their tracking ref. It compares the workspace with cached `origin/main` and each registered clone with its configured remote and default branch. It flags changed paths matching upstream, including byte-identical untracked additions up to 1 MiB. It skips conflicting staged versions.
 - **Worktrees** are candidates when the linked branch tip is reachable from the default branch. This can include new branches and miss squash merges. Check ownership, local edits and ignored files separately.
