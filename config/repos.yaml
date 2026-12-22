@@ -1,0 +1,4 @@
+repositories:
+  - path: repo/osrs-price-forecaster
+    remote: origin
+    default_branch: main
