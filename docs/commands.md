@@ -22,6 +22,6 @@ bash scripts/ws task start P2-101 "Reviewed baseline and scoped the change"
 bash scripts/ws task next P2-101
 ```
 
-Edit the task with actual next actions and checks. After an interruption, run `bash scripts/ws run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `bash scripts/ws run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. The checkpoint ends at awaiting-acceptance.
+Edit the task with actual next actions and checks. After an interruption, run `bash scripts/ws run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `bash scripts/ws run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. Only after approval, use `task accept ID EVIDENCE` to close the local checkpoint. It cannot grant authorization or reopen a task.
 
 If a check fails, record `task fail` with a diagnosis. Three failures block progress. Use `task block` for an external dependency. Record the resolution with `task resume` only when authorized. The failure count persists.

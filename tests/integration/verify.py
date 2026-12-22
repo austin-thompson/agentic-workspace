@@ -181,6 +181,8 @@ def suite(temp, level, files):
             and event("review") == "awaiting-acceptance", "recovery")
     print("PASS negative controls, retry cap, restart and review gate")
     working_day(root, ENV, snapshot, project)
+    from parallel_day import parallel_day
+    parallel_day(root, ENV, git, snapshot)
 
 
 if __name__ == "__main__":

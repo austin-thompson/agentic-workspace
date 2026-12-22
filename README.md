@@ -9,6 +9,8 @@ Open this directory in Git Bash and launch Codex here so it can discover the wor
 
 ### Daily use
 
+See [workspace operations](docs/operations.md) for mobile lookup, decision recovery, daily planning and two-writer integration. The [audit guide](automations/README.md) explains the optional weekly check.
+
 From Git Bash or Linux, run the [workspace commands](docs/commands.md) with Python 3.10+ available.
 
 ```bash

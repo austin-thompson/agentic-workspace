@@ -9,19 +9,24 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
 ID = re.compile(r"P[0-7]-[0-9]{3}")
-EVENTS = {"start", "fail", "block", "resume", "verify", "review"}
+EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
 NEXT = {
     "ready": "Check the baseline and start the task.",
     "working": "Inspect the diff, finish the next action and verify with evidence.",
     "blocked": "Resolve the blocker and obtain required approval before resume.",
     "verified": "Obtain independent review and record the result.",
     "awaiting-acceptance": "Stop for human acceptance.",
+    "accepted": "Complete. Retain the evidence.",
 }
 HELP = """Usage: bash scripts/ws COMMAND
   help | status
+  remote ID REVISION
+  recall QUERY
+  plan ID [ID ...]
+  combine BASE LEFT RIGHT
   task list | task create ID TITLE
   task show ID | task next ID
-  task start|fail|block|resume|verify|review ID EVIDENCE
+  task start|fail|block|resume|verify|review|accept ID EVIDENCE
   run morning | run check | run handoff ID
 Use a task ID such as P2-001. Quote titles and evidence containing spaces."""
 
@@ -102,8 +107,44 @@ def task_command(action, task, *values):
     print(task, state["stage"], NEXT[state["stage"]])
 
 
+def daily_plan(tasks):
+    if not tasks or len(tasks) != len(set(tasks)):
+        usage()
+    groups = {stage: [] for stage in ("working", "ready", "verified", "blocked",
+                                      "awaiting-acceptance", "accepted")}
+    for task in tasks:
+        title = record(task).read_text(encoding="utf8").partition("\n")[0].lstrip("# ")
+        groups[checkpoint(task)["stage"]].append(f"- {task} {title}")
+    from datetime import date
+    print("# Daily plan", date.today())
+    for stage, lines in groups.items():
+        if lines:
+            print("##", stage, NEXT[stage])
+            print(*lines, sep="\n")
+
+
 def main(args):
     match args:
+        case ["combine", base, left, right]:
+            from combine import combine
+            combine(ROOT, base, left, right)
+        case ["plan", *tasks]:
+            daily_plan(tasks)
+        case ["recall", query]:
+            if not query.strip() or len(query.splitlines()) != 1:
+                usage()
+            execute("git", "grep", "--untracked", "--no-color", "-n", "-i", "-F",
+                    "-e", query, "--", "knowledge/*.md")
+        case ["remote", task, revision]:
+            if not ID.fullmatch(task) or not re.fullmatch("[a-f0-9]{40}", revision):
+                usage()
+            if revision != execute("git", "rev-parse", "HEAD", capture=True):
+                raise ValueError("Revision changed. Review the current commit.")
+            raw = subprocess.check_output(["git", "show", f"{revision}:tasks/{task}.md"], cwd=ROOT)
+            title = raw.partition(b"\n")[0].decode("utf8").rstrip("\r")
+            if not title.startswith("# ") or not title[2:].strip():
+                raise ValueError("Missing task heading")
+            print(task, revision, json.dumps(title[:160]))
         case [] | ["help" | "--help" | "-h"]:
             print(HELP)
         case ["status"]:

@@ -1,0 +1,34 @@
+name: Workspace audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/audit.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audit.yml']
+  schedule:
+    - cron: '17 9 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: workspace-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event_name != 'schedule' || vars.WS_WEEKLY_AUDIT == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check portable workspace
+        id: verify
+        run: bash scripts/verify.sh targeted
+      - name: Record evidence
+        if: always()
+        env:
+          OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          printf 'Targeted audit of `%s` on %s finished with %s (attempt %s).\n' \
+            "$GITHUB_SHA" "$GITHUB_EVENT_NAME" "$OUTCOME" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"

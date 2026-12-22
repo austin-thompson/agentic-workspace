@@ -1,6 +1,14 @@
-# Phase 2 workspace commands
+# Workspace integration
 
-[P2-001](../tasks/P2-001.md) builds on a28d21d on local branch workspace/phase-2. See the [command guide](../docs/commands.md). Stop before publication and Phase 3.
+The owner authorized Phases 3 through 7 from c325085. The [backlog](backlog.md) links each task and its acceptance scenario. Use [operations](../docs/operations.md) and [automation](../automations/README.md) to reproduce the checks. Confirm the exact reviewed revision and hosted results in the integration PR. Owner approval is required for a radical architecture change.
+
+The workstation remains local-first. No service listens for commands. Remote title lookup uses GitHub Actions and shareable tasks. The weekly audit job is opt-in. Hosted smoke runs cover the workflow code, while a real phone session and a clock-triggered run are separate operational checks. No private accounts are connected for planning.
+
+Windows Git Bash and Ubuntu WSL passed local acceptance including the simulated day and isolated writer fixtures. Independent review prompted checks before checkout, strict first-line title validation and unique fixture names. A fresh reviewer recovered the indexed decision with `bash scripts/ws recall "personal state"`. The Phase 1 and 2 owner approvals are recorded in local checkpoints.
+
+## Phase 2 workspace commands
+
+[P2-001](../tasks/P2-001.md) merged in [PR #2](https://github.com/austin-thompson/agentic-workspace/pull/2) at c325085. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50952418822) passed. See the [command guide](../docs/commands.md).
 
 The initial CLI test failed with exit 127 before implementation. The first Windows and Ubuntu simulations then passed. Independent review identified mismatched checkpoint identity, fixture ID collisions and option-like evidence. Regression checks cover all three. Use `bash scripts/ws run handoff P2-001` for the latest local verification and review evidence.
 
