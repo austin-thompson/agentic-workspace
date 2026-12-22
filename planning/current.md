@@ -1,5 +1,7 @@
 # Workspace integration
 
+[P2-012](../tasks/P2-012.md) records the confirmed collaboration and design preferences. The [Market handoff](../tasks/OSRS-003-handoff.md) covers separate project work.
+
 The [CLI delivery](../tasks/P2-011.md) starts from 6297338 after [PR #4](https://github.com/austin-thompson/agentic-workspace/pull/4). The dashboard, user launchers, task shortcuts and schema 1 JSON interface share one workspace checkout. Use `ws --json handoff P2-011` for local evidence and the PR for hosted checks. The [delivery skill](../.agents/skills/deliver/SKILL.md) respects the scope of each request.
 
 ## Original roadmap
