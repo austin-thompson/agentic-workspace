@@ -1,10 +1,14 @@
 """Local workspace command interface. All operations run from the workspace root."""
+from contextlib import redirect_stdout, redirect_stderr
+import difflib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+from cli_help import COMMANDS, catalog, completion, help_text
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
@@ -18,7 +22,16 @@ NEXT = {
     "awaiting-acceptance": "Stop for human acceptance.",
     "accepted": "Complete. Retain the evidence.",
 }
-HELP = """Usage: bash scripts/ws COMMAND
+VERSION = "1.3.0"
+ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
+           "check": ["run", "check"], "handoff": ["run", "handoff"],
+           "start": ["task", "start"], "blocked": ["task", "block"],
+           "done": ["task", "verify"]}
+HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
+  morning | tasks | projects | doctor | version
+  add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
+  check | handoff ID | context | commands | deliver
+  help TOPIC | completion bash|powershell
   help | status
   remote ID REVISION
   recall QUERY
@@ -32,13 +45,19 @@ Use a task ID such as P2-001. Quote titles and evidence containing spaces."""
 
 
 def usage():
-    print(HELP, file=sys.stderr)
+    if CURRENT and CURRENT[0] not in COMMANDS:
+        suggestion = difflib.get_close_matches(CURRENT[0], COMMANDS, n=1)
+        print("Unknown command." + (f" Try ws {suggestion[0]}." if suggestion else ""), file=sys.stderr)
+    print(help_text(CURRENT[0]) if CURRENT and CURRENT[0] in COMMANDS else HELP, file=sys.stderr)
     raise SystemExit(2)
 
 
 def execute(*args, capture=False):
-    result = subprocess.run(args, cwd=ROOT, check=True, text=True,
-                            stdout=subprocess.PIPE if capture else None)
+    result = subprocess.run(args, cwd=ROOT, check=True, text=True, encoding="utf8",
+                            stderr=subprocess.PIPE if JSON_MODE else None,
+                            stdout=subprocess.PIPE if capture or JSON_MODE else None)
+    if JSON_MODE and not capture:
+        print(result.stdout, end="")
     return result.stdout.strip() if capture else None
 
 
@@ -47,11 +66,10 @@ def script(name, *args):
 
 
 def status():
-    branch = execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True)
-    revision = execute("git", "rev-parse", "--short", "HEAD", capture=True)
-    changes = execute("git", "status", "--porcelain", capture=True)
-    print(branch, revision, "dirty" if changes else "clean", flush=True)
+    data = context()
+    print(data["branch"], data["revision"][:7], "dirty" if data["dirty"] else "clean", flush=True)
     script("health-check.sh")
+    return {**data, "healthy": True}
 
 
 def checkpoint(task, event="status", evidence=""):
@@ -72,7 +90,7 @@ def record(task):
     return path
 
 
-def list_tasks():
+def task_rows():
     if not TASKS.is_dir() or TASKS.resolve() != TASKS:
         raise ValueError("Missing or unsafe tasks directory")
     for path in sorted(TASKS.glob("*.md")):
@@ -80,7 +98,14 @@ def list_tasks():
         if ID.fullmatch(task):
             text = record(task).read_text(encoding="utf8")
             stage = checkpoint(task)["stage"]
-            print(task, stage, text.partition("\n")[0].lstrip("# "))
+            yield {"id": task, "stage": stage, "title": text.partition("\n")[0].lstrip("# ")}
+
+
+def list_tasks():
+    rows = list(task_rows())
+    for row in rows:
+        print(row["id"], row["stage"], row["title"])
+    return rows
 
 
 def task_command(action, task, *values):
@@ -97,14 +122,32 @@ def task_command(action, task, *values):
         with path.open("x", encoding="utf8") as out:
             out.write("# " + values[0].strip() + "\n" + template.partition("\n")[2])
         print("Created", path.relative_to(ROOT))
-        return
+        return {"id": task, "stage": "ready", "path": path.relative_to(ROOT).as_posix()}
     if not path.is_file():
         raise ValueError("Missing task " + task)
     state = checkpoint(task, action, values[0]) if action in EVENTS else checkpoint(task)
+    result = {"id": task, "stage": state["stage"], "next": NEXT[state["stage"]],
+              "failures": state["failures"]}
     if action in {"show", "handoff"}:
-        print(path.read_text(encoding="utf8"))
+        result.update(record=path.read_text(encoding="utf8"), history=state["history"])
+        print(result["record"])
         print(json.dumps(state, indent=2, ensure_ascii=False))
     print(task, state["stage"], NEXT[state["stage"]])
+    return result
+
+
+def short_id(value):
+    return f"P0-{int(value):03d}" if re.fullmatch("[0-9]{1,3}", value) else value
+
+
+def add_task(title):
+    backlog = (ROOT / "planning/backlog.md").read_text(encoding="utf8")
+    reserved = set(re.findall(r"\bP0-[0-9]{3}\b", backlog))
+    for number in range(1, 1000):
+        task = short_id(str(number))
+        if task not in reserved and not record(task).exists() and not (ROOT / "scratch/runs" / task).exists():
+            return task_command("create", task, title)
+    raise ValueError("P0 queue full. Use ws task create with an unused full ID.")
 
 
 def daily_plan(tasks):
@@ -121,15 +164,91 @@ def daily_plan(tasks):
         if lines:
             print("##", stage, NEXT[stage])
             print(*lines, sep="\n")
+    return {"date": date.today().isoformat(), "groups": groups}
+
+
+def context():
+    caller = Path(os.environ.get("WS_CALLER", ROOT))
+    result = subprocess.run(["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
+                            capture_output=True, text=True, encoding="utf8")
+    repo = Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
+    registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
+    projects = re.findall(r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$", registry, re.M)
+    active = next((p for p in projects if repo == ROOT / p), None)
+    kind = "registered" if active else "workspace" if repo == ROOT else "unregistered" if repo else "outside"
+    return {"workspace": str(ROOT), "kind": kind, "project": active, "projects": projects,
+            "repository": str(repo) if repo else None,
+            "branch": execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True),
+            "revision": execute("git", "rev-parse", "HEAD", capture=True),
+            "dirty": bool(execute("git", "status", "--porcelain", capture=True))}
+
+
+def dashboard():
+    data = context()
+    health = subprocess.run([os.environ["WORKSPACE_BASH"], "scripts/health-check.sh"],
+                            capture_output=True, text=True)
+    data["healthy"] = health.returncode == 0
+    stages = [row["stage"] for row in task_rows()]
+    data["tasks"] = {stage: stages.count(stage) for stage in NEXT}
+    data["decisions"] = len(list((ROOT / "knowledge/decisions").glob("*.md")))
+    color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    label = "Passing" if data["healthy"] else "Needs attention (ws doctor)"
+    if color:
+        label = ("\033[32m" if data["healthy"] else "\033[31m") + label + "\033[0m"
+    print(f"Workspace  {ROOT.name}   {data['branch']}   {data['revision'][:7]}",
+          "dirty" if data["dirty"] else "clean")
+    print("Health    ", label)
+    print("Context   ", data["kind"], data["project"] or (data["repository"] if data["kind"] == "unregistered" else ""))
+    print(f"Projects   {len(data['projects'])} registered   Decisions   {data['decisions']}")
+    print("Tasks     ", "   ".join(f"{n} {stage}" for stage, n in data["tasks"].items() if n) or "none")
+    print("Usage: ws morning | ws tasks | ws projects | ws recall QUERY | ws help")
+    return data
 
 
 def main(args):
+    if not args:
+        return dashboard()
+    if args[0] in ALIASES:
+        args = ALIASES[args[0]] + args[1:]
     match args:
+        case ["add", title]:
+            return add_task(title)
+        case ["help", topic] if topic in COMMANDS:
+            print(help_text(topic))
+        case ["completion", shell] if shell in {"bash", "powershell"}:
+            print(completion(shell))
+        case ["commands"]:
+            for key in COMMANDS:
+                print(key, *COMMANDS[key])
+            return {"commands": catalog(), "events": sorted(EVENTS), "stages": NEXT}
+        case ["deliver"]:
+            skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(encoding="utf8")
+            print(skill)
+            return {"skill": "deliver", "instructions": skill}
+        case ["version" | "--version"]:
+            print("ws", VERSION)
+            return {"version": VERSION}
+        case ["projects"] | ["context"]:
+            data = context()
+            if args[0] == "projects":
+                for project in data["projects"]:
+                    print("*" if data["project"] == project else "-", project)
+            else:
+                for key, value in data.items():
+                    print(key, value)
+            return data
+        case ["doctor"]:
+            print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
+            execute("git", "--version")
+            script("verify.sh", "preflight")
         case ["combine", base, left, right]:
+            if JSON_MODE:
+                execute(sys.executable, "-B", "-X", "utf8", __file__, *args)
+                return
             from combine import combine
             combine(ROOT, base, left, right)
         case ["plan", *tasks]:
-            daily_plan(tasks)
+            return daily_plan([short_id(task) for task in tasks])
         case ["recall", query]:
             if not query.strip() or len(query.splitlines()) != 1:
                 usage()
@@ -140,35 +259,63 @@ def main(args):
                 usage()
             if revision != execute("git", "rev-parse", "HEAD", capture=True):
                 raise ValueError("Revision changed. Review the current commit.")
-            raw = subprocess.check_output(["git", "show", f"{revision}:tasks/{task}.md"], cwd=ROOT)
+            raw = subprocess.check_output(["git", "show", f"{revision}:tasks/{task}.md"], cwd=ROOT,
+                                          stderr=subprocess.PIPE if JSON_MODE else None)
             title = raw.partition(b"\n")[0].decode("utf8").rstrip("\r")
             if not title.startswith("# ") or not title[2:].strip():
                 raise ValueError("Missing task heading")
             print(task, revision, json.dumps(title[:160]))
-        case [] | ["help" | "--help" | "-h"]:
+            return {"id": task, "revision": revision, "title": title[:160]}
+        case ["help" | "--help" | "-h"]:
             print(HELP)
         case ["status"]:
-            status()
+            return status()
         case ["task", "list"]:
-            list_tasks()
+            return list_tasks()
         case ["task", action, task, *values] if action != "handoff":
-            task_command(action, task, *values)
+            return task_command(action, short_id(task), *values)
         case ["run", "morning"]:
-            status()
-            list_tasks()
+            return {"context": status(), "tasks": list_tasks()}
         case ["run", "check"]:
             script("verify.sh", "preflight")
             script("verify.sh", "acceptance")
         case ["run", "handoff", task]:
-            task_command("handoff", task)
+            return task_command("handoff", short_id(task))
         case _:
             usage()
 
 
-if __name__ == "__main__":
+def run():
     try:
-        main(sys.argv[1:])
-    except subprocess.CalledProcessError:
-        sys.exit(1)
+        return 0, main(CURRENT)
+    except subprocess.CalledProcessError as error:
+        if JSON_MODE and error.stdout:
+            print(error.stdout, file=sys.stderr)
+        if error.stderr:
+            print(error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes)
+                  else error.stderr, file=sys.stderr)
+        elif CURRENT[:1] == ["recall"]:
+            print("No matching knowledge notes.", file=sys.stderr)
+        elif CURRENT[:1] in (["doctor"], ["status"]):
+            print("Check the registry and restore missing clones. See README.md.", file=sys.stderr)
     except (OSError, ValueError) as error:
-        sys.exit(f"ws: {error}")
+        print(f"ws: {error}", file=sys.stderr)
+    except SystemExit as error:
+        return error.code, None
+    return 1, None
+
+
+if __name__ == "__main__":
+    JSON_MODE = sys.argv[1:2] == ["--json"]
+    CURRENT = sys.argv[2:] if JSON_MODE else sys.argv[1:]
+    if JSON_MODE:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code, data = run()
+        if data is None and not code:
+            data = {"output": out.getvalue().strip()}
+        print(json.dumps({"schema": 1, "ok": code == 0, "code": code, "data": data,
+                          "error": (out.getvalue() + err.getvalue()).strip() if code else None}))
+    else:
+        code, _ = run()
+    sys.exit(code)

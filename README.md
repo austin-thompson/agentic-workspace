@@ -6,24 +6,39 @@ Open this directory in Git Bash and launch Codex here so it can discover the wor
 
 ## Quick start
 
-Open Git Bash on Windows or Bash on Linux at the workspace root. The CLI requires Git and Python 3.10+. Run `bash scripts/ws help` directly or define this shortcut for the current shell session.
+From this checkout, run `bash scripts/ws` with Git Bash or Linux Bash and Python 3.10+. To use `ws` from any directory, run the setup command for each environment once.
+
+| Environment | Command from the workspace root |
+| --- | --- |
+| Windows PowerShell or Git Bash | `python scripts/setup_ws.py` |
+| Ubuntu WSL or Linux | `python3 scripts/setup_ws.py` |
+
+Start a new login shell after setup. Windows uses a dedicated user PATH entry. Linux uses `~/.local/bin`, which must be on PATH. The launchers follow this checkout, including branch changes. Remove the old session shortcut with `unset -f ws` in Bash if needed. See [setup and removal](docs/commands.md) before moving the checkout.
 
 ```bash
-ws() { bash scripts/ws "$@"; }
-ws help
-ws run morning
+ws
+ws help tasks
+ws morning
 ws plan P4-001 P5-001
 ws recall "personal state"
-ws run handoff P2-001
+ws handoff P2-001
 ```
 
 ## `ws` command reference
 
-Examples use the shortcut above. You can replace `ws` with `bash scripts/ws` in any command.
+Without setup, replace `ws` with `bash scripts/ws` at the root. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
 
 | Command | What it does |
 | --- | --- |
-| `ws help` | Show usage. Running `ws` alone also works. |
+| `ws` | Show branch, health, active project, task counts and command hints. |
+| `ws help [TOPIC]` | Show usage or focused help. |
+| `ws projects` | List registered projects and mark the active one. |
+| `ws doctor` | Report dependencies and run preflight. |
+| `ws version` | Show CLI version. |
+| `ws tasks`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
+| `ws --json context` | Read machine-readable caller and workspace context. |
+| `ws --json commands` | Discover arguments, task events and stages. |
+| `ws deliver` | Print the [delivery skill](.agents/skills/deliver/SKILL.md). |
 | `ws status` | Show branch, revision, local changes and registered project health. |
 | `ws run morning` | Check status and list tasks. |
 | `ws plan ID [ID ...]` | Group selected tasks by local checkpoint stage for today. |
@@ -36,6 +51,8 @@ Examples use the shortcut above. You can replace `ws` with `bash scripts/ws` in 
 See [workspace operations](docs/operations.md) for GitHub mobile lookup and parallel integration. The [audit guide](automations/README.md) covers the optional weekly check.
 
 ### Manage tasks
+
+Use `ws add "Review docs"` for a fresh shareable task. If the result is `P0-014`, use `ws start 14 "Baseline checked"`, `ws blocked 14 "Waiting for access"` or `ws done 14 "Tests passed"` as appropriate. Resume blocked tasks first. Done records verification and leaves the review and owner gates in place.
 
 Use an unused ID from `P0-000` through `P7-999`. Task files in `tasks/` are shareable. Keep personal tasks in `private/`. Checkpoint history stays local in `scratch/`, so compare it with [durable progress](planning/current.md) when switching machines.
 
@@ -70,6 +87,8 @@ Use `ws task EVENT ID "EVIDENCE"` to record each step. Replace `EVENT` with one 
 See the [command guide](docs/commands.md) for recovery and the [development loop](workflows/development-loop.md) for review gates.
 
 ## Skills and workflows
+
+In a fresh Codex session at this root, request `$deliver` with the goal and boundaries. For example, “Use $deliver to implement the approved phases, review, push a PR and merge after checks pass. Ask about material architecture decisions.” The skill uses the permissions in the current request. Running `ws deliver` only displays its instructions.
 
 - Check the workspace with [workspace-audit](.agents/skills/workspace-audit/SKILL.md) or run the health command below.
 - Follow [task execution](workflows/execution.md) and use [session-handoff](.agents/skills/session-handoff/SKILL.md) to resume later.

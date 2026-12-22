@@ -1,5 +1,11 @@
 # Workspace integration
 
+The [CLI delivery](../tasks/P2-011.md) starts from 6297338 after [PR #4](https://github.com/austin-thompson/agentic-workspace/pull/4). The dashboard, user launchers, task shortcuts and schema 1 JSON interface share one workspace checkout. Use `ws --json handoff P2-011` for local evidence and the PR for hosted checks. The [delivery skill](../.agents/skills/deliver/SKILL.md) respects the scope of each request.
+
+## Original roadmap
+
+Phases 3 through 7 merged in [PR #3](https://github.com/austin-thompson/agentic-workspace/pull/3) at bd3da52. The [integration run](https://github.com/austin-thompson/agentic-workspace/actions/runs/50956858114) passed.
+
 The owner authorized Phases 3 through 7 from c325085. The [backlog](backlog.md) links each task and its acceptance scenario. Use [operations](../docs/operations.md) and [automation](../automations/README.md) to reproduce the checks. Confirm the exact reviewed revision and hosted results in the integration PR. Owner approval is required for a radical architecture change.
 
 The workstation remains local-first. No service listens for commands. Remote title lookup uses GitHub Actions and shareable tasks. The weekly audit job is opt-in. Hosted smoke runs cover the workflow code, while a real phone session and a clock-triggered run are separate operational checks. No private accounts are connected for planning.
