@@ -39,6 +39,8 @@ def snapshot(root):
 
 
 def validate(root):
+    # Windows temp paths can use a short alias while resolved links use long names.
+    root = root.resolve()
     registry = (root / "config/repos.yaml").read_text(encoding="utf8")
     require(re.fullmatch(r"repositories:\n(?:  - path: repo/[\w][\w.-]*\n    remote: [\w][\w.-]*\n    default_branch: [\w][\w./-]*\n?)+", registry, re.ASCII),
             "registry schema")
