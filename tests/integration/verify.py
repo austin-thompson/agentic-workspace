@@ -102,6 +102,8 @@ def suite(temp, level, files):
     require(not (root / "repo").exists(), "unexpected local content")
     run(root, "bash", "scripts/bootstrap.sh")
     validate(root)
+    from workspace_day import command_contract, working_day
+    command_contract(root, ENV, snapshot)
     before = snapshot(root)
     run(root, "bash", "scripts/bootstrap.sh")
     require(before == snapshot(root), "bootstrap changed existing state")
@@ -178,6 +180,7 @@ def suite(temp, level, files):
     require(event("resume") == "working" and event("verify") == "verified"
             and event("review") == "awaiting-acceptance", "recovery")
     print("PASS negative controls, retry cap, restart and review gate")
+    working_day(root, ENV, snapshot, project)
 
 
 if __name__ == "__main__":

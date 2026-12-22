@@ -1,10 +1,16 @@
-# Milestone 1 review checkpoint
+# Phase 2 workspace commands
+
+[P2-001](../tasks/P2-001.md) builds on a28d21d on local branch workspace/phase-2. See the [command guide](../docs/commands.md). Stop before publication and Phase 3.
+
+The initial CLI test failed with exit 127 before implementation. The first Windows and Ubuntu simulations then passed. Independent review identified mismatched checkpoint identity, fixture ID collisions and option-like evidence. Regression checks cover all three. Use `bash scripts/ws run handoff P2-001` for the latest local verification and review evidence.
+
+## Milestone 1 history
 
 Approved baseline a89b70b on workspace/trusted-foundation based on e2a9989. The base commit contains only the original README. Do not restore the base as a complete workspace.
 
 ## [PR #1](https://github.com/austin-thompson/agentic-workspace/pull/1) handoff · 2026-12-21
 
-[P1-001](../tasks/P1-001.md) stops before merge. Check the latest head and checks on the PR after any documentation push. Human approval is still required.
+[P1-001](../tasks/P1-001.md) was accepted and merged at a28d21d after the checkout update at cfcaf1f. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50949793455) passed. This decision supersedes the local awaiting-acceptance checkpoint.
 
 The [first Windows job](https://github.com/austin-thompson/agentic-workspace/actions/runs/50947764032/job/157279387217) rejected the valid README link in AGENTS.md. Commit 7f9fe7a resolves the fixture root before comparing resolved link destinations. Both [hosted jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50948467971), all four local Windows modes and Ubuntu WSL acceptance passed at that candidate. Independent reviews of the baseline and correction found no blocking defects or relaxed checks.
 
@@ -14,7 +20,7 @@ Main protections remain unverified and unchanged. The authenticated owner has ad
 
 Scope covers [Phases 0 and 1](backlog.md). The live project was clean on main and the original health check passed. The independent code review found a stale temporary checkpoint collision and omitted task and research links. Unique temporary writes and expanded candidate coverage address both. Regression cases cover stale files and broken links in both areas. Windows verification explicitly selects Git Bash after an initial WSL launcher collision.
 
-Repeat `bash scripts/verify.sh preflight` and `bash scripts/verify.sh acceptance` before accepting a changed candidate. Review the [contract](../docs/workspace-contract.md) and [manual scenarios](../tests/scenarios/acceptance.md). The owner approved the foundation and contract. No Phase 2 authorization is assumed.
+Repeat `bash scripts/verify.sh preflight` and `bash scripts/verify.sh acceptance` before accepting a changed candidate. Review the [contract](../docs/workspace-contract.md) and [manual scenarios](../tests/scenarios/acceptance.md). The owner approved the foundation and contract.
 
 ## Local evidence
 
