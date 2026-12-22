@@ -167,6 +167,18 @@ def daily_plan(tasks):
     return {"date": date.today().isoformat(), "groups": groups}
 
 
+def workspace_dirty():
+    # A shared Windows/WSL index can report a size change for identical normalized text.
+    for flags in (("--cached",), ()):
+        result = subprocess.run(["git", "-c", "core.safecrlf=false", "diff", "--quiet",
+                                 "--no-ext-diff", "--no-textconv", *flags], cwd=ROOT,
+                                capture_output=True)
+        if result.returncode == 1:
+            return True
+        result.check_returncode()
+    return bool(execute("git", "ls-files", "-z", "--others", "--exclude-standard", capture=True))
+
+
 def context():
     caller = Path(os.environ.get("WS_CALLER", ROOT))
     result = subprocess.run(["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
@@ -180,7 +192,7 @@ def context():
             "repository": str(repo) if repo else None,
             "branch": execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True),
             "revision": execute("git", "rev-parse", "HEAD", capture=True),
-            "dirty": bool(execute("git", "status", "--porcelain", capture=True))}
+            "dirty": workspace_dirty()}
 
 
 def dashboard():
