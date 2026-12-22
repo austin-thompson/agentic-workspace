@@ -20,4 +20,14 @@ Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and plannin
 1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
 2. Fast-forward a clean local default branch when safe. Preserve divergent commits, staged edits and untracked files. If the checkout is dirty, compare individual paths against the merge before proposing reconciliation.
 3. Run [doctor](../docs/commands.md#maintenance-warnings). Verify each temporary worktree's owner, ancestry, tracked, untracked and ignored contents. Remove finished worktrees only with authorization. Never force removal.
-4. Report remaining local changes, skipped checks and any cleanup needing consent.
+4. [Prune merged branches](#prune-merged-branches). Report removed branches, remaining local changes, skipped checks and any cleanup needing consent.
+
+## Prune merged branches
+
+After each merge, review short-lived branches in the affected repository against its freshly fetched default branch. Confirm the work is finished. Keep default, protected, long-lived, archive and backup branches. Skip branches checked out in any worktree or still needed by another task or PR.
+
+For each remaining candidate, verify its current tip with `git merge-base --is-ancestor refs/heads/BRANCH refs/remotes/REMOTE/DEFAULT`. Only exit code 0 qualifies. A closed PR or a missing remote branch alone is insufficient. Leave uncertain cases, including squash or rebase merges that fail ancestry, for manual review.
+
+With explicit cleanup authorization, recheck the tip and delete each eligible local branch with `git branch -d -- BRANCH`. Never force local deletion. If authorization is missing, list candidates together for approval.
+
+Remote branch deletion requires separate explicit authorization. Verify the live remote tip matches the merged head and passes the same ancestry check against the refreshed default branch. Require an explicit expected-SHA lease for that branch so a concurrent push stops deletion. If any check fails, preserve the branch and report why.
