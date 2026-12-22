@@ -9,6 +9,15 @@ Open this directory in Git Bash and launch Codex here so it can discover the wor
 
 ### Daily use
 
+From Git Bash or Linux, run the [workspace commands](docs/commands.md) with Python 3.10+ available.
+
+```bash
+bash scripts/ws help
+bash scripts/ws run morning
+bash scripts/ws run handoff P2-001
+bash scripts/ws run check
+```
+
 - Check the workspace with [workspace-audit](.agents/skills/workspace-audit/SKILL.md) or run the health command below.
 - Copy the [task template](templates/task.md) to `tasks/topic.md`, then follow [task execution](workflows/execution.md). Keep personal tasks in `private/`. Use [session-handoff](.agents/skills/session-handoff/SKILL.md) to resume later.
 - Use [project-bootstrap](.agents/skills/project-bootstrap/SKILL.md) to onboard projects. Run project commands inside their own roots. Use [code-review](.agents/skills/code-review/SKILL.md) for a diff or follow [parallel review](workflows/parallel-review.md) for multiple reviewers.

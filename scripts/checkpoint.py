@@ -18,8 +18,18 @@ folder = root / "scratch" / "runs" / args.task
 if not folder.resolve().is_relative_to(root) or any(p.is_symlink() for p in (folder, *list(folder.parents)[:2])):
     parser.error("Unsafe checkpoint path")
 path = folder / "state.json"
-state = json.loads(path.read_text(encoding="utf8")) if path.exists() else {
-    "task": args.task, "stage": "ready", "failures": 0, "history": []}
+if path.is_symlink():
+    parser.error("Unsafe checkpoint file")
+try:
+    state = json.loads(path.read_text(encoding="utf8")) if path.exists() else {
+        "task": args.task, "stage": "ready", "failures": 0, "history": []}
+except ValueError:
+    parser.error("Invalid checkpoint JSON")
+if (not isinstance(state, dict) or state.get("task") != args.task
+        or state.get("stage") not in ("ready", "working", "verified", "blocked", "awaiting-acceptance")
+        or type(state.get("failures")) is not int or state["failures"] < 0
+        or not isinstance(state.get("history"), list)):
+    parser.error("Invalid checkpoint for " + args.task)
 stage = state["stage"]
 if args.event != "status":
     if not args.evidence.strip():
