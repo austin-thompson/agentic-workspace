@@ -19,6 +19,7 @@ def weekly_updates(body):
 
 
 def warnings_for(repo):
+    repo = repo.resolve()  # Windows temporary directories can use short aliases.
     github = repo / ".github"
     workflows = sorted(p for p in (github / "workflows").glob("*")
                        if p.suffix in {".yaml", ".yml"} and p.is_file())
