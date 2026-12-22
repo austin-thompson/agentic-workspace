@@ -6,3 +6,18 @@ For product and architecture work, consult the [collaboration preferences](../kn
 2. Inspect status and existing tests. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
 3. Make one reversible change at a time. Test the changed path and a failure case. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
+
+## Close the work
+
+Keep product status in the project's roadmap. Link to it from the workspace. Once a task is complete, mark it `Status: complete` on its own line. Keep the outcome, evidence or PR link, unresolved risks and any decision worth revisiting. Drop superseded instructions and repeated logs.
+
+Keep one current `tasks/ID-handoff.md` per active workstream. Update it in place. At completion, carry open risks into the task and move any next action to its active owner. Retire the old handoff after checking inbound links and preserving unpublished material. Obtain approval for deletion. Git retains committed history.
+
+Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and planning notes. Reassess overdue records against the authoritative source before updating or retiring them.
+
+## After an authorized merge
+
+1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
+2. Fast-forward a clean local default branch when safe. Preserve divergent commits, staged edits and untracked files. If the checkout is dirty, compare individual paths against the merge before proposing reconciliation.
+3. Run [doctor](../docs/commands.md#maintenance-warnings). Verify each temporary worktree's owner, ancestry, tracked, untracked and ignored contents. Remove finished worktrees only with authorization. Never force removal.
+4. Report remaining local changes, skipped checks and any cleanup needing consent.
