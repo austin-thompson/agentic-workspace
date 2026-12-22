@@ -6,3 +6,28 @@ For product and architecture work, consult the [collaboration preferences](../kn
 2. Inspect status and existing tests. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
 3. Make one reversible change at a time. Test the changed path and a failure case. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
+
+## Close the work
+
+Keep product status in the project's roadmap. Link to it from the workspace. Once a task is complete, mark it `Status: complete` on its own line. Keep the outcome, evidence or PR link, unresolved risks and any decision worth revisiting. Drop superseded instructions and repeated logs.
+
+Keep one current `tasks/ID-handoff.md` per active workstream. Update it in place. At completion, carry open risks into the task and move any next action to its active owner. Retire the old handoff after checking inbound links and preserving unpublished material. Obtain approval for deletion. Git retains committed history.
+
+Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and planning notes. Reassess overdue records against the authoritative source before updating or retiring them.
+
+## After an authorized merge
+
+1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
+2. Fast-forward a clean local default branch when safe. Preserve divergent commits, staged edits and untracked files. If the checkout is dirty, compare individual paths against the merge before proposing reconciliation.
+3. Run [doctor](../docs/commands.md#maintenance-warnings). Verify each temporary worktree's owner, ancestry, tracked, untracked and ignored contents. Remove finished worktrees only with authorization. Never force removal.
+4. [Prune merged branches](#prune-merged-branches). Report removed branches, remaining local changes, skipped checks and any cleanup needing consent.
+
+## Prune merged branches
+
+After each merge, review short-lived branches in the affected repository against its freshly fetched default branch. Confirm the work is finished. Keep default, protected, long-lived, archive and backup branches. Skip branches checked out in any worktree or still needed by another task or PR.
+
+For each remaining candidate, verify its current tip with `git merge-base --is-ancestor refs/heads/BRANCH refs/remotes/REMOTE/DEFAULT`. Only exit code 0 qualifies. A closed PR or a missing remote branch alone is insufficient. Leave uncertain cases, including squash or rebase merges that fail ancestry, for manual review.
+
+With explicit cleanup authorization, recheck the tip and delete each eligible local branch with `git branch -d -- BRANCH`. Never force local deletion. If authorization is missing, list candidates together for approval.
+
+Remote branch deletion requires separate explicit authorization. Verify the live remote tip matches the merged head and passes the same ancestry check against the refreshed default branch. Require an explicit expected-SHA lease for that branch so a concurrent push stops deletion. If any check fails, preserve the branch and report why.

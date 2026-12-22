@@ -1,6 +1,8 @@
 # Task — outcome
 
-- Status and priority
+Status: active
+
+- Priority
 - Repository or context
 - Due date or review trigger
 - Scope and exclusions

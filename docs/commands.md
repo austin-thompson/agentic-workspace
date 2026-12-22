@@ -15,7 +15,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 - No arguments show a dashboard with usage hints, even if health is degraded. `help`, `-h` and `--help` print usage. Invalid commands, arguments and IDs return 2. Operational failures return 1. Success returns 0.
 - The caller directory selects project context only. Registration requires an exact Git root match. All workspace commands stay anchored to this checkout.
 - `morning`, `check`, `handoff ID` and `tasks` alias the original routines and task list. `doctor` diagnoses health, `projects` lists the registry, and `version` identifies the CLI.
-  Doctor also warns offline about missing weekly Actions updates, floating references and missing version comments in the workspace and available registered clones. Warnings leave the preflight exit status unchanged. It recognizes the [standard](principles.md#github-actions-maintenance) block-style YAML layout. Review other YAML layouts and runtime compatibility manually.
+  See [maintenance warnings](#maintenance-warnings) for doctor coverage.
 - `add TITLE` allocates a P0 task. Numeric IDs select that same P0 queue. `start`, `blocked` and `done` require an ID and evidence. Done records verification only. Review and owner acceptance remain separate.
 - `--json` as the first argument requests one JSON result. `context`, `commands` and `handoff ID` expose structured state, discovery and recovery. `deliver` prints the delivery skill without taking external action.
 - `status` reports workspace branch and revision, clean or dirty state and live health including registered clones. Missing clones fail health. Status and inspection commands leave workspace files unchanged.
@@ -42,3 +42,14 @@ bash scripts/ws task next P2-101
 Edit the task with actual next actions and checks. After an interruption, run `bash scripts/ws run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `bash scripts/ws run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. Only after approval, use `task accept ID EVIDENCE` to close the local checkpoint. It cannot grant authorization or reopen a task.
 
 If a check fails, record `task fail` with a diagnosis. Three failures block progress. Use `task block` for an external dependency. Record the resolution with `task resume` only when authorized. The failure count persists.
+
+## Maintenance warnings
+
+`ws doctor` uses local state only. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
+
+- **Git** checks branches with commits on both sides of their tracking ref. It compares the workspace with cached `origin/main` and each registered clone with its configured remote and default branch. It flags changed paths matching upstream, including byte-identical untracked additions up to 1 MiB. It skips conflicting staged versions.
+- **Worktrees** are candidates when the linked branch tip is reachable from the default branch. This can include new branches and miss squash merges. Check ownership, local edits and ignored files separately.
+- **Records** use an explicit `Review by: YYYY-MM-DD` line in top-level task or planning Markdown files. Dates before local today are overdue. A matching `ID-handoff.md` warrants review when the task has `Status: complete`, `Status: done`, `Status: accepted` or an accepted local checkpoint. A document field never grants approval.
+- **Actions** checks weekly updates, release comments and pinned references in the [standard](principles.md#github-actions-maintenance) block-style YAML. Review runtime compatibility and other layouts manually.
+
+Cached refs can be stale. Refresh them before deciding what to keep. Doctor never fetches, merges or deletes anything.

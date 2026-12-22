@@ -2,6 +2,8 @@
 
 Goal and linked task
 
+For time-sensitive plans in planning/, add a standalone `Review by: YYYY-MM-DD` line.
+
 ## Design check for substantial changes
 
 - What is the smallest useful outcome? Which interaction or assumption needs a prototype?
