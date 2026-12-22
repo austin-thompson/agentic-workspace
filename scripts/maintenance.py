@@ -1,0 +1,88 @@
+"""Read-only maintenance hints based on local refs and explicit record fields."""
+from datetime import date
+import re
+import subprocess
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "--no-optional-locks", *args], cwd=repo, check=True,
+                          capture_output=True).stdout.decode("utf8", "replace")
+
+
+def git_warnings(repo, target):
+    try:
+        refs = git(repo, "for-each-ref", "--format=%(refname:short) %(upstream:trackshort)",
+                   "refs/heads")
+        for line in refs.splitlines():
+            if line.endswith(" <>"):
+                yield f"branch {line[:-3]} diverged from its upstream"
+
+        ref = "refs/remotes/" + target
+        merged = set(git(repo, "for-each-ref", "--merged=" + ref,
+                         "--format=%(refname)", "refs/heads").splitlines())
+        trees = git(repo, "worktree", "list", "--porcelain", "-z").split("\0\0")
+        for tree in trees[1:]:
+            for field in tree.split("\0"):
+                branch = field.removeprefix("branch ")
+                if branch in merged and branch != "refs/heads/" + target.split("/", 1)[1]:
+                    name = branch.removeprefix("refs/heads/")
+                    yield f"linked worktree {name} is contained in {target}. Check local edits before cleanup"
+
+        # Compare only paths that changed upstream relative to the checked-out commit.
+        diff = ("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "-z")
+        raw = git(repo, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", "HEAD", ref, "--")
+        fields = raw.split("\0")
+        entries = {}
+        for header, name in zip(fields[::2], fields[1::2]):
+            _, mode, _, blob, status = header.split()
+            if mode in ("100644", "100755", "000000"):
+                entries[name] = (mode, blob, status)
+        changed = set(entries)
+        if not changed:
+            return
+        different = set(git(repo, *diff, ref, "--").split("\0"))
+        staged = set(git(repo, *diff, "--cached", "HEAD", "--").split("\0"))
+        staged_diff = set(git(repo, *diff, "--cached", ref, "--").split("\0"))
+        # Never suggest discarding a distinct staged version.
+        matches = changed - different - (staged & staged_diff)
+        untracked = set(git(repo, "ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+        matches -= untracked
+        for name in (changed & untracked) - staged:
+            mode, blob, status = entries[name]
+            path = repo / name
+            if (status != "A" or mode != "100644" or path.resolve() != path
+                    or not path.is_file() or path.stat().st_size > 1048576):
+                continue
+            if git(repo, "hash-object", "--no-filters", "--", name).strip() == blob:
+                matches.add(name)
+        for name in sorted(matches):
+            path = repo / name
+            if entries[name][2] == "D" and (path.exists() or path.is_symlink()):
+                continue
+            yield f"{name!r} matches {target}. Review before reconciling"
+    except (OSError, subprocess.CalledProcessError):
+        yield f"could not check Git maintenance against {target}. Verify local tracking refs"
+
+
+def record_warnings(root, accepted):
+    for folder in ("tasks", "planning"):
+        for path in sorted((root / folder).glob("*.md")):
+            label = path.relative_to(root).as_posix()
+            try:
+                if path.resolve() != path:
+                    continue
+                body = path.read_text(encoding="utf8")
+                complete = re.search(r"^Status: (complete|accepted|done)\s*$", body, re.I | re.M)
+                if folder == "tasks" and path.with_name(path.stem + "-handoff.md").is_file():
+                    if complete or accepted(path.stem):
+                        yield f"{label[:-3]}-handoff.md remains after completion. Retire or reassign it"
+                        continue
+                if complete:
+                    continue
+                for value in re.findall(r"^Review by: ([^\n]*)", body, re.M):
+                    if date.fromisoformat(value.strip()) < date.today():
+                        yield f"{label} overdue for review since {value.strip()}"
+            except ValueError:
+                yield f"{label} check review date (YYYY-MM-DD) or task state"
+            except (OSError, subprocess.CalledProcessError):
+                yield f"{label} could not inspect record"

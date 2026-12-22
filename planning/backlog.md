@@ -38,6 +38,8 @@ See [current progress](current.md) for the integration baseline and remaining op
 
 ## CLI usability
 
+[P7-003](../tasks/P7-003.md) covers post-merge cleanup and offline warnings for Git and planning records.
+
 [P7-002](../tasks/P7-002.md) tracks GitHub Actions upgrades, weekly update PRs and onboarding guidance, followed by offline maintenance checks in `ws doctor`.
 
 [P2-011](../tasks/P2-011.md) groups v1.1 launcher and dashboard, v1.2 task shortcuts and completion, and v1.3 agent discovery and delivery. See [commands](../docs/commands.md) for the user and agent interfaces.
