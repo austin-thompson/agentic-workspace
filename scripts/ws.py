@@ -250,8 +250,14 @@ def main(args):
                     print(key, value)
             return data
         case ["doctor"]:
+            from action_checks import warnings_for
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
+            for name in [".", *context()["projects"]]:
+                repo = ROOT / name
+                if (repo / ".git").is_dir() and repo.resolve() == repo:
+                    for warning in warnings_for(repo):
+                        print(f"WARN {name}/{warning}", flush=True)
             script("verify.sh", "preflight")
         case ["combine", base, left, right]:
             if JSON_MODE:

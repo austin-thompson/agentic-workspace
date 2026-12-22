@@ -6,3 +6,9 @@
 4. Test observable outcomes, including failure and recovery. Give each new capability a repeatable scenario.
 5. Keep autonomy bounded by approved scope. Stop at acceptance checkpoints and respect [workspace instructions](../AGENTS.md).
 6. Obtain explicit approval before changing governance, weakening tests or relaxing the [contract](workspace-contract.md).
+
+## GitHub Actions maintenance
+
+Pin external GitHub actions and reusable workflows to full commit SHAs with release comments such as `# v1.2.3`. Verify the tag and inspect the pinned action's `runs.using` against current runner guidance. Resolve deprecation warnings before enforcement.
+
+Copy the [Dependabot configuration](../.github/dependabot.yml) into repositories with workflows, preserving other ecosystem entries. Check weekly, group minor and patch releases, review majors separately and merge manually after CI passes.
