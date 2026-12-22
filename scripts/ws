@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export WS_CALLER="$PWD"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 cd "$(dirname "$0")/.."
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1
 case "$(uname -s)" in
-  MINGW*|MSYS*) python_cmd=python; export WORKSPACE_BASH="$(cygpath -w "$BASH")" ;;
+  MINGW*|MSYS*) python_cmd=python; export WORKSPACE_BASH="$(cygpath -w "$BASH")" WS_CALLER="$(cygpath -w "$WS_CALLER")" ;;
   *) python_cmd=python3; export WORKSPACE_BASH="$BASH" ;;
 esac
-exec "$python_cmd" -B scripts/ws.py "$@"
+exec "$python_cmd" -B -X utf8 scripts/ws.py "$@"

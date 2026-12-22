@@ -35,3 +35,7 @@
 | [P7-001](../tasks/P7-001.md) | Time-limited audit and hosted job summary |
 
 See [current progress](current.md) for the integration baseline and remaining operational checks.
+
+## CLI usability
+
+[P2-011](../tasks/P2-011.md) groups v1.1 launcher and dashboard, v1.2 task shortcuts and completion, and v1.3 agent discovery and delivery. See [commands](../docs/commands.md) for the user and agent interfaces.
