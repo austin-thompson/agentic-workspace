@@ -152,6 +152,8 @@ def suite(temp, level, files):
     health()
     git(root, "add", "-A")
     require(git(root, "diff", "--cached", "--name-only") == ".env.example", "unsafe staging")
+    require(json.loads(run(root, "bash", "scripts/ws", "--json", "context"))["data"]["dirty"],
+            "staged-only workspace change hidden")
     require(snapshot(project) == project_before,
             "project changed")
     print("PASS registry failure cases, read-only health, isolation and staging", flush=True)

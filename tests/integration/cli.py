@@ -4,6 +4,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 from workspace_day import check, invoke
 
@@ -41,6 +42,21 @@ def launcher_contract(root, env):
     result = invoke(root, env)
     check("Usage" in result and "Workspace" in result and "Health" in result, "dashboard")
     check("1.3" in invoke(root, env, "version"), "version")
+    readme = root / "README.md"
+    original_bytes = readme.read_bytes()
+    try:
+        readme.write_bytes(original_bytes.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        if json.loads(invoke(root, env, "--json", "context"))["data"]["dirty"]:
+            changed = subprocess.check_output(["git", "status", "--porcelain"], cwd=root, env=env, text=True)
+            raise SystemExit("FAIL ws CRLF checkout reported dirty " + changed)
+        readme.write_bytes(original_bytes + b"real edit\n")
+        check(json.loads(invoke(root, env, "--json", "context"))["data"]["dirty"],
+              "real edit hidden")
+    finally:
+        readme.write_bytes(original_bytes)
+    with NamedTemporaryFile(dir=root, suffix=".txt"):
+        check(json.loads(invoke(root, env, "--json", "context"))["data"]["dirty"],
+              "untracked file hidden")
     check("Python" in invoke(root, env, "doctor", code=1), "doctor")
     check("Usage" in invoke(root, env, "help", "tasks"), "task help")
     check("tasks" in invoke(root, env, "taks", code=2), "suggestion")
