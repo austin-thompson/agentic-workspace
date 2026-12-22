@@ -83,6 +83,33 @@ def expect_invalid(root, path, data, message):
         path.write_bytes(original)
 
 
+def action_contract(temp):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from action_checks import warnings_for
+    repo = temp / "actions"
+    workflows = repo / ".github/workflows"
+    workflows.mkdir(parents=True)
+    require(not list(warnings_for(repo)), "skip missing workflows")
+    workflow = workflows / "ci.yaml"
+    workflow.write_text("  - uses: ./local\n  - uses: 'actions/checkout@v4'\n"
+                        "  - run: |\n      uses: example/tool@main\n")
+    warnings = list(warnings_for(repo))
+    require(len(warnings) == 2 and "dependabot" in warnings[0]
+            and "ci.yaml:2" in warnings[1], "missing coverage and floating tag")
+    config = repo / ".github/dependabot.yml"
+    standard = (ROOT / ".github/dependabot.yml").read_text()
+    config.write_text(standard.replace("weekly", "monthly"))
+    pin = "  - uses: example/tool@" + "a" * 40
+    workflow.write_text(pin)
+    warnings = list(warnings_for(repo))
+    require(len(warnings) == 2 and "weekly" in warnings[0]
+            and "comment" in warnings[1], "cadence and release comment")
+    config.write_text(standard)
+    workflow.write_text(pin + " # v1.2.3\n")
+    require(not list(warnings_for(repo)), "compliant actions")
+    print("PASS offline Actions maintenance checks", flush=True)
+
+
 def suite(temp, level, files):
     # Keep all Git metadata, hooks, identity and indexes independent of the host.
     for key in list(ENV):
@@ -102,6 +129,7 @@ def suite(temp, level, files):
     require(not (root / "repo").exists(), "unexpected local content")
     run(root, "bash", "scripts/bootstrap.sh")
     validate(root)
+    action_contract(temp)
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
     from cli import launcher_contract, caller_contract

@@ -3,7 +3,7 @@ COMMANDS = {
     "help": ("[TOPIC]", "Show usage or help for a command."),
     "status": ("", "Check workspace and registered clones."),
     "projects": ("", "List registered projects. A star marks the active one."),
-    "doctor": ("", "Report dependencies and run live preflight."),
+    "doctor": ("", "Check Actions maintenance offline and run live preflight."),
     "version": ("", "Print the workspace CLI version."),
     "morning": ("", "Check health and list tasks."),
     "check": ("", "Run live preflight and disposable acceptance."),
