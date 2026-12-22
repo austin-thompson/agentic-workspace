@@ -1,7 +1,43 @@
 """Read-only maintenance hints based on local refs and explicit record fields."""
 from datetime import date
+import os
 import re
+import shutil
 import subprocess
+import tempfile
+
+
+def _find_executable(name, path=None):
+    raw = os.environ.get("PATH", "") if path is None else path
+    for entry in raw.split(os.pathsep):
+        entry = entry.strip('"').strip()
+        if not entry or (os.name == "nt" and os.path.normpath(entry) == "."):
+            continue
+        match = shutil.which(os.path.join(entry, name))
+        if match:
+            return match
+    return None
+
+
+def gh_status(path=None):
+    gh = _find_executable("gh", path=path)
+    if not gh:
+        return "gh not installed (optional, for hosted PR workflows)"
+    stripped = {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+                "GITHUB_ENTERPRISE_TOKEN", "GH_HOST"}
+    env = {k: v for k, v in os.environ.items() if k.upper() not in stripped}
+    env.update(GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1")
+    try:
+        with tempfile.TemporaryDirectory(prefix="ws-gh-") as tmp:
+            env["GH_CONFIG_DIR"] = os.path.join(tmp, "gh")
+            result = subprocess.run([gh, "--version"], capture_output=True, text=True,
+                                    encoding="utf8", errors="replace", env=env,
+                                    stdin=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        result = None
+    line = (next((s.strip() for s in result.stdout.splitlines() if s.strip()), "")
+            if result and result.returncode == 0 and result.stdout else "")
+    return line or "WARN gh on PATH failed --version (optional, for hosted PR workflows)"
 
 
 def git(repo, *args):

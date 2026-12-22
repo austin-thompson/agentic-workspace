@@ -86,6 +86,57 @@ def expect_invalid(root, path, data, message):
 def action_contract(temp):
     sys.path.insert(0, str(ROOT / "scripts"))
     from action_checks import warnings_for
+    from maintenance import gh_status
+    require(gh_status(path="") == "gh not installed (optional, for hosted PR workflows)",
+            "missing gh should stay informational")
+    gh_bin = temp / "gh-bin"
+    gh_bin.mkdir()
+    empty_bin = temp / "empty-bin"
+    empty_bin.mkdir()
+    poison_cwd = temp / "poison-cwd"
+    poison_cwd.mkdir()
+    cwd_shim = poison_cwd / ("gh.cmd" if os.name == "nt" else "gh")
+    cwd_shim.write_text("@echo off\r\necho gh version poisoned-cwd\r\n" if os.name == "nt"
+                        else "#!/usr/bin/env sh\necho 'gh version poisoned-cwd'\n", encoding="utf8")
+    if os.name != "nt":
+        cwd_shim.chmod(0o755)
+    shim = gh_bin / ("gh.cmd" if os.name == "nt" else "gh")
+    shim.write_text(
+        "@echo off\r\nif defined GH_TOKEN exit /b 1\r\n"
+        "if /i \"%GH_CONFIG_DIR%\"==\"poison\" exit /b 1\r\n"
+        "echo gh version 2.99.0-fixture\r\necho https://example.invalid\r\n"
+        if os.name == "nt" else
+        "#!/usr/bin/env sh\n[ -z \"${GH_TOKEN:-}\" ] || exit 1\n"
+        "[ \"${GH_CONFIG_DIR:-}\" != \"poison\" ] || exit 1\n"
+        "echo 'gh version 2.99.0-fixture'\necho 'https://example.invalid'\n",
+        encoding="utf8")
+    if os.name != "nt":
+        shim.chmod(0o755)
+    saved_cwd = os.getcwd()
+    saved_env = {k: os.environ.get(k) for k in ("GH_TOKEN", "GH_CONFIG_DIR")}
+    try:
+        os.chdir(poison_cwd)
+        os.environ["GH_TOKEN"] = "sentinel"
+        os.environ["GH_CONFIG_DIR"] = "poison"
+        require(gh_status(path=str(empty_bin)) == "gh not installed (optional, for hosted PR workflows)",
+                "cwd gh must not be resolved when absent from path")
+        require(gh_status(path=str(gh_bin) + os.pathsep + ".") == "gh version 2.99.0-fixture",
+                "isolated single-line gh version")
+    finally:
+        os.chdir(saved_cwd)
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    shim.write_text("@echo off\r\n" if os.name == "nt" else "#!/usr/bin/env sh\nexit 0\n",
+                    encoding="utf8")
+    require("WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)), "blank gh output warning")
+    shim.write_text("@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
+                    if os.name == "nt" else
+                    "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
+                    encoding="utf8")
+    require("WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)), "broken gh warning")
     repo = temp / "actions"
     workflows = repo / ".github/workflows"
     workflows.mkdir(parents=True)
@@ -155,6 +206,50 @@ def maintenance_contract(root, project, other, target):
     output = doctor()
     for message in ["matches " + target, "P7-999-handoff.md", "fixture.md overdue"]:
         require(message not in output, "stale warning " + message)
+    gh_dir = root.parent / "doctor-gh"
+    gh_dir.mkdir()
+    shim = gh_dir / ("gh.cmd" if os.name == "nt" else "gh")
+    saved_path = ENV["PATH"]
+    before_gh = snapshot(root)
+    try:
+        if os.name == "nt":
+            no_gh_path = os.pathsep.join(
+                p for p in saved_path.split(os.pathsep)
+                if p.strip('"').strip() and not shutil.which(os.path.join(p.strip('"').strip(), "gh"))
+            )
+        else:
+            no_gh = root.parent / "no-gh-bin"
+            no_gh.mkdir()
+            for tool in ("bash", "sh", "env", "git", "python3", "python", "dirname", "uname", "tr"):
+                src = shutil.which(tool, path=saved_path)
+                if src:
+                    (no_gh / tool).symlink_to(src)
+            no_gh_path = str(no_gh)
+        ENV["PATH"] = no_gh_path
+        require("gh not installed (optional, for hosted PR workflows)" in doctor(),
+                "doctor missing gh output")
+        ENV["PATH"] = str(gh_dir) + os.pathsep + saved_path
+        shim.write_text("@echo off\r\necho gh version 2.99.0-fixture\r\necho https://example.invalid\r\n"
+                        if os.name == "nt" else
+                        "#!/usr/bin/env sh\necho 'gh version 2.99.0-fixture'\necho 'https://example.invalid'\n",
+                        encoding="utf8")
+        if os.name != "nt":
+            shim.chmod(0o755)
+        output = doctor()
+        require("gh version 2.99.0-fixture" in output and "https://example.invalid" not in output,
+                "doctor gh version output")
+        shim.write_text("@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
+                        if os.name == "nt" else
+                        "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
+                        encoding="utf8")
+        report = json.loads(run(root, "bash", "scripts/ws", "--json", "doctor"))
+        require(report["ok"] and report["code"] == 0
+                and "WARN gh on PATH failed --version" in report["data"]["output"]
+                and "gh version partial" not in report["data"]["output"],
+                "broken gh should not fail doctor")
+        require(before_gh == snapshot(root), "doctor gh checks mutated fixture")
+    finally:
+        ENV["PATH"] = saved_path
     print("PASS offline maintenance warnings and recovery", flush=True)
 
 

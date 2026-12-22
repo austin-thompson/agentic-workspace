@@ -6,7 +6,7 @@ Open this directory in Git Bash and launch Codex here so it can discover the wor
 
 ## Quick start
 
-From this checkout, run `bash scripts/ws` with Git Bash or Linux Bash and Python 3.10+. To use `ws` from any directory, run the setup command for each environment once.
+From this checkout, run `bash scripts/ws` with Git Bash or Linux Bash and Python 3.10+. Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests. Offline workspace commands, restores and verification do not require `gh`. To use `ws` from any directory, run the setup command for each environment once.
 
 | Environment | Command from the workspace root |
 | --- | --- |
@@ -112,7 +112,7 @@ git status --short
 git -C repo/osrs-market-suite status --short
 ```
 
-The offline check requires each registered clone and its remote-tracking default branch. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
+The offline check requires each registered clone and its remote-tracking default branch. Install Python 3.10+ for `ws` and `scripts/verify.sh`, and optional `gh` authentication only before hosted PR delivery. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
 
 ## Maintenance
 
