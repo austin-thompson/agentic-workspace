@@ -22,4 +22,16 @@
 
 ## Phase 2
 
-[P2-001](../tasks/P2-001.md) covers the command interface, task records, named routines and simulated working day. See [current evidence](current.md) for the acceptance gate. Phase 3 requires separate authorization.
+[P2-001](../tasks/P2-001.md) shipped in c325085 with the command interface, task records, named routines and simulated working day.
+
+## Phases 3 through 7
+
+| Task | Acceptance evidence |
+| --- | --- |
+| [P3-001](../tasks/P3-001.md) | Exact revision, title only, rejection and replay |
+| [P4-001](../tasks/P4-001.md) | Fresh process recovers the indexed storage decision |
+| [P5-001](../tasks/P5-001.md) | Explicit selection, blocked work and recorded owner acceptance |
+| [P6-001](../tasks/P6-001.md) | Two isolated writers, combined verification and conflict rejection |
+| [P7-001](../tasks/P7-001.md) | Time-limited audit and hosted job summary |
+
+See [current progress](current.md) for the integration baseline and remaining operational checks.
