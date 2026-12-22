@@ -1,0 +1,14 @@
+# Personal workspace roadmap
+
+| Phase | Deliverable | Acceptance |
+| --- | --- | --- |
+| 0 | Contract, integration tests, CI and development loop | Regressions detected in disposable fixtures |
+| 1 | Foundation acceptance | Reviewed, reproducible baseline |
+| 2 | Commands, tasks and named routines | Simulated working day |
+| 3 | Remote operation | Bounded mobile task with approval and recovery |
+| 4 | Knowledge maintenance and navigation | Fresh session recovers prior decisions |
+| 5 | Personal productivity | Daily plan from authorized inputs |
+| 6 | Parallel agents | Isolated changes pass combined verification |
+| 7 | Scheduled operations | Bounded unattended run with evidence |
+
+Use the forecaster as the first real project only within approved scope. Keep deployment, automatic merging and scheduling deferred. See [backlog](backlog.md) and [checkpoint](current.md).
