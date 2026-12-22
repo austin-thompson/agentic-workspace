@@ -251,9 +251,10 @@ def main(args):
             return data
         case ["doctor"]:
             from action_checks import warnings_for
-            from maintenance import git_warnings, record_warnings
+            from maintenance import gh_status, git_warnings, record_warnings
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
+            print(gh_status(), flush=True)
             registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
             projects = re.findall(r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
                                   r"    default_branch: ([\w][-\w./]*)$", registry, re.M | re.ASCII)
