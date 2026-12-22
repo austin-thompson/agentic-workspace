@@ -109,7 +109,7 @@ This creates missing local directories, including empty note categories. Restore
 ```bash
 bash scripts/health-check.sh
 git status --short
-git -C repo/osrs-price-forecaster status --short
+git -C repo/osrs-market-suite status --short
 ```
 
 The offline check requires each registered clone and its remote-tracking default branch. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
