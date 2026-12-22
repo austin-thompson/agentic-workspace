@@ -27,6 +27,21 @@ def command_contract(root, env, snapshot):
     check("Missing standalone clone" in result and "clean" in result, "missing clone")
     invoke(root, env, "run", "morning", code=1)
     check(snapshot(root) == before, "inspection modified files")
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True).strip()
+    result = invoke(root, env, "remote", "P3-001", sha)
+    check("Remote operation" in result and result == invoke(root, env, "remote", "P3-001", sha),
+          "repeat approved remote lookup")
+    invoke(root, env, "remote", "P3-001", "0" * 40, code=1)
+    invoke(root, env, "remote", "../private", sha, code=2)
+    check(snapshot(root) == before, "remote lookup wrote files")
+    note = invoke(root, env, "recall", "independent project histories")
+    check("knowledge/decisions/2026-12-21-local-first.md:" in note, "recover decision source")
+    invoke(root, env, "recall", "no-such-decision-7a9cda", code=1)
+    check(snapshot(root) == before, "recall changed files")
+    audit = (root / ".github/workflows/audit.yml").read_text(encoding="utf8")
+    check(all(value in audit for value in ("timeout-minutes: 5", "contents: read",
+          "persist-credentials: false", "vars.WS_WEEKLY_AUDIT == 'enabled'",
+          "bash scripts/verify.sh targeted", "GITHUB_STEP_SUMMARY")), "bounded audit")
     print("PASS ws usage, failure codes and read-only status", flush=True)
 
 
@@ -47,6 +62,7 @@ def working_day(root, env, snapshot, project):
     check(before == snapshot(root), "morning changed files")
     original = snapshot(project)
     ws("task", "show", task, code=1)
+    ws("plan", task, code=1)
     ws("task", "create", task, "Test day")
     ws("task", "create", task, "Overwrite", code=1)
     check("Test day" in ws("task", "list") and "dirty" in ws("status"), "created task")
@@ -61,10 +77,15 @@ def working_day(root, env, snapshot, project):
     check(before == snapshot(root), "mismatched checkpoint changed")
     state.write_bytes(valid)
     ws("task", "review", task, "premature", code=1)
+    ws("task", "accept", task, "premature", code=1)
     for _ in range(3):
         ws("task", "fail", task, "fixture failure")
     before = snapshot(root)
     report = ws("run", "handoff", task)
+    ws("plan", task, task, code=2)
+    plan = ws("plan", task, "P2-987")
+    check("blocked" in plan and "ready" in plan and "Test day" in plan
+          and "P0-001" not in plan and "fixture failure" not in plan, "selected daily plan")
     check(all(s in report for s in ("blocked", "Test day", "fixture failure", "resume")), "handoff")
     check(before == snapshot(root), "handoff changed files")
     ws("task", "verify", task, "premature", code=1)
@@ -73,6 +94,9 @@ def working_day(root, env, snapshot, project):
     check("review" in ws("task", "next", task), "review step")
     ws("task", "review", task, "fixture reviewed")
     check("awaiting-acceptance" in ws("task", "show", task), "acceptance gate")
+    ws("task", "accept", task, "fixture owner approved")
+    check("accepted" in ws("plan", task), "recorded acceptance")
+    ws("task", "resume", task, "closed", code=1)
     check(original == snapshot(project), "changed dirty project")
     check(occupied.read_bytes() == saved, "overwrote existing task")
     print("PASS simulated working day, interrupted handoff and recovery")

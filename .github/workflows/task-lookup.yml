@@ -1,0 +1,36 @@
+name: Task lookup
+on:
+  pull_request:
+    paths: ['.github/workflows/task-lookup.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/task-lookup.yml']
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Shareable task ID
+        required: true
+        type: string
+      revision:
+        description: Approved full main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  lookup:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      REVISION: ${{ github.event_name != 'workflow_dispatch' && github.sha || inputs.revision }}
+    steps:
+      - name: Reject stale approval before checkout
+        run: test "$REVISION" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the approved task
+        env:
+          TASK_ID: ${{ github.event_name != 'workflow_dispatch' && 'P3-001' || inputs.task }}
+        run: bash scripts/ws remote "$TASK_ID" "$REVISION"
