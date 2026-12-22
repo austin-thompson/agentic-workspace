@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("task")
-parser.add_argument("event", choices=["start","status","verify","fail","review","block","resume"])
+parser.add_argument("event", choices=["start","status","verify","fail","review","block","resume","accept"])
 parser.add_argument("evidence", nargs="?", default="")
 args = parser.parse_args()
 if not re.fullmatch(r"P[0-7]-[0-9]{3}", args.task):
@@ -26,7 +26,7 @@ try:
 except ValueError:
     parser.error("Invalid checkpoint JSON")
 if (not isinstance(state, dict) or state.get("task") != args.task
-        or state.get("stage") not in ("ready", "working", "verified", "blocked", "awaiting-acceptance")
+        or state.get("stage") not in ("ready", "working", "verified", "blocked", "awaiting-acceptance", "accepted")
         or type(state.get("failures")) is not int or state["failures"] < 0
         or not isinstance(state.get("history"), list)):
     parser.error("Invalid checkpoint for " + args.task)
@@ -38,6 +38,7 @@ if args.event != "status":
         ("ready","start"): "working",
         ("working","verify"): "verified",
         ("verified","review"): "awaiting-acceptance",
+        ("awaiting-acceptance","accept"): "accepted",
         ("blocked","resume"): "working",
     }
     if stage in ("working","verified") and args.event == "fail":
