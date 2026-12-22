@@ -1,15 +1,31 @@
 # Workspace command contract
 
-Run `bash scripts/ws` from the workspace root using Git Bash or Linux and Python 3.10+. An explicit path to the script works from other directories. No installation is needed.
+Run `bash scripts/ws` from the workspace root using Git Bash or Linux and Python 3.10+. An explicit path to the script works from other directories. No installation is needed for this form.
 
-- No arguments, `help`, `-h` and `--help` print usage. Invalid commands, arguments and IDs return 2. Operational failures return 1. Success returns 0.
+## Setup and removal
+
+Use a trusted checkout. Run `python scripts/setup_ws.py` on Windows or `python3 scripts/setup_ws.py` on Linux and WSL. Windows installs Git Bash, PowerShell and command prompt launchers in `%LOCALAPPDATA%\agentic-workspace\bin` and appends that directory to the user PATH if needed. Restart the terminal application to inherit changes. Linux installs a Bash wrapper in `~/.local/bin`. If needed, add `export PATH="$HOME/.local/bin:$PATH"` to your own login configuration. Install WSL separately from Windows.
+
+Repeat setup to check the installation. Append `--remove` to remove matching wrappers before moving the checkout. The Windows installer removes only its own PATH entry. Use `--bin DIRECTORY` to create or remove wrappers without updating PATH. Setup refuses conflicting files. Use `Get-Command ws -All` or `type -a ws` to diagnose shadowing. If PowerShell policy disallows scripts, use `ws.cmd` or Git Bash.
+
+Optional completion for a trusted session uses `source <(ws completion bash)` in Bash or `ws completion powershell | Out-String | Invoke-Expression` in PowerShell. Neither edits a profile. Set `NO_COLOR=1` to disable dashboard color.
+
+## Commands and agent interface
+
+- No arguments show a dashboard with usage hints, even if health is degraded. `help`, `-h` and `--help` print usage. Invalid commands, arguments and IDs return 2. Operational failures return 1. Success returns 0.
+- The caller directory selects project context only. Registration requires an exact Git root match. All workspace commands stay anchored to this checkout.
+- `morning`, `check`, `handoff ID` and `tasks` alias the original routines and task list. `doctor` diagnoses health, `projects` lists the registry, and `version` identifies the CLI.
+- `add TITLE` allocates a P0 task. Numeric IDs select that same P0 queue. `start`, `blocked` and `done` require an ID and evidence. Done records verification only. Review and owner acceptance remain separate.
+- `--json` as the first argument requests one JSON result. `context`, `commands` and `handoff ID` expose structured state, discovery and recovery. `deliver` prints the delivery skill without taking external action.
 - `status` reports workspace branch and revision, clean or dirty state and live health including registered clones. Missing clones fail health. Status and inspection commands leave workspace files unchanged.
 - `task create ID TITLE` exclusively creates a shareable Markdown task from the template. Use IDs P0-000 through P7-999. Keep private material outside these records. Edit the Markdown to record criteria and next actions.
 - `task list` shows task IDs, stages and titles. `task show ID` displays the record and local checkpoint. `task next ID` reports the next permitted step without executing it.
-- `task EVENT ID EVIDENCE` records start, fail, block, resume, verify or review through the [existing loop](../workflows/development-loop.md). Use resume only after resolving a block. Verification and review require real evidence. These commands record human or agent decisions and confer no authority.
+- `task EVENT ID EVIDENCE` records start, fail, block, resume, verify, review or accept through the [existing loop](../workflows/development-loop.md). Use resume only after resolving a block. Verification and review require real evidence. These commands record human or agent decisions and confer no authority.
 - `run morning` checks status then lists tasks. `run check` runs live preflight then disposable acceptance. `run handoff ID` shows the task, history and next step. Routines stop on failure and accept no arbitrary shell commands.
 
 Checkpoints are machine-local. A ready stage means no local progress was recorded. Compare the task with [durable progress](../planning/current.md) and the actual diff before acting. Use one writer. Never repeat an external effect based solely on a checkpoint.
+
+Agents can inspect `ws --json commands`, then `ws --json context`, `ws --json tasks` and `ws --json handoff P2-011`. The schema 1 envelope contains `schema`, `ok`, `code`, `data` and `error`. The exit status matches `code`. Text-oriented commands return `data.output`. Handoff includes the local record, stage, failure count, history and next step. Keep local paths, titles and evidence private. JSON is an output mode and still executes requested mutations.
 
 ## Example working day
 
