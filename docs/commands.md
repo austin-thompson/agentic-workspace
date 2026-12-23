@@ -19,7 +19,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 - `add TITLE` allocates a P0 task. Numeric IDs select that same P0 queue. `start`, `blocked` and `done` require an ID and evidence. Done records verification only. Review and owner acceptance remain separate.
 - `--json` as the first argument requests one JSON result. `context`, `commands` and `handoff ID` expose structured state, discovery and recovery. `deliver` prints the delivery skill without taking external action.
 - `status` reports workspace branch and revision, clean or dirty state and live health including registered clones. Missing clones fail health. Status and inspection commands leave workspace files unchanged.
-- `task create ID TITLE` exclusively creates a shareable Markdown task from the template. Use IDs P0-000 through P7-999. Keep private material outside these records. Edit the Markdown to record criteria and next actions.
+- `task create ID TITLE` exclusively creates a shareable Markdown task from the template. Use phase IDs P0-000 through P7-999 or an uppercase ASCII project prefix and three digits, such as OSRS-005. Numeric shortcuts still select P0. Hosted title lookup remains limited to phase IDs. Keep private material outside these records.
 - `task list` shows task IDs, stages and titles. `task show ID` displays the record and local checkpoint. `task next ID` reports the next permitted step without executing it.
 - `task EVENT ID EVIDENCE` records start, fail, block, resume, verify, review or accept through the [existing loop](../workflows/development-loop.md). Use resume only after resolving a block. Verification and review require real evidence. These commands record human or agent decisions and confer no authority.
 - `run morning` checks status then lists tasks. `run check` runs live preflight then disposable acceptance. `run handoff ID` shows the task, history and next step. Routines stop on failure and accept no arbitrary shell commands.
@@ -42,6 +42,33 @@ bash scripts/ws task next P2-101
 Edit the task with actual next actions and checks. After an interruption, run `bash scripts/ws run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `bash scripts/ws run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. Only after approval, use `task accept ID EVIDENCE` to close the local checkpoint. It cannot grant authorization or reopen a task.
 
 If a check fails, record `task fail` with a diagnosis. Three failures block progress. Use `task block` for an external dependency. Record the resolution with `task resume` only when authorized. The failure count persists.
+
+## Portable handoffs
+
+Read `ws --json handoff ID` before resuming. The tracked task records the outcome. The optional [handoff](../templates/handoff.md) carries the current work between clients. Keep one writer and save it beside the task as `tasks/ID-handoff.md`. Keep local paths, credentials and private transcripts out of both files.
+
+Use one unindented line per field with the exact spelling below. If both files name a field, keep its value identical except for Evidence, which combines the two records.
+
+| Field | Meaning |
+| --- | --- |
+| `Status` | Task status such as planned, active, blocked or complete. Closing requires an Evidence line in the task. |
+| `Acceptance` | Task only. Review writes `pending`. Explicit owner acceptance writes `recorded`. Both prevent restart in another checkout. |
+| `Repository` | A registered path such as `repo/osrs-market-suite` or `.` for this workspace. |
+| `Revision` | Full 40-character commit SHA. A delivered revision must be in current history. A handoff must match HEAD, allowing a workspace change confined to this task and handoff. |
+| `Evidence` | What was checked and where to verify it. |
+| `Local edits` | Unpublished work to recover, or `none`. |
+| `Pending approval` | Decision still needed, or `none`. |
+| `Next` | First safe action once dependencies and permissions are confirmed. |
+
+The handoff requires all fields except Status and Acceptance. Share the updated task when transferring reviewed work, even without a handoff file. Review and acceptance write only the marker to Markdown. Evidence supplied to the command stays in the local checkpoint. A fresh clone honors the marker but cannot accept on behalf of the reviewing checkout. Resolve any separate pending approvals before recording acceptance there.
+
+After confirming edits are recovered and permission is granted, update the record before advancing. Missing revisions, conflicting fields and outstanding gates prevent forward progress. You can still record a failure or block. A task file cannot grant authority.
+
+The task and checkpoint are separate files. A failed checkpoint replacement rolls back the marker if the task is unchanged. After a power loss, compare the local history with the owner's decision. If the checkpoint still awaits acceptance but the marker says recorded, restore `Acceptance: pending` and retry acceptance only with verified owner evidence.
+
+Schema 1 retains `stage` for local checkpoint state. A missing checkpoint has `checkpoint_present: false` and a default stage of `ready`. Use `group` and `next` for planning. In addition to local stages, `delivered` means the task already records completion, `review-needed` flags a discrepancy or gate, and `recover` means portable progress exists without a local checkpoint. Check the evidence and authorization before using `ws start ID "recovery evidence"` to establish a local checkpoint. A blocked local checkpoint still requires `task resume`.
+
+Handoff and show return the task in `record`, optional note in `handoff`, local `history`, and separate `outcome`, `evidence`, `repository`, `revision`, `warnings`, `pending_approval` and `recorded_next` fields. Treat recorded steps as context. Check the live diff and follow any gate in `next` first.
 
 ## Maintenance warnings
 
