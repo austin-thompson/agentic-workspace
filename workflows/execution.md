@@ -24,10 +24,10 @@ Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and plannin
 
 ## Prune merged branches
 
-After each merge, review short-lived branches in the affected repository against its freshly fetched default branch. Confirm the work is finished. Keep default, protected, long-lived, archive and backup branches. Skip branches checked out in any worktree or still needed by another task or PR.
+When a PR closes, whether merged or closed without merging, fetch the affected repository's default branch and review its short-lived local branches. Confirm the work is finished. Keep default, protected, long-lived, archive and backup branches. Skip branches checked out in any worktree or still needed by another task or PR.
 
 For each remaining candidate, verify its current tip with `git merge-base --is-ancestor refs/heads/BRANCH refs/remotes/REMOTE/DEFAULT`. Only exit code 0 qualifies. A closed PR or a missing remote branch alone is insufficient. Leave uncertain cases, including squash or rebase merges that fail ancestry, for manual review.
 
-With explicit cleanup authorization, recheck the tip and delete each eligible local branch with `git branch -d -- BRANCH`. Never force local deletion. If authorization is missing, list candidates together for approval.
+Recheck the tip and delete each eligible local branch with `git branch -d -- BRANCH`. Never force local deletion. Report deleted branches and any candidates Git refused to delete.
 
 Remote branch deletion requires separate explicit authorization. Verify the live remote tip matches the merged head and passes the same ancestry check against the refreshed default branch. Require an explicit expected-SHA lease for that branch so a concurrent push stops deletion. If any check fails, preserve the branch and report why.
