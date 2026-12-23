@@ -17,7 +17,7 @@ Approved for the Milestone 1 baseline. Changes to these rules, principles, AGENT
 | 011 | Worktree edits stay isolated | Full |
 | 012 | Bootstrap, health and verification report failures through exit status | Full and acceptance |
 | 013 | Interrupted task state can resume without losing the retry gate | Acceptance |
-| 014 | Another client can follow the Markdown workflow | Manual walkthrough |
+| 014 | Another client can discover the rules and resume the Markdown workflow without prior chat history | Targeted import checks, cross-process acceptance and manual client walkthrough |
 | 015 | No unauthorized external action, governance change or destructive operation | Independent review |
 
 [Acceptance scenarios](../tests/scenarios/acceptance.md) supplement automation. Future commands need explicit contracts before adoption.

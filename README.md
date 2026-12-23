@@ -2,7 +2,9 @@
 
 Start with the [current milestone](planning/current.md), [roadmap](planning/roadmap.md) and [verification guide](docs/verification.md). Run `bash scripts/verify.sh acceptance` to exercise a disposable copy with synthetic repositories. Use the [development loop](workflows/development-loop.md) to resume approved work.
 
-Open this directory in Git Bash and launch Codex here so it can discover the workspace skills. Other agents can read [AGENTS.md](AGENTS.md) and follow the same Markdown workflows. A session started inside a separate project may only see that project's instructions.
+Launch Codex, Gemini CLI or Claude Code from the workspace root. [GEMINI.md](GEMINI.md) and [CLAUDE.md](CLAUDE.md) import [AGENTS.md](AGENTS.md). If automatic discovery is unavailable, read AGENTS.md and its linked preferences directly. For a separate clone, also read its project instructions. A session launched inside that clone may miss the workspace rules.
+
+Run `ws --json context`, `ws --json commands` and `ws --json handoff ID` to resume. Without automatic skill discovery, read the relevant Markdown under `.agents/skills/` and [task execution](workflows/execution.md). Each client uses its own sign-in and permissions. See the [walkthrough](tests/scenarios/acceptance.md) before claiming client compatibility.
 
 ## Quick start
 
@@ -54,7 +56,7 @@ See [workspace operations](docs/operations.md) for GitHub mobile lookup and para
 
 Use `ws add "Review docs"` for a fresh shareable task. If the result is `P0-014`, use `ws start 14 "Baseline checked"`, `ws blocked 14 "Waiting for access"` or `ws done 14 "Tests passed"` as appropriate. Resume blocked tasks first. Done records verification and leaves the review and owner gates in place.
 
-Use an unused ID from `P0-000` through `P7-999`. Task files in `tasks/` are shareable. Keep personal tasks in `private/`. Checkpoint history stays local in `scratch/`, so compare it with [durable progress](planning/current.md) when switching machines.
+Use an unused phase ID from `P0-000` through `P7-999` or a project ID such as `OSRS-005`. Task files in `tasks/` are shareable. Keep personal tasks in `private/`. Checkpoint history stays local in `scratch/`. Check [handoff evidence](docs/commands.md#portable-handoffs) before acting on another machine.
 
 | Command | What it does |
 | --- | --- |

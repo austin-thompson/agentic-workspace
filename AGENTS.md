@@ -1,6 +1,6 @@
 # Personal workspace
 
-Use this repository to coordinate engineering, research, tasks, automation and shared knowledge. Codex is the primary client. Any agent can follow the [workspace guide](README.md).
+Use this repository to coordinate engineering, research, tasks, automation and shared knowledge. At session start, read and apply the [collaboration preferences](knowledge/preferences/2026-12-22-collaboration.md), including communication guidance. Follow the [workspace guide](README.md) and check project instructions before editing a registered clone.
 
 - Proceed independently on routine, reversible local work. Obtain explicit authorization for destructive operations, external changes or disclosures, installations and global configuration. Keep commits and pushes opt-in.
 - Check the Git root, branch, status and applicable instructions before editing. Use explicit paths. Preserve local work and avoid bulk staging. Each [registered project](config/repos.yaml) owns its code and Git history. Never add a nested repository or submodule here.
