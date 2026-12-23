@@ -119,3 +119,7 @@ The offline check requires each registered clone and its remote-tracking default
 ## Maintenance
 
 Review open tasks and stale knowledge when resuming work. Inspect staged paths and diffs separately in each repository before committing. The workspace excludes projects, worktrees, scratch output and private data from its history. Ignore rules provide no encryption and cannot protect already tracked files. Keep credentials outside the workspace and machine overrides in `config/local.yaml`.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
