@@ -10,7 +10,7 @@ check_root() {
   git -C "$1" rev-parse --verify HEAD >/dev/null || fail "$1 HEAD"
 }
 check_root .
-for file in README.md AGENTS.md knowledge/index.md config/repos.yaml scripts/bootstrap.sh .agents/skills/{research,project-bootstrap,code-review,session-handoff,workspace-audit}/SKILL.md; do
+for file in README.md AGENTS.md knowledge/index.md config/repos.yaml scripts/bootstrap.sh .agents/skills/{research,project-bootstrap,code-review,session-handoff,workspace-audit,deliver}/SKILL.md; do
   [[ -s "$file" ]] || fail "$file missing or empty"
 done
 for dir in tasks research automations workflows templates knowledge/{preferences,decisions,lessons,references} repo worktrees scratch private; do

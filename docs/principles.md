@@ -13,3 +13,5 @@
 Pin external GitHub actions and reusable workflows to full commit SHAs with release comments such as `# v1.2.3`. Verify the tag and inspect the pinned action's `runs.using` against current runner guidance. Resolve deprecation warnings before enforcement.
 
 Copy the [Dependabot configuration](../.github/dependabot.yml) into repositories with workflows, preserving other ecosystem entries. Check weekly, group minor and patch releases, review majors separately and merge manually after CI passes.
+
+Trigger primary push-based CI workflows on pushed tags (default `tags: ['*']` under `on.push`) so release and experimental tags are verified on the exact tagged commit without altering `main` branch protection rules. Prefer `tags: ['*']` over `tags: ['v*']` because wildcard matching catches ad-hoc and experimental tags automatically; scope to a prefix such as `v*` only when a repository pushes frequent non-CI tags or has tight runner budgets.
