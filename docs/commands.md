@@ -77,6 +77,6 @@ Handoff and show return the task in `record`, optional note in `handoff`, local 
 - **Git** checks branches with commits on both sides of their tracking ref. It compares the workspace with cached `origin/main` and each registered clone with its configured remote and default branch. It flags changed paths matching upstream, including byte-identical untracked additions up to 1 MiB. It skips conflicting staged versions.
 - **Worktrees** are candidates when the linked branch tip is reachable from the default branch. This can include new branches and miss squash merges. Check ownership, local edits and ignored files separately.
 - **Records** use an explicit `Review by: YYYY-MM-DD` line in top-level task or planning Markdown files. Dates before local today are overdue. A matching `ID-handoff.md` warrants review when the task has `Status: complete`, `Status: done`, `Status: accepted` or an accepted local checkpoint. A document field never grants approval.
-- **Actions** checks weekly updates, release comments and pinned references in the [standard](principles.md#github-actions-maintenance) block-style YAML. Review runtime compatibility and other layouts manually.
+- **Actions** checks weekly updates, release comments, pinned references and `push:` tag triggers in the [standard](principles.md#github-actions-maintenance) block-style YAML. Review runtime compatibility and other layouts manually.
 
 Cached refs can be stale. Refresh them before deciding what to keep. Doctor never fetches, merges or deletes anything.

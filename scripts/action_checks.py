@@ -18,6 +18,52 @@ def weekly_updates(body):
     return False
 
 
+def missing_tag_trigger(body):
+    on_indent = push_indent = block = None
+    saw_push = saw_tags = saw_paths = False
+    for line in body.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if block is not None and indent > block:
+            continue
+        block = indent if re.search(r":\s*[>|][-+]?\s*(?:#.*)?$", line) else None
+        text = line.partition("#")[0].strip()
+        if on_indent is not None and indent <= on_indent:
+            if push_indent is not None and not saw_tags and not saw_paths:
+                return True
+            on_indent = push_indent = None
+        if push_indent is not None and indent <= push_indent:
+            if not saw_tags and not saw_paths:
+                return True
+            push_indent = None
+        if on_indent is None:
+            if re.match(r"^on\s*:", text):
+                rest = text.split(":", 1)[1].strip()
+                if not rest:
+                    on_indent = indent
+            continue
+        if push_indent is None:
+            if re.match(r"^push\s*:", text):
+                saw_push = True
+                saw_tags = saw_paths = False
+                rest = text.split(":", 1)[1].strip()
+                if rest.startswith("{"):
+                    if not re.search(r"\b(?:tags|paths)\s*:", rest):
+                        return True
+                    saw_tags = True
+                elif not rest:
+                    push_indent = indent
+                else:
+                    return True
+            continue
+        if re.match(r"^tags\s*:", text):
+            saw_tags = True
+        elif re.match(r"^paths\s*:", text):
+            saw_paths = True
+    return saw_push and push_indent is not None and not saw_tags and not saw_paths
+
+
 def warnings_for(repo):
     repo = repo.resolve()  # Windows temporary directories can use short aliases.
     github = repo / ".github"
@@ -44,6 +90,8 @@ def warnings_for(repo):
             if not weekly_updates(body):
                 yield f"{label} verify weekly github-actions updates for /"
             continue
+        if missing_tag_trigger(body):
+            yield f"{label} add a tags trigger under on.push (e.g. tags: ['*'])"
         block = None
         for number, line in enumerate(body.splitlines(), 1):
             if not line.strip() or line.lstrip().startswith("#"):
