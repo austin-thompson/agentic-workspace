@@ -20,7 +20,7 @@ Adopt a consistent convention across owned public repositories:
 | --- | --- |
 | **File path & name** | Root `LICENSE` (uppercase, no extension), unmodified standard SPDX text |
 | **Copyright line (MIT)** | `Copyright (c) <first-year> Austin Thompson` (single creation year) |
-| **README footer** | `## License` followed by `Licensed under the [MIT License](LICENSE).` or `Licensed under the [Apache License 2.0](LICENSE).` |
+| **README footer** | `## License` followed by a one-line link to the root `LICENSE` (e.g., `Licensed under the MIT License.` or `Apache License 2.0.`) |
 | **Per-file headers** | None; root `LICENSE` covers the repository |
 | **Default license** | `MIT` for small tools, templates and workspace repos; `Apache-2.0` when an explicit patent grant and modification notices are desired |
 | **Public boundary** | Keep secrets and personal notes out of licensed public repos (`private/` and `.gitignore`) |
