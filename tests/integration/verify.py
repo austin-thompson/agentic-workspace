@@ -415,7 +415,7 @@ if __name__ == "__main__":
             continue
         p = Path(name)
         if p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
-                ".gitignore",".gitattributes","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
+                ".gitignore",".gitattributes","LICENSE","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
             continue
         require((ROOT/p).resolve().is_relative_to(ROOT) and not (ROOT/p).is_symlink(), "unsafe file")
         files.append(p)
