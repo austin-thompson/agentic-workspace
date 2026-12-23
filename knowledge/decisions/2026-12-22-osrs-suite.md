@@ -36,7 +36,7 @@ For example, Intelligence can link one proposal to several item IDs. Give the ev
 
 ## Consequences, verification and revisit trigger
 
-The current product milestones and suite triggers live in `repo/osrs-market-suite/context/ROADMAP.md`. The [implementation foundation](../../tasks/OSRS-004.md) isolates Market in its own directory. Use project `context/MARKET.md` for data and storage conventions. See the [session handoff](../../tasks/OSRS-003-handoff.md). Keep dependencies shallow and isolate the Market runtime from the forecaster dependency set.
+The current product milestones and suite triggers live in `repo/osrs-market-suite/context/ROADMAP.md`. The [implementation foundation](../../tasks/OSRS-004.md) isolates Market in its own directory. Use project `context/MARKET.md` for data and storage conventions. See the [session handoff](../../tasks/OSRS-006-handoff.md). Keep dependencies shallow and isolate the Market runtime from the forecaster dependency set.
 
 2026-12-22 · Project ADR 0005 supersedes the [Phase 0](../../tasks/OSRS-003.md) PostgreSQL plan for Market. Build fresh in the same repository with FastAPI, SQLite and one process. Keep the forecaster in Git history for reference. Revisit scaling only after measured demand.
 

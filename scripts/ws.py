@@ -9,19 +9,12 @@ import re
 import subprocess
 import sys
 from cli_help import COMMANDS, catalog, completion, help_text
+from task_state import NEXT, PHASE_ID, TASK_ID as ID, guidance
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
-ID = re.compile(r"P[0-7]-[0-9]{3}")
 EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
-NEXT = {
-    "ready": "Check the baseline and start the task.",
-    "working": "Inspect the diff, finish the next action and verify with evidence.",
-    "blocked": "Resolve the blocker and obtain required approval before resume.",
-    "verified": "Obtain independent review and record the result.",
-    "awaiting-acceptance": "Stop for human acceptance.",
-    "accepted": "Complete. Retain the evidence.",
-}
+GROUPS = (*NEXT, "delivered", "recover", "review-needed")
 VERSION = "1.3.0"
 ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
            "check": ["run", "check"], "handoff": ["run", "handoff"],
@@ -41,7 +34,7 @@ HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   task show ID | task next ID
   task start|fail|block|resume|verify|review|accept ID EVIDENCE
   run morning | run check | run handoff ID
-Use a task ID such as P2-001. Quote titles and evidence containing spaces."""
+Use a task ID such as P2-001 or OSRS-005. Quote titles and evidence containing spaces."""
 
 
 def usage():
@@ -90,21 +83,26 @@ def record(task):
     return path
 
 
+def task_summary(task):
+    result = guidance(record(task), checkpoint(task))
+    result["title"] = result["record"].partition("\n")[0].lstrip("# ")
+    return {key: result[key] for key in ("id", "title", "stage", "group", "next", "outcome",
+                                          "checkpoint_present")}
+
+
 def task_rows():
     if not TASKS.is_dir() or TASKS.resolve() != TASKS:
         raise ValueError("Missing or unsafe tasks directory")
     for path in sorted(TASKS.glob("*.md")):
         task = path.stem
         if ID.fullmatch(task):
-            text = record(task).read_text(encoding="utf8")
-            stage = checkpoint(task)["stage"]
-            yield {"id": task, "stage": stage, "title": text.partition("\n")[0].lstrip("# ")}
+            yield task_summary(task)
 
 
 def list_tasks():
     rows = list(task_rows())
     for row in rows:
-        print(row["id"], row["stage"], row["title"])
+        print(row["id"], row["group"], row["title"])
     return rows
 
 
@@ -126,13 +124,19 @@ def task_command(action, task, *values):
     if not path.is_file():
         raise ValueError("Missing task " + task)
     state = checkpoint(task, action, values[0]) if action in EVENTS else checkpoint(task)
-    result = {"id": task, "stage": state["stage"], "next": NEXT[state["stage"]],
-              "failures": state["failures"]}
+    result = guidance(path, state)
     if action in {"show", "handoff"}:
-        result.update(record=path.read_text(encoding="utf8"), history=state["history"])
         print(result["record"])
-        print(json.dumps(state, indent=2, ensure_ascii=False))
-    print(task, state["stage"], NEXT[state["stage"]])
+        if result["handoff"] is not None:
+            print(result["handoff"])
+        if result["checkpoint_present"]:
+            print(json.dumps(state, indent=2, ensure_ascii=False))
+        else:
+            print("No local checkpoint.")
+    else:
+        for key in ("record", "handoff", "history"):
+            del result[key]
+    print(task, result["group"], result["next"])
     return result
 
 
@@ -153,16 +157,15 @@ def add_task(title):
 def daily_plan(tasks):
     if not tasks or len(tasks) != len(set(tasks)):
         usage()
-    groups = {stage: [] for stage in ("working", "ready", "verified", "blocked",
-                                      "awaiting-acceptance", "accepted")}
+    groups = {stage: [] for stage in GROUPS}
     for task in tasks:
-        title = record(task).read_text(encoding="utf8").partition("\n")[0].lstrip("# ")
-        groups[checkpoint(task)["stage"]].append(f"- {task} {title}")
+        row = task_summary(task)
+        groups[row["group"]].append(f"- {task} {row['title']} — {row['next']}")
     from datetime import date
     print("# Daily plan", date.today())
     for stage, lines in groups.items():
         if lines:
-            print("##", stage, NEXT[stage])
+            print("##", stage)
             print(*lines, sep="\n")
     return {"date": date.today().isoformat(), "groups": groups}
 
@@ -200,8 +203,8 @@ def dashboard():
     health = subprocess.run([os.environ["WORKSPACE_BASH"], "scripts/health-check.sh"],
                             capture_output=True, text=True)
     data["healthy"] = health.returncode == 0
-    stages = [row["stage"] for row in task_rows()]
-    data["tasks"] = {stage: stages.count(stage) for stage in NEXT}
+    stages = [row["group"] for row in task_rows()]
+    data["tasks"] = {stage: stages.count(stage) for stage in GROUPS}
     data["decisions"] = len(list((ROOT / "knowledge/decisions").glob("*.md")))
     color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
     label = "Passing" if data["healthy"] else "Needs attention (ws doctor)"
@@ -232,7 +235,7 @@ def main(args):
         case ["commands"]:
             for key in COMMANDS:
                 print(key, *COMMANDS[key])
-            return {"commands": catalog(), "events": sorted(EVENTS), "stages": NEXT}
+            return {"commands": catalog(), "events": sorted(EVENTS), "stages": NEXT, "groups": GROUPS}
         case ["deliver"]:
             skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(encoding="utf8")
             print(skill)
@@ -284,7 +287,7 @@ def main(args):
             execute("git", "grep", "--untracked", "--no-color", "-n", "-i", "-F",
                     "-e", query, "--", "knowledge/*.md")
         case ["remote", task, revision]:
-            if not ID.fullmatch(task) or not re.fullmatch("[a-f0-9]{40}", revision):
+            if not PHASE_ID.fullmatch(task) or not re.fullmatch("[a-f0-9]{40}", revision):
                 usage()
             if revision != execute("git", "rev-parse", "HEAD", capture=True):
                 raise ValueError("Revision changed. Review the current commit.")

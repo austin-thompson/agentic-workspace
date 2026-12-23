@@ -5,7 +5,7 @@ import subprocess
 
 def invoke(root, env, *args, code=0):
     proc = subprocess.run([env.get("WORKSPACE_BASH", "bash"), str(root / "scripts/ws"), *args],
-                          cwd=root / "tasks", env=env, capture_output=True, text=True)
+                          cwd=root / "tasks", env=env, capture_output=True, encoding="utf8")
     if proc.returncode != code:
         raise SystemExit(f"FAIL ws {args} expected {code}, got {proc.returncode}: {proc.stdout}{proc.stderr}")
     return proc.stdout + proc.stderr
@@ -26,7 +26,9 @@ def command_contract(root, env, snapshot):
     result = invoke(root, env, "status", code=1)
     check("Missing standalone clone" in result and "clean" in result, "missing clone")
     invoke(root, env, "run", "morning", code=1)
-    check(snapshot(root) == before, "inspection modified files")
+    after = snapshot(root)
+    changes = [str(p) for p in after.keys() | before.keys() if after.get(p) != before.get(p)]
+    check(after == before, f"inspection modified files {changes}")
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True).strip()
     result = invoke(root, env, "remote", "P3-001", sha)
     check("Remote operation" in result and result == invoke(root, env, "remote", "P3-001", sha),

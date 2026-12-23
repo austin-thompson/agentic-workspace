@@ -38,9 +38,22 @@ def snapshot(root):
             for p in root.rglob("*")}
 
 
+def validate_instructions(root):
+    for name, expected in (("GEMINI.md", "@./AGENTS.md"), ("CLAUDE.md", "@AGENTS.md")):
+        path = root / name
+        require(path.is_file() and path.read_text(encoding="utf8").strip() == expected,
+                "invalid instruction import " + name)
+    preferences = "knowledge/preferences/2026-12-22-collaboration.md"
+    guide = (root / "AGENTS.md").read_text(encoding="utf8")
+    require(f"]({preferences})" in guide and (root / preferences).is_file()
+            and "## Communication" in (root / preferences).read_text(encoding="utf8"),
+            "missing collaboration preferences")
+
+
 def validate(root):
     # Windows temp paths can use a short alias while resolved links use long names.
     root = root.resolve()
+    validate_instructions(root)
     registry = (root / "config/repos.yaml").read_text(encoding="utf8")
     require(re.fullmatch(r"repositories:\n(?:  - path: repo/[\w][\w.-]*\n    remote: [\w][\w.-]*\n    default_branch: [\w][\w./-]*\n?)+", registry, re.ASCII),
             "registry schema")
@@ -281,6 +294,21 @@ def suite(temp, level, files):
     run(root, "bash", "scripts/bootstrap.sh")
     require(before == snapshot(root), "bootstrap changed existing state")
     print("PASS clean clone, bootstrap twice, links, skills, registry and syntax", flush=True)
+    adapter = root / "GEMINI.md"
+    hidden = root / "adapter.disabled"
+    adapter.rename(hidden)
+    try:
+        try:
+            validate_instructions(root)
+        except SystemExit as error:
+            require("invalid instruction import" in str(error), "wrong missing adapter error")
+        else:
+            require(False, "missing adapter accepted")
+    finally:
+        hidden.rename(adapter)
+    expect_invalid(root, root / "CLAUDE.md", "@AGENTS.md\nExtra rules", "invalid instruction import")
+    expect_invalid(root, root / "AGENTS.md", "[Preferences](missing.md)", "missing collaboration")
+    print("PASS client imports and preference discovery", flush=True)
     if level == "targeted":
         return
 
@@ -330,8 +358,11 @@ def suite(temp, level, files):
             "project changed")
     print("PASS registry failure cases, read-only health, isolation and staging", flush=True)
     maintenance_contract(root, project, other, f"{remote}/{branch}")
+    from interoperability import task_contract, transfer
+    task_contract(root, ENV, git, snapshot)
     if level != "acceptance":
         return
+    transfer(temp, source, ENV, git, snapshot)
     ignore = root / ".gitignore"
     rules = ignore.read_bytes()
     ignore.write_text(ignore.read_text().replace("/private/", ""))
@@ -377,12 +408,14 @@ if __name__ == "__main__":
         print("PASS live health")
         sys.exit()
     files = []
+    # A local rename can leave the old, absent path in the index until staging.
+    deleted = set(git(ROOT, "ls-files", "-z", "--deleted").split("\0"))
     for name in git(ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"):
-        if not name:
+        if not name or name in deleted:
             continue
         p = Path(name)
         if p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
-                ".gitignore",".gitattributes","README.md","AGENTS.md"):
+                ".gitignore",".gitattributes","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
             continue
         require((ROOT/p).resolve().is_relative_to(ROOT) and not (ROOT/p).is_symlink(), "unsafe file")
         files.append(p)

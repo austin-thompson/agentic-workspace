@@ -56,7 +56,14 @@ def git_warnings(repo, target):
         ref = "refs/remotes/" + target
         merged = set(git(repo, "for-each-ref", "--merged=" + ref,
                          "--format=%(refname)", "refs/heads").splitlines())
-        trees = git(repo, "worktree", "list", "--porcelain", "-z").split("\0\0")
+        try:
+            listing = git(repo, "worktree", "list", "--porcelain", "-z")
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 129:
+                raise
+            # Older Git (including Ubuntu 22.04's 2.34) quotes unusual paths.
+            listing = git(repo, "worktree", "list", "--porcelain").replace("\n", "\0")
+        trees = listing.split("\0\0")
         for tree in trees[1:]:
             for field in tree.split("\0"):
                 branch = field.removeprefix("branch ")
