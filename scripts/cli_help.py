@@ -7,8 +7,8 @@ COMMANDS = {
     "version": ("", "Print the workspace CLI version."),
     "morning": ("", "Check health and list tasks."),
     "check": ("", "Run live preflight and disposable acceptance."),
-    "handoff": ("ID", "Read the task, checkpoint history and next step."),
-    "tasks": ("", "List tasks and local stages."),
+    "handoff": ("ID", "Read the task, portable handoff, local history and safe next step."),
+    "tasks": ("", "List phase and project tasks by current guidance."),
     "add": ('"TITLE"', "Create a shareable Markdown task in the P0 queue."),
     "start": ("ID EVIDENCE", "Begin a ready task with baseline evidence."),
     "blocked": ("ID REASON", "Pause a working or verified task."),
@@ -17,7 +17,7 @@ COMMANDS = {
     "plan": ("ID [ID ...]", "Group selected tasks by stage for today."),
     "recall": ("QUERY", "Search portable knowledge for literal text."),
     "run": ("morning | check | handoff ID", "Run a named routine."),
-    "remote": ("ID REVISION", "Read the committed title at an exact approved HEAD."),
+    "remote": ("ID REVISION", "Read a phase task title at an exact approved HEAD."),
     "combine": ("BASE LEFT RIGHT", "Test two trusted writer commits in a temporary clone."),
     "context": ("", "Identify the workspace and caller repository."),
     "commands": ("", "Discover available commands and arguments."),
@@ -41,6 +41,7 @@ def help_text(topic):
   ws task list | create ID TITLE | show ID | next ID
   ws task start|fail|block|resume|verify|review|accept ID EVIDENCE
   ws add "Review docs"    Create a shareable task
+  ws handoff OSRS-005     Inspect a project task
   ws start 12 "Baseline checked"    12 means P0-012"""
     return text
 
