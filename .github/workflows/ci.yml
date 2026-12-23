@@ -12,6 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macOS intentionally omitted: scope is Git Bash + Linux, health-check.sh uses Bash 4+ mapfile, and macOS queues ~5m.
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
