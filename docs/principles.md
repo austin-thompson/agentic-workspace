@@ -6,6 +6,7 @@
 4. Test observable outcomes, including failure and recovery. Give each new capability a repeatable scenario.
 5. Keep autonomy bounded by approved scope. Stop at acceptance checkpoints and respect [workspace instructions](../AGENTS.md).
 6. Obtain explicit approval before changing governance, weakening tests or relaxing the [contract](workspace-contract.md).
+7. Keep work portable across clients. An agent with repository and shell access should discover the rules, recover verified progress, perform authorized work and leave a usable handoff without the previous conversation. Keep authentication and execution permissions with each client.
 
 ## GitHub Actions maintenance
 
