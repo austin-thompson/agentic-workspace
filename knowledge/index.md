@@ -14,6 +14,8 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [GitHub Actions maintenance](../docs/principles.md#github-actions-maintenance) covers release pins, update cadence and runner deprecations.
   - [Reassess inherited architecture when the product changes](lessons/2026-12-22-product-pivot.md) gives a quick check for reuse decisions and handoffs.
 - [References](references/) record source, access date, relevance and when to recheck.
+  - [Switchboard plan](../planning/switchboard.md) covers concurrent sessions and billing review. [Future ideas](../planning/future-ideas.md) keeps the crawler separate.
+  - [Switchboard feasibility](../research/2026-12-23-switchboard.md) distinguishes native client support from included subscription usage.
 - [OSRS tool suite](decisions/2026-12-22-osrs-suite.md) records the four tools, integration conventions and pre-M2 archive decision. The [Market foundation](../tasks/OSRS-004.md) covers setup and verification. See the [price utility review](../research/2026-12-22-osrs.md) for backend reuse and product boundaries.
 
 When revisiting a topic, merge duplicate guidance and check stale sources. Keep raw reports in [research](../research/) and private notes out of this index.
