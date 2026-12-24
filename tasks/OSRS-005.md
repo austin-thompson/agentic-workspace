@@ -9,4 +9,4 @@ Evidence: Market PR #4 and merged CI run 51094752393 passed.
 
 Six tests covered quote boundaries, missing data, storage failures, HTTP updates and persistence. Edge verified search by name and ID, empty results, keyboard focus, restart and unpinning. Rapid clicks during a pending save can be ignored.
 
-See the [handoff](OSRS-006-handoff.md) for live price work.
+See the [Market release record](OSRS-006.md) for live price work.
