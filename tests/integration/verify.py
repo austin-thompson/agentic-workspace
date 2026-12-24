@@ -399,6 +399,7 @@ def suite(temp, level, files):
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
     run(root, sys.executable, "-B", "tests/integration/native_contract.py")
+    run(root, sys.executable, "-B", "tests/integration/boundaries.py")
     from cli import launcher_contract, caller_contract
     launcher_contract(root, ENV)
     before = snapshot(root)

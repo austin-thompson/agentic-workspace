@@ -26,6 +26,7 @@ TaskId = NewType("TaskId", str)
 
 
 class Checkpoint(TypedDict):
+    schema: int
     task: TaskId
     stage: str
     failures: int
@@ -35,13 +36,16 @@ class Checkpoint(TypedDict):
 def parse_checkpoint(task: TaskId, raw: object) -> Checkpoint:
     if not TASK_ID.fullmatch(task) or not isinstance(raw, dict) or raw.get("task") != task:
         raise ValueError("Invalid checkpoint for " + task)
+    version = raw.get("schema", 1)
+    if type(version) is not int or version != 1:
+        raise ValueError("Unsupported checkpoint schema for " + task)
     stage, count, history = raw.get("stage"), raw.get("failures"), raw.get("history")
     if (not isinstance(stage, str) or stage not in NEXT
             or type(count) is not int or count < 0 or not isinstance(history, list)
             or any(not isinstance(row, list) or len(row) != 2
                    or not all(isinstance(x, str) for x in row) for row in history)):
         raise ValueError("Invalid checkpoint for " + task)
-    return Checkpoint(task=task, stage=stage, failures=count, history=history)
+    return Checkpoint(schema=1, task=task, stage=stage, failures=count, history=history)
 
 
 def fields(text: str, warnings: list[str]) -> dict[str, str]:

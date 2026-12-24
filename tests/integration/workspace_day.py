@@ -76,7 +76,11 @@ def working_day(root, env, snapshot, project):
     check("--help" in ws("task", "show", task), "leading dash evidence")
     state = root / "scratch/runs" / task / "state.json"
     valid = state.read_bytes()
-    for bad in ({"history": [["start"]]}, {"stage": []}, {"failures": True}):
+    legacy = json.loads(valid)
+    check(legacy.pop("schema") == 1, "checkpoint schema")
+    state.write_text(json.dumps(legacy))
+    ws("task", "show", task)
+    for bad in ({"schema": 2}, {"schema": True}, {"history": [["start"]]}, {"stage": []}, {"failures": True}):
         state.write_text(json.dumps(dict(json.loads(valid), **bad)), encoding="utf8")
         ws("task", "show", task, code=1)
     misplaced = dict(json.loads(valid), task="P2-987")
