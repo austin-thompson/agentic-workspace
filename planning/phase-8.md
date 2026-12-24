@@ -95,8 +95,7 @@ Use disposable fixtures for destructive cases. Installations, governance changes
 
 ## Local review
 
-All changes are local on feature/phase-8 in four separate repositories.
-Review the workspace and each project against its own base before any push.
+Merged via [workspace #24](https://github.com/austin-thompson/agentic-workspace/pull/24), [AgentDash #8](https://github.com/austin-thompson/agentdash/pull/8), [Market #12](https://github.com/austin-thompson/osrs-market-suite/pull/12) and [Switchboard #2](https://github.com/austin-thompson/switchboard/pull/2).
 
 | Stage | Workspace evidence |
 | --- | --- |

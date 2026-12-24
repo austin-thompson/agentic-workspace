@@ -1,6 +1,8 @@
 # Workspace integration
 
-[Phase 8](phase-8.md) proposes tiered verification across repositories. [P8-001](../tasks/P8-001.md) covers planning and extensible task IDs. [P8-002](../tasks/P8-002.md) records the workspace verification pilot. [Stages 8.0 through 8.8](phase-8.md#local-review) await human review before any PR.
+[Phase 9](phase-9.md) will focus on human-initiated workflows. Start with the [coordination baseline](../tasks/P9-001.md). Implementation has not started.
+
+[Phase 8](phase-8.md#local-review) merged across all four repositories. [PR #25](https://github.com/austin-thompson/agentic-workspace/pull/25) reconciled delivery records and retained the Switchboard live-call approval.
 
 [P2-013](../tasks/P2-013.md) adds portable task recovery and shared instruction discovery. Local tests exercise fresh processes and clones. See the [live walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) for remaining provider checks.
 

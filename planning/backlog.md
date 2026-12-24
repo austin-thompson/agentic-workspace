@@ -1,8 +1,12 @@
 # Workspace backlog
 
+## Phase 9
+
+[P9-001](../tasks/P9-001.md) measures coordination costs before [workflow design](phase-9.md).
+
 ## Phase 8
 
-[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. The [implementation record](phase-8.md#local-review) is ready for human review.
+[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. The [implementation record](phase-8.md#local-review) documents the merged milestones.
 
 ## Foundation
 
