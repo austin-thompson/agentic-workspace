@@ -9,7 +9,8 @@ from native import CHECKS, native
 
 def contract():
     with TemporaryDirectory() as tmp:
-        root = Path(tmp)
+        # Match the CLI root even when Windows TEMP uses a short path alias.
+        root = Path(tmp).resolve()
         (root / ".git").mkdir()
         caller = dict(kind="workspace", projects=["repo/unknown"])
         assert native(root, caller, "test", "unknown")["status"] == "unsupported"
@@ -20,7 +21,7 @@ def contract():
         ]:
             CHECKS["."]["test"] = [cmd]
             result = native(root, caller, "test")
-            assert (result["status"], result["code"]) == (status, code)
+            assert (result["status"], result["code"]) == (status, code), result
 
 
 if __name__ == "__main__":
