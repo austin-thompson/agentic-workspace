@@ -40,3 +40,13 @@ attempted commands and native exit codes. Execution stops at the first failure.
 Unavailable executables return 127 with a null native code. Run the printed command
 in the target root (market/ for Market) to inspect raw diagnostics locally.
 Workspace static scope is task_state.py and the Bash launcher.
+
+## Workspace impact
+
+Run `ws map [TOPIC]` for inferred imports in scripts and integration tests.
+`ws impact` lists staged, unstaged and nonignored untracked paths and their
+transitive consumers. Renames show both paths. Add `--base SHA` for changes
+since a unique merge base. `ws check --changed` accepts the same option.
+Missing history, unknown files and uncertain dependencies select full.
+Only a lone task_state.py edit gets an early grammar probe. Success still
+requires full because the probe missed a seeded checkpoint version defect.

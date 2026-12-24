@@ -45,6 +45,7 @@ ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
+  map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
   lint | types | test | check [--project ID] | handoff ID | context | commands | deliver
   help TOPIC | completion bash|powershell
   help | status
@@ -253,6 +254,18 @@ def accepted(task):
 def main(args):
     if not args:
         return dashboard()
+    if args[0] in ("map", "impact") or args[:2] == ["check", "--changed"]:
+        from impact import inspect
+        if context()["kind"] != "workspace":
+            raise ValueError("Run workspace impact checks from the workspace checkout")
+        options = args[2:] if args[0] == "check" else args[1:]
+        if options and not (args[0] == "map" and len(options) == 1
+                            or args[0] != "map" and len(options) == 2 and options[0] == "--base"):
+            usage()
+        report = inspect(ROOT, args[0], options[-1] if options else None)
+        for key, value in report.items():
+            print(key, json.dumps(value))
+        return report
     if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
         from native import native
         if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
