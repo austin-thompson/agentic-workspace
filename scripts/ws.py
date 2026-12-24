@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def skill_inventory(root):
-    skills = list((root / ".agents/skills").glob("*/SKILL.md"))
+    skills = sorted((root / ".agents/skills").glob("*/SKILL.md"))
     descriptions = bodies = manual = 0
     for path in skills:
         header, _, body = path.read_text(encoding="utf8").partition("\n---\n")
@@ -30,7 +30,8 @@ def skill_inventory(root):
                   ("AGENTS.md", "knowledge/preferences/2026-12-22-collaboration.md"))
     return (f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
             f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
-            f"AGENTS.md + preferences {startup}")
+            f"AGENTS.md + preferences {startup}\n"
+            "Skills: " + ", ".join(path.parent.name for path in skills))
 
 
 TASKS = ROOT / "tasks"

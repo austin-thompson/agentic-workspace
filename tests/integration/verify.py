@@ -60,7 +60,10 @@ def validate(root):
     for path in (root / "scripts").glob("*.sh"):
         run(root, "bash", "-n", str(path))
     manual = {"workspace-audit", "project-bootstrap", "deliver"}
-    for name in manual | {"code-review", "session-handoff", "research"}:
+    automatic = {"code-review", "session-handoff", "research"}
+    discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
+    for name in sorted(manual | automatic | discovered):
+        require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), "skill name " + name)
         skill = root / ".agents/skills" / name / "SKILL.md"
         require(skill.is_file() and re.fullmatch(
             rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
@@ -69,8 +72,9 @@ def validate(root):
         entry = root / ".claude/skills" / name / "SKILL.md"
         explicit = config.is_file() and "policy:\n  allow_implicit_invocation: false\n" in (
             "\n" + config.read_text(encoding="utf8") + "\n")
-        require(explicit == (name in manual), "Codex invocation " + name)
-        if name in manual:
+        if name in manual | automatic:
+            require(explicit == (name in manual), "Codex invocation " + name)
+        if explicit:
             header = skill.read_text(encoding="utf8").split("\n---")[0]
             require(entry.is_file() and entry.read_text(encoding="utf8").startswith(
                 header + "\ndisable-model-invocation: true\n---\n")
@@ -285,9 +289,20 @@ def maintenance_contract(root, project, other, target):
     housekeeping_contract(root, project, target)
     before = snapshot(root)
     output = doctor()
-    require("Workspace skills: 6 (3 explicit in Codex)" in output and "on-demand bodies" in output,
+    names = sorted(p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md"))
+    require(f"Workspace skills: {len(names)} (" in output and "on-demand bodies" in output,
             "workspace skill inventory")
     require(before == snapshot(root), "doctor mutated fixture")
+    extra = root / ".agents/skills/fixture-discovery/SKILL.md"
+    extra.parent.mkdir()
+    extra.write_text("---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.")
+    validate(root)
+    expect_invalid(root, extra, "bad", "skill fixture-discovery")
+    for report in (doctor(), json.loads(run(root, "bash", "scripts/ws", "--json", "doctor"))["data"]["output"]):
+        listed = next(line for line in report.splitlines() if line.startswith("Skills: "))
+        require(listed[8:].split(", ") == sorted(names + ["fixture-discovery"]), "skill discovery")
+    extra.unlink()
+    extra.parent.rmdir()
     require("'link' matches" not in output and "'retired' matches" not in output,
             "mistook symlink or ignored replacement for a duplicate")
     for message in ["diverged", "'tracked' matches " + target, "'new file' matches " + target,
@@ -370,6 +385,17 @@ def suite(temp, level, files):
     run(root, "bash", "scripts/bootstrap.sh")
     validate(root)
     action_contract(temp)
+    mandatory = root / ".agents/skills/research/SKILL.md"
+    saved = mandatory.read_bytes()
+    mandatory.unlink()
+    try:
+        validate(root)
+    except SystemExit as error:
+        require("skill research" in str(error), str(error))
+    else:
+        raise SystemExit("FAIL missing mandatory skill accepted")
+    finally:
+        mandatory.write_bytes(saved)
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
     from cli import launcher_contract, caller_contract
