@@ -45,7 +45,7 @@ ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
-  check | handoff ID | context | commands | deliver
+  lint | types | test | check [--project ID] | handoff ID | context | commands | deliver
   help TOPIC | completion bash|powershell
   help | status
   remote ID REVISION
@@ -253,6 +253,15 @@ def accepted(task):
 def main(args):
     if not args:
         return dashboard()
+    if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
+        from native import native
+        if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
+            usage()
+        report = native(ROOT, context(), args[0], args[2] if len(args) == 3 else None)
+        print(report["target"], args[0], report["status"])
+        for item in report["checks"]:
+            print(item["status"], *item["command"])
+        return report
     if args[0] in ALIASES:
         args = ALIASES[args[0]] + args[1:]
     match args:
@@ -349,7 +358,10 @@ def main(args):
 
 def run():
     try:
-        return 0, main(CURRENT)
+        data = main(CURRENT)
+        if isinstance(data, dict) and "checks" in data and "code" in data:
+            return data["code"], data
+        return 0, data
     except subprocess.CalledProcessError as error:
         if JSON_MODE and error.stdout:
             print(error.stdout, file=sys.stderr)

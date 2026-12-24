@@ -24,3 +24,19 @@ The registry and skills use constrained plain YAML formats. Checks cover those f
 After both jobs have run successfully, require them on main, require PRs, disable force pushes and deletion, and restrict bypass. Check plan availability and avoid requiring an unavailable second human. Review changes to governance, tests and CI independently against the base branch. A PR can change its own checks. Local success does not prove hosted runner behavior.
 
 Complete the [manual scenarios](../tests/scenarios/acceptance.md) before declaring the phase accepted.
+
+## Native checks
+
+Use trusted checkouts only. Activate an environment with the tools in
+`requirements-checks.txt` on PATH. Use the project's own development environment
+for the market service (market/.venv supplies Python and Ruff when present).
+Go and Cargo use their normal toolchains. Run `ws lint`, `ws types` or `ws test`
+inside a checkout. Use `ws --json check --project agentdash` from elsewhere.
+Other targets are osrs-market-suite, switchboard and a dot for the workspace.
+Bare `ws check` retains live preflight and acceptance.
+
+The [command list](../scripts/native.py) is explicit. Schema 1 includes the target,
+attempted commands and native exit codes. Execution stops at the first failure.
+Unavailable executables return 127 with a null native code. Run the printed command
+in the target root (market/ for Market) to inspect raw diagnostics locally.
+Workspace static scope is task_state.py and the Bash launcher.

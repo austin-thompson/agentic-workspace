@@ -24,6 +24,9 @@ def command_contract(root, env, snapshot):
     for args in [("unknown",), ("status", "extra"), ("run", "echo"),
                  ("task", "create", "../escape", "bad")]:
         invoke(root, env, *args, code=2)
+    for name in ("test", "types", "lint", "check"):
+        check("--project" in invoke(root, env, "help", name), "native help")
+    invoke(root, env, "lint", "--project", "../escape", code=1)
     result = invoke(root, env, "status", code=1)
     check("Missing standalone clone" in result and "clean" in result, "missing clone")
     invoke(root, env, "run", "morning", code=1)
