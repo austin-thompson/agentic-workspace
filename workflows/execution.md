@@ -15,6 +15,8 @@ Keep one current `tasks/ID-handoff.md` per active workstream. Update it in place
 
 Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and planning notes. Reassess overdue records against the authoritative source before updating or retiring them.
 
+For periodic checks across projects, use the [housekeeping guide](housekeeping.md).
+
 ## After an authorized merge
 
 1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.

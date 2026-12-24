@@ -194,6 +194,55 @@ def action_contract(temp):
     print("PASS offline Actions maintenance checks", flush=True)
 
 
+def housekeeping_contract(root, project, target):
+    remote = target.split("/", 1)[0]
+    name = project.relative_to(root).as_posix()
+    previous = git(project, "remote", "get-url", remote)
+    git(project, "remote", "set-url", remote, str(project))
+    git(project, "config", "status.showUntrackedFiles", "no")
+    git(project, "branch", "fixture-updated", "HEAD")
+    git(project, "update-ref", f"refs/remotes/{remote}/fixture-updated", "isolated")
+    git(project, "update-ref", f"refs/remotes/{remote}/gone", "HEAD")
+    manifest = project / "Cargo.toml"
+    manifest.write_text("# synthetic")
+    git(project, "add", "Cargo.toml")
+    binary = project / "target/debug/example.exe"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"never run")
+    os.utime(binary, (1000000000, 1000000000))
+    before = snapshot(root)
+    offline = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping"))["data"]
+    row = offline["repositories"][name]
+    require(not offline["online"] and row["comparison"] is None and offline["complete"],
+            "housekeeping must default to offline")
+    require(row["ahead"] and row["behind"] and row["linked_worktrees"] == 1
+            and row["staged"] and row["unstaged"] and row["untracked"], "Git inventory")
+    require(any("predates" in note for note in row["findings"]), "stale build")
+    require(any("P7-999-handoff" in note for note in offline["findings"])
+            and offline["scratch_entries"], "handoff and scratch inventory")
+    live = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote"))["data"]
+    comparison = live["repositories"][name]["comparison"]
+    require("gone" in comparison["missing"] and "fixture-updated" in comparison["changed"],
+            "remote comparison should report missing and changed heads")
+    require(before == snapshot(root), "housekeeping changed files or Git metadata")
+    git(project, "remote", "set-url", remote, previous)
+    before = snapshot(root)
+    failed = run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote")
+    require(not json.loads(failed)["data"]["complete"] and previous not in failed,
+            "unavailable remote must be explicit and redacted")
+    require(before == snapshot(root), "failed check changed fixture")
+    git(project, "update-ref", "-d", f"refs/remotes/{remote}/gone")
+    git(project, "update-ref", "-d", f"refs/remotes/{remote}/fixture-updated")
+    git(project, "branch", "-d", "fixture-updated")
+    git(project, "config", "--unset", "status.showUntrackedFiles")
+    git(project, "restore", "--staged", "Cargo.toml")
+    manifest.unlink()
+    binary.unlink()
+    binary.parent.rmdir()
+    binary.parent.parent.rmdir()
+    print("PASS read-only housekeeping, stale builds and remote comparison", flush=True)
+
+
 def maintenance_contract(root, project, other, target):
     def doctor():
         return run(root, "bash", "scripts/ws", "doctor")
@@ -221,6 +270,7 @@ def maintenance_contract(root, project, other, target):
     handoff.write_text("# Resume")
     plan = root / "planning/fixture.md"
     plan.write_text("Review by: 2001-01-01\n")
+    housekeeping_contract(root, project, target)
     before = snapshot(root)
     output = doctor()
     require(before == snapshot(root), "doctor mutated fixture")

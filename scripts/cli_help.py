@@ -3,6 +3,8 @@ COMMANDS = {
     "help": ("[TOPIC]", "Show usage or help for a command."),
     "status": ("", "Check workspace and registered clones."),
     "projects": ("", "List registered projects. A star marks the active one."),
+    "housekeeping": ("[--remote]", "Report cleanup candidates without changing files or refs. "
+                     "Add --remote to compare cached branches with live Git heads."),
     "doctor": ("", "Report local tools, check Git, records and Actions offline and run live preflight."),
     "version": ("", "Print the workspace CLI version."),
     "morning": ("", "Check health and list tasks."),
@@ -56,6 +58,7 @@ def completion(shell):
             task) choices='ACTIONS' ;;
             run) choices='morning check handoff' ;;
             completion) choices='bash powershell' ;;
+            housekeeping) choices='--remote' ;;
             help|--json) ;;
             *) return 0 ;;
         esac
@@ -70,6 +73,7 @@ complete -F _workspace_complete ws""".replace("NAMES", names).replace("ACTIONS",
         'task' { $choices = 'ACTIONS' }
         'run' { $choices = 'morning check handoff' }
         'completion' { $choices = 'bash powershell' }
+        'housekeeping' { $choices = '--remote' }
     }
     $choices.Split(' ') | Where-Object { $_.StartsWith($wordToComplete) }
 }""".replace("NAMES", names).replace("ACTIONS", TASK_ACTIONS)

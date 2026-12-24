@@ -21,7 +21,7 @@ ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
            "start": ["task", "start"], "blocked": ["task", "block"],
            "done": ["task", "verify"]}
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
-  morning | tasks | projects | doctor | version
+  morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
   check | handoff ID | context | commands | deliver
   help TOPIC | completion bash|powershell
@@ -220,6 +220,17 @@ def dashboard():
     return data
 
 
+def maintenance_projects():
+    registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
+    projects = re.findall(r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
+                          r"    default_branch: ([\w][-\w./]*)$", registry, re.M | re.ASCII)
+    return [(".", "origin", "main"), *projects]
+
+
+def accepted(task):
+    return ID.fullmatch(task) and checkpoint(task)["stage"] == "accepted"
+
+
 def main(args):
     if not args:
         return dashboard()
@@ -252,24 +263,23 @@ def main(args):
                 for key, value in data.items():
                     print(key, value)
             return data
+        case ["housekeeping"] | ["housekeeping", "--remote"]:
+            from housekeeping import report
+            execute(os.environ["WORKSPACE_BASH"], "scripts/health-check.sh", capture=True)
+            return report(ROOT, maintenance_projects(), accepted, "--remote" in args)
         case ["doctor"]:
             from action_checks import warnings_for
             from maintenance import gh_status, git_warnings, record_warnings
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
             print(gh_status(), flush=True)
-            registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
-            projects = re.findall(r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
-                                  r"    default_branch: ([\w][-\w./]*)$", registry, re.M | re.ASCII)
-            for name, remote, branch in [(".", "origin", "main"), *projects]:
+            for name, remote, branch in maintenance_projects():
                 repo = ROOT / name
                 if (repo / ".git").exists() and repo.resolve() == repo:
                     for warning in warnings_for(repo):
                         print(f"WARN {name}/{warning}", flush=True)
                     for warning in git_warnings(repo, remote + "/" + branch):
                         print(f"WARN {name} {warning}", flush=True)
-            def accepted(task):
-                return ID.fullmatch(task) and checkpoint(task)["stage"] == "accepted"
             for warning in record_warnings(ROOT, accepted):
                 print(f"WARN {warning}", flush=True)
             script("verify.sh", "preflight")
@@ -328,7 +338,7 @@ def run():
                   else error.stderr, file=sys.stderr)
         elif CURRENT[:1] == ["recall"]:
             print("No matching knowledge notes.", file=sys.stderr)
-        elif CURRENT[:1] in (["doctor"], ["status"]):
+        elif CURRENT[:1] in (["doctor"], ["status"], ["housekeeping"]):
             print("Check the registry and restore missing clones. See README.md.", file=sys.stderr)
     except (OSError, ValueError) as error:
         print(f"ws: {error}", file=sys.stderr)
