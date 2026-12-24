@@ -50,3 +50,13 @@ since a unique merge base. `ws check --changed` accepts the same option.
 Missing history, unknown files and uncertain dependencies select full.
 Only a lone task_state.py edit gets an early grammar probe. Success still
 requires full because the probe missed a seeded checkpoint version defect.
+
+## Regression records
+
+Run `ws --json debt` to inspect local exception records without running projects.
+Each repository owns its root debt.json and checks it with its native tests.
+Schema 1 exceptions require an id of the form `imports:relative/path:module`,
+owner, reason and review trigger. Compare identities, never totals. Remove an
+exception with its fix. A stale record or a new dependency fails the test.
+Changes to exceptions require human review. These records cover the selected
+import boundaries only. Unavailable and untracked targets have unknown debt.

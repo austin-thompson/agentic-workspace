@@ -8,6 +8,7 @@ COMMANDS = {
     "doctor": ("", "Report local tools, check Git, records and Actions offline and run live preflight."),
     "version": ("", "Print the workspace CLI version."),
     "morning": ("", "Check health and list tasks."),
+    "debt": ("", "Summarize repository-owned dependency exceptions."),
     "map": ("[TOPIC]", "Infer local Python imports by module path."),
     "impact": ("[--base SHA]", "List workspace edits, inferred consumers and selection."),
     "check": ("[--project ID | --changed [--base SHA]]", "Run live preflight and disposable acceptance or one project suite."),

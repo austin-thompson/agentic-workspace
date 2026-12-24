@@ -385,17 +385,6 @@ def suite(temp, level, files):
     run(root, "bash", "scripts/bootstrap.sh")
     validate(root)
     action_contract(temp)
-    mandatory = root / ".agents/skills/research/SKILL.md"
-    saved = mandatory.read_bytes()
-    mandatory.unlink()
-    try:
-        validate(root)
-    except SystemExit as error:
-        require("skill research" in str(error), str(error))
-    else:
-        raise SystemExit("FAIL missing mandatory skill accepted")
-    finally:
-        mandatory.write_bytes(saved)
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
     run(root, sys.executable, "-B", "tests/integration/native_contract.py")
@@ -407,6 +396,17 @@ def suite(temp, level, files):
     run(root, "bash", "scripts/bootstrap.sh")
     require(before == snapshot(root), "bootstrap changed existing state")
     print("PASS clean clone, bootstrap twice, links, skills, registry and syntax", flush=True)
+    mandatory = root / ".agents/skills/research/SKILL.md"
+    saved = mandatory.read_bytes()
+    mandatory.unlink()
+    try:
+        validate(root)
+    except SystemExit as error:
+        require("skill research" in str(error), str(error))
+    else:
+        raise SystemExit("FAIL missing mandatory skill accepted")
+    finally:
+        mandatory.write_bytes(saved)
     adapter = root / "GEMINI.md"
     hidden = root / "adapter.disabled"
     adapter.rename(hidden)
@@ -532,7 +532,7 @@ if __name__ == "__main__":
             continue
         p = Path(name)
         if not p.match(".claude/skills/*/SKILL.md") and p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
-                ".gitignore",".gitattributes","LICENSE","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
+                ".gitignore",".gitattributes","LICENSE","debt.json","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
             continue
         require((ROOT/p).resolve().is_relative_to(ROOT) and not (ROOT/p).is_symlink(), "unsafe file")
         files.append(p)

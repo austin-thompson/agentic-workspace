@@ -45,7 +45,7 @@ ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
-  map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
+  debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
   lint | types | test | check [--project ID] | handoff ID | context | commands | deliver
   help TOPIC | completion bash|powershell
   help | status
@@ -308,6 +308,9 @@ def main(args):
             from housekeeping import report
             execute(os.environ["WORKSPACE_BASH"], "scripts/health-check.sh", capture=True)
             return report(ROOT, maintenance_projects(), accepted, "--remote" in args)
+        case ["debt"]:
+            from debt import summary
+            return summary(ROOT, context()["projects"])
         case ["doctor"]:
             from action_checks import warnings_for
             from maintenance import gh_status, git_warnings, record_warnings
