@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from debt import exceptions
+from task_state import PHASE_ID, TASK_ID
 
 
 def violations(text):
@@ -36,6 +37,14 @@ class Boundaries(unittest.TestCase):
             "resolved": ["imports:scripts/task_state.py:ws"]})
         self.assertEqual(compare(set(), previous)["resolved"], sorted(previous))
         self.assertEqual(compare(previous, set())["new"], sorted(previous))
+
+    def test_phase_numbers_are_canonical(self):
+        for n in (0, 1, 8, 10, 99, 100, 1000000):
+            for suffix in ("000", "123", "999"):
+                for grammar in (PHASE_ID, TASK_ID):
+                    self.assertTrue(grammar.fullmatch(f"P{n}-{suffix}"))
+                    self.assertFalse(grammar.fullmatch(f"P0{n}-{suffix}"))
+                    self.assertFalse(grammar.fullmatch(f"P{n}-{suffix}0"))
 
     def test_dependencies(self):
         source = Path(__file__).resolve().parent / "../../scripts/task_state.py"
