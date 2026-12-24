@@ -10,4 +10,4 @@ Review completed 2026-12-22. The linked handoff covers the next product decision
 - **OSRS-002**. The offline preview passed search, pin persistence and missing-history checks in Edge. Project ADR 0004 recorded the initial assessment.
 - **OSRS-003**. ADR 0005 superseded the PostgreSQL reuse plan. Market runs locally with FastAPI and SQLite, isolated from the forecaster.
 
-See the [implementation foundation](OSRS-004.md), [offline milestone](OSRS-005.md) and [current handoff](OSRS-006-handoff.md).
+See the [implementation foundation](OSRS-004.md), [offline milestone](OSRS-005.md) and [Market release record](OSRS-006.md).

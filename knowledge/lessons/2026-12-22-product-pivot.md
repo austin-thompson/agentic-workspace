@@ -10,4 +10,4 @@
 
 In Market, accurate trade times and duplicate-free history remained essential. Repairing the old collector fell out of scope. Preserving old data remained important even with a fresh store.
 
-At handoff, identify the active decision, mark the superseded plan and distinguish prototype evidence from runtime checks. See the [Market handoff](../../tasks/OSRS-006-handoff.md).
+At handoff, identify the active decision, mark the superseded plan and distinguish prototype evidence from runtime checks. See the [Market release record](../../tasks/OSRS-006.md).
