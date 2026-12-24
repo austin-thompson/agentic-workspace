@@ -1,12 +1,10 @@
 # Handoff for SWB-001
 
 Repository: .
-Revision: ee475e96aaa722fd49e3b75ac5ea69f2458f97d6
-Local edits: none
-Evidence: Windows Codex 0.179.0 generated protocol schemas. Google ACP reviewed from documentation only. See the [research record](../research/2026-12-23-switchboard.md).
-Pending approval: Owner start signal for M0. Obtain explicit approval before installation, login changes or live inference.
-Next: Once resumed, check Git status and compare the provider versions and supported account inspection interfaces against the [M0 checklist](SWB-001.md) without reading credentials.
+Revision: 9004fb15325a5154b18bbbd61e949fd56c5d5ee6
+Historical M0 evidence. Continue from the [M2.5 handoff](SWB-004-handoff.md).
+Evidence: Two Windows live turns. Both approval requests rejected, cancellation confirmed, directories empty and same-connection reload successful. See [trial results](../research/2026-12-23-switchboard.md#authorized-windows-trials-2026-12-23).
+Approval: Owner confirmed settings and authorized the two completed minimal subscription trials. No paid fallback.
+M1 and M2 followed the owner review. Real descendant cleanup and restart recovery remain open.
 
-Workspace branch `docs/switchboard-planning`. No Switchboard repository yet. The revision above contains the plan, research and index. Verify with `git diff --check` and `bash scripts/ws --json handoff SWB-001` from Git Bash.
-
-The [plan](../planning/switchboard.md) owns decisions. Neither provider has passed personal billing verification. No authenticated, concurrent or cleanup tests ran. Keep publication and commits opt-in.
+Follow the [plan](../planning/switchboard.md). Neither provider has an enforced spending boundary. Keep commits and publication opt-in.
