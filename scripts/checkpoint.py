@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from task_state import TASK_ID, guidance
+from task_state import TASK_ID, TaskId, guidance, parse_checkpoint
 
 
 def marked_bytes(raw, marker):
@@ -51,11 +51,10 @@ try:
         "task": args.task, "stage": "ready", "failures": 0, "history": []}
 except ValueError:
     parser.error("Invalid checkpoint JSON")
-if (not isinstance(state, dict) or state.get("task") != args.task
-        or state.get("stage") not in ("ready", "working", "verified", "blocked", "awaiting-acceptance", "accepted")
-        or type(state.get("failures")) is not int or state["failures"] < 0
-        or not isinstance(state.get("history"), list)):
-    parser.error("Invalid checkpoint for " + args.task)
+try:
+    state = parse_checkpoint(TaskId(args.task), state)
+except ValueError as error:
+    parser.error(str(error))
 stage = state["stage"]
 if args.event != "status":
     if not args.evidence.strip():

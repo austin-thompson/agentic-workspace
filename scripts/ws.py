@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 from cli_help import COMMANDS, catalog, completion, help_text
-from task_state import NEXT, PHASE_ID, TASK_ID as ID, guidance
+from task_state import NEXT, PHASE_ID, TASK_ID as ID, TaskId, guidance, parse_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -90,10 +90,7 @@ def status():
 def checkpoint(task, event="status", evidence=""):
     data = execute(sys.executable, "-B", "scripts/checkpoint.py", task, event, "--", evidence,
                    capture=True)
-    state = json.loads(data)
-    if not isinstance(state, dict) or state.get("task") != task or state.get("stage") not in NEXT:
-        raise ValueError("Invalid checkpoint for " + task)
-    return state
+    return parse_checkpoint(TaskId(task), json.loads(data))
 
 
 def record(task):

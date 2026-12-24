@@ -73,6 +73,9 @@ def working_day(root, env, snapshot, project):
     check("--help" in ws("task", "show", task), "leading dash evidence")
     state = root / "scratch/runs" / task / "state.json"
     valid = state.read_bytes()
+    for bad in ({"history": [["start"]]}, {"stage": []}, {"failures": True}):
+        state.write_text(json.dumps(dict(json.loads(valid), **bad)), encoding="utf8")
+        ws("task", "show", task, code=1)
     misplaced = dict(json.loads(valid), task="P2-987")
     state.write_text(json.dumps(misplaced), encoding="utf8")
     before = snapshot(root)
