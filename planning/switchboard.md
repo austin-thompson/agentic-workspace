@@ -2,7 +2,7 @@
 
 **Less switching. More shipping.**
 
-Personal project to build in public. Design agreed 2026-12-23. Implementation awaits the [provider feasibility gate](../research/2026-12-23-switchboard.md).
+Personal project to build in public. Design agreed 2026-12-23. The Windows preview supports individual live turns. See [provider evidence](../research/2026-12-23-switchboard.md) and the [M2.5 handoff](../tasks/SWB-004-handoff.md).
 
 ## First useful release
 
@@ -74,9 +74,39 @@ Later candidates by estimated difficulty include copy actions and titles (lower)
 
 Show usage source, observation time, stale or unknown state and applicable reset window. Avoid counting shared quota twice. Warn at 10% remaining and at a configurable reserve of 5% of total capacity. Missing quota alone never blocks authorized work. Neither threshold authorizes spending or triggers switching.
 
+## M2.5 workspace integration proposal
+
+**First outcome.** Open a registered project from the workspace or its clone, see which instructions apply, and complete a conversation there without moving to a temporary directory. Keep standalone use available everywhere.
+
+**Evidence.** In the owner's Windows tests, Codex answered in the workspace playground. Antigravity requested a read of the shared collaboration preferences outside that playground. In a separate temporary directory it answered successfully. Parent instruction discovery is a plausible explanation. The screenshots do not establish which rule triggered the read or whether denying it would have blocked completion.
+
+### Discovery and context
+
+1. Detect a candidate ancestor workspace from `config/repos.yaml`. Show the resolved root and selected project. Discovery alone grants no trust. Keep the selected clone as the provider working directory.
+2. Offer workspace mode and a standalone choice. Never run a discovered script automatically. Use trusted `ws --json` commands for context, handoffs and diagnostics where available. Keep task selection explicit. Do not import every task or assume that a registry entry establishes task ownership.
+3. Show workspace and project instructions separately. Respect native instruction discovery and avoid duplicating imported guidance. Preview selected shared references before sending content to a provider. Keep task updates and handoff writes outside the first increment.
+4. If discovery is ambiguous, paths escape the approved root, the registry is invalid or `ws` is missing, explain the limitation and preserve standalone operation. Standalone mode cannot suppress a runtime's own parent instruction discovery.
+
+### Proposed access boundaries
+
+| Resource | Behavior |
+| --- | --- |
+| Selected clone | Retain native sandbox, project instructions and tool approvals |
+| Shared guidance, selected planning and task files | Offer specific reads after review. No blanket access to the parent tree |
+| Shared writes | Require separate explicit approval |
+| Private storage, credentials and other clones | Exclude from automatic context and grants |
+
+These are product goals. A context filter cannot constrain tools the runtime already permits. Verify each provider's actual controls independently. If scoped access cannot be enforced, disclose that limit and keep native prompts. Never widen the working directory to silence a request. Bind any future **Allow once** decision to one provider, session, request, operation and resolved target. Reject stale or ambiguous requests.
+
+### Acceptance before M3
+
+- Repeat the same task from a workspace root, a registered clone and an unrelated folder. Confirm that the displayed and actual working directories agree.
+- Exercise a shared read, denial, a symlink or junction escape, an unrelated clone and missing workspace tooling using synthetic fixtures. Confirm no unintended context is sent.
+- Review compact permission cards, Markdown rendering and a follow-up turn in the same native conversation. Recheck billing before each turn. Keep simultaneous live execution for M3.
+
 ## Engineering sequence
 
-Resume from the [M0 checklist](../tasks/SWB-001.md) and [handoff](../tasks/SWB-001-handoff.md). No runtime implementation has started.
+Resume from the [M2 task](../tasks/SWB-003.md). Carry forward unresolved [M0 checks](../tasks/SWB-001.md). The sequence below records the original plan.
 
 1. Finish M0 for both providers. Validate supported integration, account identity, billing, approvals, cancellation and resume. Separate schema evidence from authenticated trials. Obtain authorization before inference. Review blockers before changing scope.
 2. Prototype concurrent mock sessions in one Rust package. Start with Ratatui, Crossterm and Tokio. Separate keyboard actions, session focus, execution state and process ownership. Bound output per session.
