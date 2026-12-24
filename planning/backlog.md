@@ -1,5 +1,11 @@
 # Workspace backlog
 
+## Phase 8
+
+[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. Start implementation with the 8.0 workspace pilot.
+
+## Foundation
+
 | Task | Deliverable and evidence | State |
 | --- | --- | --- |
 | P0-001 | [Architecture](../docs/architecture.md) and current baseline | Documented |

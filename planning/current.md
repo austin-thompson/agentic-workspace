@@ -1,5 +1,7 @@
 # Workspace integration
 
+[Phase 8](phase-8.md) proposes tiered verification across repositories. [P8-001](../tasks/P8-001.md) covers planning and extensible task IDs. The first implementation milestone is a measured workspace pilot.
+
 [P2-013](../tasks/P2-013.md) adds portable task recovery and shared instruction discovery. Local tests exercise fresh processes and clones. See the [live walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) for remaining provider checks.
 
 [P2-012](../tasks/P2-012.md) records the confirmed collaboration and design preferences. The [Market release record](../tasks/OSRS-006.md) covers separate project work.

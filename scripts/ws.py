@@ -12,6 +12,27 @@ from cli_help import COMMANDS, catalog, completion, help_text
 from task_state import NEXT, PHASE_ID, TASK_ID as ID, guidance
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def skill_inventory(root):
+    skills = list((root / ".agents/skills").glob("*/SKILL.md"))
+    descriptions = bodies = manual = 0
+    for path in skills:
+        header, _, body = path.read_text(encoding="utf8").partition("\n---\n")
+        descriptions += sum(len(line.removeprefix("description: "))
+                            for line in header.splitlines() if line.startswith("description: "))
+        bodies += len(body.strip())
+        config = path.parent / "agents/openai.yaml"
+        if config.exists() and re.search(r"(?m)^policy:\n  allow_implicit_invocation: false$",
+                                         config.read_text(encoding="utf8")):
+            manual += 1
+    startup = sum(len((root / name).read_text(encoding="utf8")) for name in
+                  ("AGENTS.md", "knowledge/preferences/2026-12-22-collaboration.md"))
+    return (f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
+            f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
+            f"AGENTS.md + preferences {startup}")
+
+
 TASKS = ROOT / "tasks"
 EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
 GROUPS = (*NEXT, "delivered", "recover", "review-needed")
@@ -273,6 +294,7 @@ def main(args):
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
             print(gh_status(), flush=True)
+            print(skill_inventory(ROOT), flush=True)
             for name, remote, branch in maintenance_projects():
                 repo = ROOT / name
                 if (repo / ".git").exists() and repo.resolve() == repo:

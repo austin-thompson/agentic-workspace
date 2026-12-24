@@ -11,8 +11,11 @@ NEXT = {
     "accepted": "Complete. Retain the evidence.",
 }
 
-PHASE_ID = re.compile(r"P[0-7]-[0-9]{3}")
-TASK_ID = re.compile(r"(?:P[0-7]|[A-Z]+)-[0-9]{3}")
+# Phase numbers identify records independently of the current roadmap.
+_PHASE = r"P(?:0|[1-9][0-9]*)"
+_NUMBER = r"[0-9]{3}"
+PHASE_ID = re.compile(rf"{_PHASE}-{_NUMBER}")
+TASK_ID = re.compile(rf"(?:{_PHASE}|[A-Z]+)-{_NUMBER}")
 FIELDS = ("Status", "Repository", "Revision", "Evidence", "Pending approval", "Next", "Local edits",
           "Acceptance")
 COMPLETE = {"complete", "accepted", "done", "delivered"}

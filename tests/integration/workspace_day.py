@@ -1,5 +1,6 @@
 """Exercise the public CLI in separate processes inside the disposable clone."""
 import json
+from itertools import count
 import subprocess
 
 
@@ -55,7 +56,7 @@ def working_day(root, env, snapshot, project):
     if not occupied.exists():
         occupied.write_text("# Existing task\n", encoding="utf8")
     saved = occupied.read_bytes()
-    task = next(name for n in range(8000)
+    task = next(name for n in count()
                 if (name := f"P{n // 1000}-{n % 1000:03d}") != "P0-001"
                 and not (root / "tasks" / (name + ".md")).exists())
     before = snapshot(root)
