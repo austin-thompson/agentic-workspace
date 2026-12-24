@@ -33,7 +33,7 @@ runpy.run_path('scripts/checkpoint.py', run_name='__main__')
 
 def task_contract(root, env, git, snapshot):
     before = snapshot(root)
-    for task in ("../tasks/OSRS-005", "osrs-005", "P8-001", "X-12", "FOO-１２３", "OSRS-005-handoff"):
+    for task in ("../tasks/OSRS-005", "osrs-005", "P08-001", "P00-001", "P-1-001", "P8-0001", "X-12", "FOO-１２３", "OSRS-005-handoff"):
         invoke(root, env, "handoff", task, code=2)
     invoke(root, env, "handoff", "MISSING-123", code=1)
     invoke(root, env, "remote", "OSRS-005", git(root, "rev-parse", "HEAD"), code=2)
@@ -46,6 +46,16 @@ def task_contract(root, env, git, snapshot):
         check(item["next"] in invoke(root, env, "task", "next", task), "text and JSON disagree")
         invoke(root, env, "start", task, "accidental restart", code=1)
     check(before == snapshot(root), "handoff inspection or rejected start mutated fixture")
+
+    revision = git(root, "rev-parse", "HEAD")
+    check(data(root, env, "remote", "P8-001", revision)["id"] == "P8-001", "phase title lookup")
+    for phase in ("P10-987", "P12345-987"):
+        invoke(root, env, "task", "create", phase, "Future phase fixture")
+        invoke(root, env, "start", phase, "baseline")
+        check(data(root, env, "handoff", phase)["stage"] == "working", "future phase checkpoint")
+        check(phase in invoke(root, env, "plan", phase), "future phase plan")
+    listed = {row["id"] for row in data(root, env, "tasks")}
+    check({"P8-001", "P10-987", "P12345-987"} <= listed, "phase missing from list")
 
     task = "DEMO-012"
     invoke(root, env, "task", "create", task, "Project fixture")

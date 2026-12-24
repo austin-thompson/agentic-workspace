@@ -47,6 +47,8 @@ Without setup, replace `ws` with `bash scripts/ws` at the root. Tasks always bel
 | `ws plan ID [ID ...]` | Group selected tasks by local checkpoint stage for today. |
 | `ws recall "QUERY"` | Find literal text in knowledge notes and print matching paths and line numbers. |
 | `ws run handoff ID` | Recover the task, checkpoint history and next step after an interruption. |
+| `ws lint`, `ws types`, `ws test` | Run [native checks](docs/verification.md) for the caller or add `--project ID`. |
+| `ws check --project ID` | Run lint, types and tests for one trusted project. |
 | `ws run check` | Run live preflight, then acceptance in disposable repositories. |
 | `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
 | `ws combine BASE LEFT RIGHT` | Merge two trusted writer commits in a temporary clone and run full verification. Supply three full commit SHAs. |

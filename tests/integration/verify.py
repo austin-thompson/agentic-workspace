@@ -59,11 +59,27 @@ def validate(root):
             "registry schema")
     for path in (root / "scripts").glob("*.sh"):
         run(root, "bash", "-n", str(path))
-    for name in "workspace-audit code-review session-handoff research project-bootstrap deliver".split():
+    manual = {"workspace-audit", "project-bootstrap", "deliver"}
+    automatic = {"code-review", "session-handoff", "research"}
+    discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
+    for name in sorted(manual | automatic | discovered):
+        require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), "skill name " + name)
         skill = root / ".agents/skills" / name / "SKILL.md"
         require(skill.is_file() and re.fullmatch(
             rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
             skill.read_text(encoding="utf8")), "skill " + name)
+        config = skill.parent / "agents/openai.yaml"
+        entry = root / ".claude/skills" / name / "SKILL.md"
+        explicit = config.is_file() and "policy:\n  allow_implicit_invocation: false\n" in (
+            "\n" + config.read_text(encoding="utf8") + "\n")
+        if name in manual | automatic:
+            require(explicit == (name in manual), "Codex invocation " + name)
+        if explicit:
+            header = skill.read_text(encoding="utf8").split("\n---")[0]
+            require(entry.is_file() and entry.read_text(encoding="utf8").startswith(
+                header + "\ndisable-model-invocation: true\n---\n")
+                and f"../../../.agents/skills/{name}/SKILL.md" in entry.read_text(encoding="utf8"),
+                "Claude invocation " + name)
     for path in root.rglob("*.md"):
         if path.relative_to(root).parts[0] in (".git","repo","scratch","worktrees","private"):
             continue
@@ -273,7 +289,20 @@ def maintenance_contract(root, project, other, target):
     housekeeping_contract(root, project, target)
     before = snapshot(root)
     output = doctor()
+    names = sorted(p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md"))
+    require(f"Workspace skills: {len(names)} (" in output and "on-demand bodies" in output,
+            "workspace skill inventory")
     require(before == snapshot(root), "doctor mutated fixture")
+    extra = root / ".agents/skills/fixture-discovery/SKILL.md"
+    extra.parent.mkdir()
+    extra.write_text("---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.")
+    validate(root)
+    expect_invalid(root, extra, "bad", "skill fixture-discovery")
+    for report in (doctor(), json.loads(run(root, "bash", "scripts/ws", "--json", "doctor"))["data"]["output"]):
+        listed = next(line for line in report.splitlines() if line.startswith("Skills: "))
+        require(listed[8:].split(", ") == sorted(names + ["fixture-discovery"]), "skill discovery")
+    extra.unlink()
+    extra.parent.rmdir()
     require("'link' matches" not in output and "'retired' matches" not in output,
             "mistook symlink or ignored replacement for a duplicate")
     for message in ["diverged", "'tracked' matches " + target, "'new file' matches " + target,
@@ -358,12 +387,27 @@ def suite(temp, level, files):
     action_contract(temp)
     from workspace_day import command_contract, working_day
     command_contract(root, ENV, snapshot)
+    run(root, sys.executable, "-B", "tests/integration/native_contract.py")
+    run(root, sys.executable, "-B", "tests/integration/boundaries.py")
+    run(root, sys.executable, "-B", "tests/integration/impact_contract.py")
+    run(root, sys.executable, "-B", "tests/integration/project_bootstrap.py")
     from cli import launcher_contract, caller_contract
     launcher_contract(root, ENV)
     before = snapshot(root)
     run(root, "bash", "scripts/bootstrap.sh")
     require(before == snapshot(root), "bootstrap changed existing state")
     print("PASS clean clone, bootstrap twice, links, skills, registry and syntax", flush=True)
+    mandatory = root / ".agents/skills/research/SKILL.md"
+    saved = mandatory.read_bytes()
+    mandatory.unlink()
+    try:
+        validate(root)
+    except SystemExit as error:
+        require("skill research" in str(error), str(error))
+    else:
+        raise SystemExit("FAIL missing mandatory skill accepted")
+    finally:
+        mandatory.write_bytes(saved)
     adapter = root / "GEMINI.md"
     hidden = root / "adapter.disabled"
     adapter.rename(hidden)
@@ -444,6 +488,10 @@ def suite(temp, level, files):
             doc.write_text("fixture")
         expect_invalid(root, doc, "[bad](absent.md)", "broken link")
     expect_invalid(root, root / ".agents/skills/research/SKILL.md", "bad", "skill research")
+    expect_invalid(root, root / ".agents/skills/deliver/agents/openai.yaml",
+                   "interface:\n  allow_implicit_invocation: false\n", "Codex invocation deliver")
+    expect_invalid(root, root / ".claude/skills/deliver/SKILL.md",
+                   "disable-model-invocation: false", "Claude invocation deliver")
     def event(action, error=None):
         result = run(root, sys.executable, "scripts/checkpoint.py", "P0-001",
                      action, "fixture", error=error)
@@ -484,8 +532,8 @@ if __name__ == "__main__":
         if not name or name in deleted:
             continue
         p = Path(name)
-        if p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
-                ".gitignore",".gitattributes","LICENSE","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
+        if not p.match(".claude/skills/*/SKILL.md") and p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
+                ".gitignore",".gitattributes","LICENSE","debt.json","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
             continue
         require((ROOT/p).resolve().is_relative_to(ROOT) and not (ROOT/p).is_symlink(), "unsafe file")
         files.append(p)

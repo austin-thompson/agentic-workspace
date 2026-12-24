@@ -9,9 +9,31 @@ import re
 import subprocess
 import sys
 from cli_help import COMMANDS, catalog, completion, help_text
-from task_state import NEXT, PHASE_ID, TASK_ID as ID, guidance
+from task_state import NEXT, PHASE_ID, TASK_ID as ID, TaskId, guidance, parse_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def skill_inventory(root):
+    skills = sorted((root / ".agents/skills").glob("*/SKILL.md"))
+    descriptions = bodies = manual = 0
+    for path in skills:
+        header, _, body = path.read_text(encoding="utf8").partition("\n---\n")
+        descriptions += sum(len(line.removeprefix("description: "))
+                            for line in header.splitlines() if line.startswith("description: "))
+        bodies += len(body.strip())
+        config = path.parent / "agents/openai.yaml"
+        if config.exists() and re.search(r"(?m)^policy:\n  allow_implicit_invocation: false$",
+                                         config.read_text(encoding="utf8")):
+            manual += 1
+    startup = sum(len((root / name).read_text(encoding="utf8")) for name in
+                  ("AGENTS.md", "knowledge/preferences/2026-12-22-collaboration.md"))
+    return (f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
+            f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
+            f"AGENTS.md + preferences {startup}\n"
+            "Skills: " + ", ".join(path.parent.name for path in skills))
+
+
 TASKS = ROOT / "tasks"
 EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
 GROUPS = (*NEXT, "delivered", "recover", "review-needed")
@@ -23,7 +45,8 @@ ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
-  check | handoff ID | context | commands | deliver
+  debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
+  lint | types | test | check [--project ID] | handoff ID | context | commands | deliver
   help TOPIC | completion bash|powershell
   help | status
   remote ID REVISION
@@ -68,10 +91,7 @@ def status():
 def checkpoint(task, event="status", evidence=""):
     data = execute(sys.executable, "-B", "scripts/checkpoint.py", task, event, "--", evidence,
                    capture=True)
-    state = json.loads(data)
-    if not isinstance(state, dict) or state.get("task") != task or state.get("stage") not in NEXT:
-        raise ValueError("Invalid checkpoint for " + task)
-    return state
+    return parse_checkpoint(TaskId(task), json.loads(data))
 
 
 def record(task):
@@ -234,6 +254,27 @@ def accepted(task):
 def main(args):
     if not args:
         return dashboard()
+    if args[0] in ("map", "impact") or args[:2] == ["check", "--changed"]:
+        from impact import inspect
+        if context()["kind"] != "workspace":
+            raise ValueError("Run workspace impact checks from the workspace checkout")
+        options = args[2:] if args[0] == "check" else args[1:]
+        if options and not (args[0] == "map" and len(options) == 1
+                            or args[0] != "map" and len(options) == 2 and options[0] == "--base"):
+            usage()
+        report = inspect(ROOT, args[0], options[-1] if options else None)
+        for key, value in report.items():
+            print(key, json.dumps(value))
+        return report
+    if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
+        from native import native
+        if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
+            usage()
+        report = native(ROOT, context(), args[0], args[2] if len(args) == 3 else None)
+        print(report["target"], args[0], report["status"])
+        for item in report["checks"]:
+            print(item["status"], *item["command"])
+        return report
     if args[0] in ALIASES:
         args = ALIASES[args[0]] + args[1:]
     match args:
@@ -267,12 +308,16 @@ def main(args):
             from housekeeping import report
             execute(os.environ["WORKSPACE_BASH"], "scripts/health-check.sh", capture=True)
             return report(ROOT, maintenance_projects(), accepted, "--remote" in args)
+        case ["debt"]:
+            from debt import summary
+            return summary(ROOT, context()["projects"])
         case ["doctor"]:
             from action_checks import warnings_for
             from maintenance import gh_status, git_warnings, record_warnings
             print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
             execute("git", "--version")
             print(gh_status(), flush=True)
+            print(skill_inventory(ROOT), flush=True)
             for name, remote, branch in maintenance_projects():
                 repo = ROOT / name
                 if (repo / ".git").exists() and repo.resolve() == repo:
@@ -329,7 +374,10 @@ def main(args):
 
 def run():
     try:
-        return 0, main(CURRENT)
+        data = main(CURRENT)
+        if isinstance(data, dict) and "checks" in data and "code" in data:
+            return data["code"], data
+        return 0, data
     except subprocess.CalledProcessError as error:
         if JSON_MODE and error.stdout:
             print(error.stdout, file=sys.stderr)

@@ -1,5 +1,6 @@
 """Exercise the public CLI in separate processes inside the disposable clone."""
 import json
+from itertools import count
 import subprocess
 
 
@@ -23,6 +24,9 @@ def command_contract(root, env, snapshot):
     for args in [("unknown",), ("status", "extra"), ("run", "echo"),
                  ("task", "create", "../escape", "bad")]:
         invoke(root, env, *args, code=2)
+    for name in ("test", "types", "lint", "check"):
+        check("--project" in invoke(root, env, "help", name), "native help")
+    invoke(root, env, "lint", "--project", "../escape", code=1)
     result = invoke(root, env, "status", code=1)
     check("Missing standalone clone" in result and "clean" in result, "missing clone")
     invoke(root, env, "run", "morning", code=1)
@@ -55,7 +59,7 @@ def working_day(root, env, snapshot, project):
     if not occupied.exists():
         occupied.write_text("# Existing task\n", encoding="utf8")
     saved = occupied.read_bytes()
-    task = next(name for n in range(8000)
+    task = next(name for n in count()
                 if (name := f"P{n // 1000}-{n % 1000:03d}") != "P0-001"
                 and not (root / "tasks" / (name + ".md")).exists())
     before = snapshot(root)
@@ -72,6 +76,13 @@ def working_day(root, env, snapshot, project):
     check("--help" in ws("task", "show", task), "leading dash evidence")
     state = root / "scratch/runs" / task / "state.json"
     valid = state.read_bytes()
+    legacy = json.loads(valid)
+    check(legacy.pop("schema") == 1, "checkpoint schema")
+    state.write_text(json.dumps(legacy))
+    ws("task", "show", task)
+    for bad in ({"schema": 2}, {"schema": True}, {"history": [["start"]]}, {"stage": []}, {"failures": True}):
+        state.write_text(json.dumps(dict(json.loads(valid), **bad)), encoding="utf8")
+        ws("task", "show", task, code=1)
     misplaced = dict(json.loads(valid), task="P2-987")
     state.write_text(json.dumps(misplaced), encoding="utf8")
     before = snapshot(root)

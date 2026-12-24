@@ -10,5 +10,6 @@
 | 5 | Personal productivity | Daily plan from authorized inputs |
 | 6 | Parallel agents | Isolated changes pass combined verification |
 | 7 | Scheduled operations | Bounded unattended run with evidence |
+| 8 | [Self-governing repositories](phase-8.md) | Reproduce a seeded failure through native and workspace checks, verify recovery and preserve full integration gates |
 
 Use the forecaster as the first real project only within approved scope. Keep deployment, automatic merging and scheduling deferred. See [backlog](backlog.md) and [checkpoint](current.md).

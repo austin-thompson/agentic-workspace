@@ -24,3 +24,39 @@ The registry and skills use constrained plain YAML formats. Checks cover those f
 After both jobs have run successfully, require them on main, require PRs, disable force pushes and deletion, and restrict bypass. Check plan availability and avoid requiring an unavailable second human. Review changes to governance, tests and CI independently against the base branch. A PR can change its own checks. Local success does not prove hosted runner behavior.
 
 Complete the [manual scenarios](../tests/scenarios/acceptance.md) before declaring the phase accepted.
+
+## Native checks
+
+Use trusted checkouts only. Activate an environment with the tools in
+`requirements-checks.txt` on PATH. Use the project's own development environment
+for the market service (market/.venv supplies Python and Ruff when present).
+Go and Cargo use their normal toolchains. Run `ws lint`, `ws types` or `ws test`
+inside a checkout. Use `ws --json check --project agentdash` from elsewhere.
+Other targets are osrs-market-suite, switchboard and a dot for the workspace.
+Bare `ws check` retains live preflight and acceptance.
+
+The [command list](../scripts/native.py) is explicit. Schema 1 includes the target,
+attempted commands and native exit codes. Execution stops at the first failure.
+Unavailable executables return 127 with a null native code. Run the printed command
+in the target root (market/ for Market) to inspect raw diagnostics locally.
+Workspace static scope is task_state.py and the Bash launcher.
+
+## Workspace impact
+
+Run `ws map [TOPIC]` for inferred imports in scripts and integration tests.
+`ws impact` lists staged, unstaged and nonignored untracked paths and their
+transitive consumers. Renames show both paths. Add `--base SHA` for changes
+since a unique merge base. `ws check --changed` accepts the same option.
+Missing history, unknown files and uncertain dependencies select full.
+Only a lone task_state.py edit gets an early grammar probe. Success still
+requires full because the probe missed a seeded checkpoint version defect.
+
+## Regression records
+
+Run `ws --json debt` to inspect local exception records without running projects.
+Each repository owns its root debt.json and checks it with its native tests.
+Schema 1 exceptions require an id of the form `imports:relative/path:module`,
+owner, reason and review trigger. Compare identities, never totals. Remove an
+exception with its fix. A stale record or a new dependency fails the test.
+Changes to exceptions require human review. These records cover the selected
+import boundaries only. Unavailable and untracked targets have unknown debt.

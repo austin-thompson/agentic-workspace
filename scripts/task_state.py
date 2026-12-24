@@ -1,6 +1,7 @@
 """Merge portable task evidence with a local checkpoint for read-only guidance."""
 import re
 import subprocess
+from typing import NewType, TypedDict
 
 NEXT = {
     "ready": "Check the baseline and start the task.",
@@ -11,14 +12,43 @@ NEXT = {
     "accepted": "Complete. Retain the evidence.",
 }
 
-PHASE_ID = re.compile(r"P[0-7]-[0-9]{3}")
-TASK_ID = re.compile(r"(?:P[0-7]|[A-Z]+)-[0-9]{3}")
+# Phase numbers identify records independently of the current roadmap.
+_PHASE = r"P(?:0|[1-9][0-9]*)"
+_NUMBER = r"[0-9]{3}"
+PHASE_ID = re.compile(rf"{_PHASE}-{_NUMBER}")
+TASK_ID = re.compile(rf"(?:{_PHASE}|[A-Z]+)-{_NUMBER}")
 FIELDS = ("Status", "Repository", "Revision", "Evidence", "Pending approval", "Next", "Local edits",
           "Acceptance")
 COMPLETE = {"complete", "accepted", "done", "delivered"}
 
 
-def fields(text, warnings):
+TaskId = NewType("TaskId", str)
+
+
+class Checkpoint(TypedDict):
+    schema: int
+    task: TaskId
+    stage: str
+    failures: int
+    history: list[list[str]]
+
+
+def parse_checkpoint(task: TaskId, raw: object) -> Checkpoint:
+    if not TASK_ID.fullmatch(task) or not isinstance(raw, dict) or raw.get("task") != task:
+        raise ValueError("Invalid checkpoint for " + task)
+    version = raw.get("schema", 1)
+    if type(version) is not int or version != 1:
+        raise ValueError("Unsupported checkpoint schema for " + task)
+    stage, count, history = raw.get("stage"), raw.get("failures"), raw.get("history")
+    if (not isinstance(stage, str) or stage not in NEXT
+            or type(count) is not int or count < 0 or not isinstance(history, list)
+            or any(not isinstance(row, list) or len(row) != 2
+                   or not all(isinstance(x, str) for x in row) for row in history)):
+        raise ValueError("Invalid checkpoint for " + task)
+    return Checkpoint(schema=1, task=task, stage=stage, failures=count, history=history)
+
+
+def fields(text: str, warnings: list[str]) -> dict[str, str]:
     result = {}
     for line in text.splitlines():
         key, sep, value = line.partition(":")
@@ -34,7 +64,7 @@ def revision_warning(root, task, repository, revision, snapshot):
         return "Cannot verify revision. Supply a full commit SHA."
     if repository != ".":
         registry = (root / "config/repos.yaml").read_text(encoding="utf8")
-        if repository not in re.findall(r"^  - path: (repo/[\w][-\w.]*)$", registry, re.ASCII | re.M):
+        if repository not in re.findall(r"^  - path: (repo/[\w][-\w.]*)$", registry, re.ASCII | re.MULTILINE):
             return "Repository is not registered."
     repo = root / repository
     if repo.resolve() != repo or not (repo / ".git").exists():
@@ -42,17 +72,18 @@ def revision_warning(root, task, repository, revision, snapshot):
 
     def git(*args):
         return subprocess.run(["git", "--no-replace-objects", *args], cwd=repo,
-                              capture_output=True)
+                              capture_output=True, check=False)
 
     head = git("rev-parse", "--verify", "HEAD")
     if head.returncode or git("merge-base", "--is-ancestor", revision, "HEAD").returncode:
         return "Recorded revision is missing or outside current history."
-    if snapshot and head.stdout.strip().decode("ascii") != revision:
-        # A workspace handoff cannot include the hash of its own commit.
-        if repository != "." or git("diff", "--quiet", "--no-ext-diff", revision, "HEAD", "--", ".",
-                                    f":(exclude)tasks/{task}.md",
-                                    f":(exclude)tasks/{task}-handoff.md").returncode:
-            return "Handoff revision differs from current HEAD."
+    if not snapshot or head.stdout.strip().decode("ascii") == revision:
+        return None
+    # A workspace handoff cannot include the hash of its own commit.
+    if repository != "." or git("diff", "--quiet", "--no-ext-diff", revision, "HEAD", "--", ".",
+                                f":(exclude)tasks/{task}.md",
+                                f":(exclude)tasks/{task}-handoff.md").returncode:
+        return "Handoff revision differs from current HEAD."
     return None
 
 
@@ -66,7 +97,7 @@ def guidance(path, state):
     if note.is_symlink() or note.resolve() != note:
         raise ValueError("Unsafe handoff path")
     handoff = note.read_text(encoding="utf8") if note.exists() else None
-    warnings = []
+    warnings: list[str] = []
     record = fields(body, warnings)
     transfer = fields(handoff or "", warnings)
     for key in sorted((record.keys() & transfer.keys()) - {"Evidence"}):

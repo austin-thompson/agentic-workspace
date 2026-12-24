@@ -9,6 +9,8 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [Collaboration preferences](preferences/2026-12-22-collaboration.md) cover planning discussions, implementation reports, command examples, review and handoffs.
   - [Release tags and notes](preferences/2026-12-22-release-tags.md) cover annotated tags, version alignment and concise release-note messages across repositories.
 - [Decisions](decisions/) use the [decision template](../templates/decision.md). Link replacements both ways and mark old records superseded.
+  - [Phase 8 design](../planning/phase-8.md) proposes tiered verification, type safety and extensible discovery.
+  - [Skill invocation and context](decisions/2026-12-24-skill-invocation.md) defines when new skills should require an explicit request.
   - [Repository licensing convention](decisions/2026-12-22-repository-licensing.md) records the root `LICENSE` and `README.md` standard (MIT default, Apache-2.0 for `osrs-market-suite`).
 - [Workspace housekeeping](../workflows/housekeeping.md) covers stale Git references, release checks, generated binaries, scratch files and completed handoffs.
 - [Lessons](lessons/) capture symptoms, cause, fix and a repeatable check.
