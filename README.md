@@ -36,6 +36,7 @@ Without setup, replace `ws` with `bash scripts/ws` at the root. Tasks always bel
 | `ws help [TOPIC]` | Show usage or focused help. |
 | `ws projects` | List registered projects and mark the active one. |
 | `ws doctor` | Report dependencies and run preflight. |
+| `ws housekeeping [--remote]` | [Review cleanup candidates](workflows/housekeeping.md) offline or compare live Git branches. |
 | `ws version` | Show CLI version. |
 | `ws tasks`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
 | `ws --json context` | Read machine-readable caller and workspace context. |

@@ -10,6 +10,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [Release tags and notes](preferences/2026-12-22-release-tags.md) cover annotated tags, version alignment and concise release-note messages across repositories.
 - [Decisions](decisions/) use the [decision template](../templates/decision.md). Link replacements both ways and mark old records superseded.
   - [Repository licensing convention](decisions/2026-12-22-repository-licensing.md) records the root `LICENSE` and `README.md` standard (MIT default, Apache-2.0 for `osrs-market-suite`).
+- [Workspace housekeeping](../workflows/housekeeping.md) covers stale Git references, release checks, generated binaries, scratch files and completed handoffs.
 - [Lessons](lessons/) capture symptoms, cause, fix and a repeatable check.
   - [GitHub Actions maintenance](../docs/principles.md#github-actions-maintenance) covers release pins, update cadence and runner deprecations.
   - [Reassess inherited architecture when the product changes](lessons/2026-12-22-product-pivot.md) gives a quick check for reuse decisions and handoffs.

@@ -58,6 +58,10 @@ def launcher_contract(root, env):
         check(json.loads(invoke(root, env, "--json", "context"))["data"]["dirty"],
               "untracked file hidden")
     check("Python" in invoke(root, env, "doctor", code=1), "doctor")
+    check("Missing standalone clone" in invoke(root, env, "housekeeping", code=1),
+          "housekeeping must report missing clones")
+    check("--remote" in invoke(root, env, "help", "housekeeping"), "housekeeping help")
+    check("Usage" in invoke(root, env, "housekeeping", "--delete", code=2), "report only")
     check("Usage" in invoke(root, env, "help", "tasks"), "task help")
     check("tasks" in invoke(root, env, "taks", code=2), "suggestion")
     check("Register-ArgumentCompleter" in invoke(root, env, "completion", "powershell"), "PowerShell")
@@ -66,7 +70,7 @@ def launcher_contract(root, env):
                    env=env, check=True)
     check("deliver" in invoke(root, env, "deliver"), "delivery instructions")
     catalog = json.loads(invoke(root, env, "--json", "commands"))
-    check({"deliver", "tasks", "add", "context"} <= {row["name"] for row in catalog["data"]["commands"]},
+    check({"deliver", "tasks", "add", "context", "housekeeping"} <= {row["name"] for row in catalog["data"]["commands"]},
           "agent discovery")
     for args, code in [(("unknown",), 2), (("doctor",), 1)]:
         result = json.loads(invoke(root, env, "--json", *args, code=code))

@@ -70,6 +70,17 @@ Schema 1 retains `stage` for local checkpoint state. A missing checkpoint has `c
 
 Handoff and show return the task in `record`, optional note in `handoff`, local `history`, and separate `outcome`, `evidence`, `repository`, `revision`, `warnings`, `pending_approval` and `recorded_next` fields. Treat recorded steps as context. Check the live diff and follow any gate in `next` first.
 
+## Housekeeping
+
+Use `ws housekeeping` before a release or after merging work. It checks the workspace and every registered clone. It never fetches, prunes, deletes, stages or runs discovered executables. A missing clone or invalid registry fails the initial health check. Run `ws doctor` for diagnostics.
+
+- The default report uses cached Git refs. It shows current branches, revisions, tags at HEAD, local edits, upstream differences, merged branches, extra worktrees and stashes. A merged branch can still be in use. Check ownership before cleanup.
+- The report also flags completed handoffs, overdue reviews, loose top-level scratch entries and tracked Windows executables. In Cargo projects, a debug or release executable older than a tracked Rust, Python or Cargo input is a hint to verify the build. Timestamps cannot prove which source was compiled.
+- `ws housekeeping --remote` queries the configured Git remotes with `git ls-remote` using existing Git access. Only use this option in trusted checkouts. The report compares advertised heads to standard tracking refs without updating them. A missing head may reflect limited visibility. Hosted CI and release checks remain manual.
+- `ws --json housekeeping [--remote]` returns the standard envelope. Inspect `data.repositories` by relative path, `data.findings` for workspace items and `data.finding_count` for the combined total. Findings leave exit status zero. Check `data.complete` for partial comparisons and each repository's `comparison.error` for unavailable remotes or unsupported mappings. Offline reports have a null `comparison`.
+
+Use the [housekeeping guide](../workflows/housekeeping.md) to evaluate findings.
+
 ## Maintenance warnings
 
 `ws doctor` uses local state only. It prints local Python, Bash, Git and optional GitHub CLI (`gh`) versions without querying remote hosts or credentials; missing or broken `gh` never fails preflight. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
