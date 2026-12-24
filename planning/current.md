@@ -1,6 +1,6 @@
 # Workspace integration
 
-[Phase 8](phase-8.md) proposes tiered verification across repositories. [P8-001](../tasks/P8-001.md) covers planning and extensible task IDs. [P8-002](../tasks/P8-002.md) records the workspace verification pilot.
+[Phase 8](phase-8.md) proposes tiered verification across repositories. [P8-001](../tasks/P8-001.md) covers planning and extensible task IDs. [P8-002](../tasks/P8-002.md) records the workspace verification pilot. [Stages 8.0 through 8.8](phase-8.md#local-review) await human review before any PR.
 
 [P2-013](../tasks/P2-013.md) adds portable task recovery and shared instruction discovery. Local tests exercise fresh processes and clones. See the [live walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) for remaining provider checks.
 

@@ -2,7 +2,7 @@
 
 ## Phase 8
 
-[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. Start implementation with the 8.0 workspace pilot.
+[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. The [implementation record](phase-8.md#local-review) is ready for human review.
 
 ## Foundation
 

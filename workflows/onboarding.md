@@ -19,3 +19,27 @@ test conventions such as test_pricing.py and pricing_test.go. Use stable IDs
 for task records and `ws tasks` for titles. For workspace skills, use lowercase
 letters, digits and single hyphens. Match the directory and front matter name.
 Run `ws doctor` for the inventory and follow the [invocation policy](../knowledge/decisions/2026-12-24-skill-invocation.md).
+
+## Standalone checks
+
+Prefer the project's existing verification commands. For an approved new
+project with no root verify.sh, run the [starter](../scripts/project_bootstrap.py)
+from this workspace. Substitute the confirmed standalone Git root and choose
+python, go or rust. Use python3 on Linux.
+
+```bash
+python -B scripts/project_bootstrap.py repo/NAME python
+(cd repo/NAME && bash verify.sh)
+```
+
+Review the file before running it. The starter installs nothing, does not
+register the project and never overwrites local content. A differing file
+stops creation. The Python profile discovers standard library unit tests
+and rejects empty discovery. Go uses vet, build and tests. Rust requires
+a lockfile, rustfmt and Clippy. Supply dependencies separately.
+
+Record the command in the project README and run it from a disposable copy
+without the workspace. Verify a failing control and recovery. Add an
+appropriate input contract, dependency check and regression record as the
+project grows. Keep tool configuration and CI in the project. Adding a
+registry entry alone does not enable workspace execution.

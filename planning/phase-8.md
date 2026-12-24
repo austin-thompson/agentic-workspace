@@ -2,7 +2,7 @@
 
 [Roadmap](roadmap.md) / [Backlog](backlog.md) / [Planning task](../tasks/P8-001.md)
 
-Proposed 2026-12-24. The planning task covers this design and extensible phase IDs. The implementation milestones below are queued separately. Commands marked proposed are design targets.
+Proposed 2026-12-24. The planning task covers this design and extensible phase IDs. The original design follows. See the [local review](#local-review) for implemented scope and limitations.
 
 ## Outcome
 
@@ -92,3 +92,25 @@ Compare representative changes for time to first relevant file, files opened, ou
 Keep native commands and existing CI gates available during rollout. Revert a faulty adapter independently, fall back to full checks for uncertain selection and return a noisy experimental rule to advisory review. Preserve existing protections and record residual risks in the owning task.
 
 Use disposable fixtures for destructive cases. Installations, governance changes, external actions, schedules, commits and pushes require explicit authorization. This plan grants none. Revisit additional infrastructure only when repeated failures or measured costs justify it.
+
+## Local review
+
+All changes are local on feature/phase-8 in four separate repositories.
+Review the workspace and each project against its own base before any push.
+
+| Stage | Workspace evidence |
+| --- | --- |
+| 8.0 | [Baseline](../tasks/P8-002.md) |
+| 8.1 | [Discovery](../tasks/P8-003.md) |
+| 8.2 | [Types and lint](../tasks/P8-004.md) |
+| 8.3 | [Native commands](../tasks/P8-005.md) |
+| 8.4 | [Boundaries](../tasks/P8-006.md) |
+| 8.5 | [Impact and rejected optimization](../tasks/P8-007.md) |
+| 8.6 | [Regression control](../tasks/P8-008.md) |
+| 8.7 | [Mutation controls and project revisions](../tasks/P8-009.md) |
+| 8.8 | [Standalone bootstrap](../tasks/P8-010.md) |
+
+Review the [native command coverage](../docs/verification.md#native-checks),
+version handling and project-owned exception files. Impact is advisory and
+always retains full verification on success. Live providers, hosted CI,
+publishing and scheduled jobs remain outside this local implementation.
