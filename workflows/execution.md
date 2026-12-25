@@ -17,6 +17,10 @@ Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and plannin
 
 For periodic checks across projects, use the [housekeeping guide](housekeeping.md).
 
+## Required merge checks
+
+Before an authorized merge, check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge.
+
 ## After an authorized merge
 
 1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
