@@ -1,12 +1,24 @@
 # Personal agentic workspace
 
-Start with the [current milestone](planning/current.md), [roadmap](planning/roadmap.md) and [verification guide](docs/verification.md). Run `bash scripts/verify.sh acceptance` to exercise a disposable copy with synthetic repositories. Use the [development loop](workflows/development-loop.md) to resume approved work.
+Coordinate engineering, tasks and verification across standalone project clones.
+
+## Getting started
+
+From the workspace root, use Git Bash on Windows or Bash on Linux with Python 3.10+.
+
+```bash
+bash scripts/ws
+```
+
+The dashboard shows the current branch, workspace health, active project and task counts. Use `bash scripts/ws projects` to see registered clones. The launcher is optional.
+
+Start with the [current milestone](planning/current.md), [roadmap](planning/roadmap.md). Use the [development loop](workflows/development-loop.md) to resume approved work.
 
 Launch Codex, Gemini CLI or Claude Code from the workspace root. [GEMINI.md](GEMINI.md) and [CLAUDE.md](CLAUDE.md) import [AGENTS.md](AGENTS.md). If automatic discovery is unavailable, read AGENTS.md and its linked preferences directly. For a separate clone, also read its project instructions. A session launched inside that clone may miss the workspace rules.
 
 Run `ws --json context`, `ws --json commands` and `ws --json handoff ID` to resume. Without automatic skill discovery, read the relevant Markdown under `.agents/skills/` and [task execution](workflows/execution.md). Each client uses its own sign-in and permissions. See the [walkthrough](tests/scenarios/acceptance.md) before claiming client compatibility.
 
-## Quick start
+## Optional launcher setup
 
 From this checkout, run `bash scripts/ws` with Git Bash or Linux Bash and Python 3.10+. Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests. Offline workspace commands, restores and verification do not require `gh`. To use `ws` from any directory, run the setup command for each environment once.
 
@@ -32,26 +44,13 @@ Without setup, replace `ws` with `bash scripts/ws` at the root. Tasks always bel
 
 | Command | What it does |
 | --- | --- |
-| `ws` | Show branch, health, active project, task counts and command hints. |
-| `ws help [TOPIC]` | Show usage or focused help. |
-| `ws projects` | List registered projects and mark the active one. |
-| `ws doctor` | Report dependencies and run preflight. |
-| `ws housekeeping [--remote]` | [Review cleanup candidates](workflows/housekeeping.md) offline or compare live Git branches. |
-| `ws version` | Show CLI version. |
-| `ws tasks`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
-| `ws --json context` | Read machine-readable caller and workspace context. |
-| `ws --json commands` | Discover arguments, task events and stages. |
-| `ws deliver` | Print the [delivery skill](.agents/skills/deliver/SKILL.md). |
-| `ws status` | Show branch, revision, local changes and registered project health. |
-| `ws run morning` | Check status and list tasks. |
-| `ws plan ID [ID ...]` | Group selected tasks by local checkpoint stage for today. |
-| `ws recall "QUERY"` | Find literal text in knowledge notes and print matching paths and line numbers. |
-| `ws run handoff ID` | Recover the task, checkpoint history and next step after an interruption. |
-| `ws lint`, `ws types`, `ws test` | Run [native checks](docs/verification.md) for the caller or add `--project ID`. |
-| `ws check --project ID` | Run lint, types and tests for one trusted project. |
-| `ws run check` | Run live preflight, then acceptance in disposable repositories. |
-| `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
-| `ws combine BASE LEFT RIGHT` | Merge two trusted writer commits in a temporary clone and run full verification. Supply three full commit SHAs. |
+| `ws morning` | Check workspace status and list tasks. |
+| `ws tasks` | List tasks and their current stages. |
+| `ws handoff ID` | Recover progress and the next step for a task. |
+| `ws doctor` | Check dependencies and run preflight. |
+| `ws housekeeping` | Review local cleanup candidates across registered clones. |
+
+See the [full command reference](docs/commands.md#commands-and-agent-interface).
 
 See [workspace operations](docs/operations.md) for GitHub mobile lookup and parallel integration. The [audit guide](automations/README.md) covers the optional weekly check.
 
@@ -122,6 +121,10 @@ The offline check requires each registered clone and its remote-tracking default
 ## Maintenance
 
 Review open tasks and stale knowledge when resuming work. Inspect staged paths and diffs separately in each repository before committing. The workspace excludes projects, worktrees, scratch output and private data from its history. Ignore rules provide no encryption and cannot protect already tracked files. Keep credentials outside the workspace and machine overrides in `config/local.yaml`.
+
+## Verify
+
+Run `bash scripts/verify.sh acceptance` from the workspace root to exercise a disposable copy with synthetic repositories. See the [verification guide](docs/verification.md) for other checks.
 
 ## License
 

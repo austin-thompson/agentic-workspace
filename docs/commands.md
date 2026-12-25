@@ -12,6 +12,29 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 
 ## Commands and agent interface
 
+| Command | What it does |
+| --- | --- |
+| `ws` | Show branch, health, active project, task counts and command hints. |
+| `ws help [TOPIC]` | Show usage or focused help. |
+| `ws projects` | List registered projects and mark the active one. |
+| `ws doctor` | Report dependencies and run preflight. |
+| `ws housekeeping [--remote]` | [Review cleanup candidates](../workflows/housekeeping.md) offline or compare live Git branches. |
+| `ws version` | Show CLI version. |
+| `ws tasks`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
+| `ws --json context` | Read machine-readable caller and workspace context. |
+| `ws --json commands` | Discover arguments, task events and stages. |
+| `ws deliver` | Print the [delivery skill](../.agents/skills/deliver/SKILL.md). |
+| `ws status` | Show branch, revision, local changes and registered project health. |
+| `ws run morning` | Check status and list tasks. |
+| `ws plan ID [ID ...]` | Group selected tasks by local checkpoint stage for today. |
+| `ws recall "QUERY"` | Find literal text in knowledge notes and print matching paths and line numbers. |
+| `ws run handoff ID` | Recover the task, checkpoint history and next step after an interruption. |
+| `ws lint`, `ws types`, `ws test` | Run [native checks](verification.md) for the caller or add `--project ID`. |
+| `ws check --project ID` | Run lint, types and tests for one trusted project. |
+| `ws run check` | Run live preflight, then acceptance in disposable repositories. |
+| `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
+| `ws combine BASE LEFT RIGHT` | Merge two trusted writer commits in a temporary clone and run full verification. Supply three full commit SHAs. |
+
 - No arguments show a dashboard with usage hints, even if health is degraded. `help`, `-h` and `--help` print usage. Invalid commands, arguments and IDs return 2. Operational failures return 1. Success returns 0.
 - The caller directory selects project context only. Registration requires an exact Git root match. All workspace commands stay anchored to this checkout.
 - `morning`, `check`, `handoff ID` and `tasks` alias the original routines and task list. `doctor` diagnoses health, `projects` lists the registry, and `version` identifies the CLI.

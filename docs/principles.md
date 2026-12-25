@@ -8,6 +8,17 @@
 6. Obtain explicit approval before changing governance, weakening tests or relaxing the [contract](workspace-contract.md).
 7. Keep work portable across clients. An agent with repository and shell access should discover the rules, recover verified progress, perform authorized work and leave a usable handoff without the previous conversation. Keep authentication and execution permissions with each client.
 
+## Repository READMEs
+
+Every registered repository and this workspace should give readers four things in the root README. Use headings and ordering that suit the project.
+
+- **Overview** describes what the project does and what is usable today.
+- **Getting started** names prerequisites, the shell and working directory, a copyable first run, and what success looks like. Lead with a demo or offline path when available. Explain relevant network access, accounts, quota or persistent data beside the affected steps.
+- **Verify** gives the canonical verification command or links to the project instructions that contain it.
+- **License** links to the root license file where applicable. Use the established license status and record any unresolved status for the owner. Follow the [licensing convention](../knowledge/decisions/2026-12-22-repository-licensing.md).
+
+Link to a maintained roadmap where one exists. Link to detailed guides as the README grows. Exercise the first-run path from the standalone clone and record any limits on what was verified.
+
 ## GitHub Actions maintenance
 
 Pin external GitHub actions and reusable workflows to full commit SHAs with release comments such as `# v1.2.3`. Verify the tag and inspect the pinned action's `runs.using` against current runner guidance. Resolve deprecation warnings before enforcement.

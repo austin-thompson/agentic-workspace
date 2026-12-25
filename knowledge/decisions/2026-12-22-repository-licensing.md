@@ -25,7 +25,7 @@ Adopt a consistent convention across owned public repositories:
 | **Default license** | `MIT` for small tools, templates and workspace repos; `Apache-2.0` when an explicit patent grant and modification notices are desired |
 | **Public boundary** | Keep secrets and personal notes out of licensed public repos (`private/` and `.gitignore`) |
 
-Current assignments: `agentic-workspace` (MIT), `agentdash` (MIT), `osrs-market-suite` (Apache-2.0).
+Current assignments: `agentic-workspace` (MIT), `agentdash` (MIT), `switchboard` (MIT, chosen 2026-12-24), `osrs-market-suite` (Apache-2.0).
 
 ## Consequences, verification and revisit trigger
 
