@@ -17,9 +17,9 @@ Use `Review by: YYYY-MM-DD` on its own line for time-sensitive tasks and plannin
 
 For periodic checks across projects, use the [housekeeping guide](housekeeping.md).
 
-## AgentDash merge checks
+## Required merge checks
 
-AgentDash pull requests into `main` require `test (ubuntu-latest)` and `test (windows-latest)`. The macOS runner is optional. Proceed with an authorized merge when the required checks and other branch rules are satisfied, even if macOS is queued or running. [AgentDash README merge checks](https://github.com/austin-thompson/agentdash#merge-checks) · [GitHub rules for main](https://github.com/austin-thompson/agentdash/rules?ref=refs%2Fheads%2Fmain)
+Before an authorized merge, check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge.
 
 ## After an authorized merge
 
