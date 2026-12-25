@@ -13,6 +13,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [Phase 8 design](../planning/phase-8.md) proposes tiered verification, type safety and extensible discovery.
   - [Skill invocation and context](decisions/2026-12-24-skill-invocation.md) defines when new skills should require an explicit request.
   - [Repository licensing convention](decisions/2026-12-22-repository-licensing.md) records the root `LICENSE` and `README.md` standard (MIT default, Apache-2.0 for `osrs-market-suite`).
+- [Repository README standard](../docs/principles.md#repository-readmes) covers the first-run path, verification and licensing.
 - [Workspace housekeeping](../workflows/housekeeping.md) covers stale Git references, release checks, generated binaries, scratch files and completed handoffs.
 - [Lessons](lessons/) capture symptoms, cause, fix and a repeatable check.
   - [GitHub Actions maintenance](../docs/principles.md#github-actions-maintenance) covers release pins, update cadence and runner deprecations.

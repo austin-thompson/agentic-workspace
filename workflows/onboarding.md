@@ -7,6 +7,8 @@
 5. For projects using Actions, follow the [maintenance standard](../docs/principles.md#github-actions-maintenance). Include a `tags:` trigger (default `tags: ['*']`) under `on.push` in the primary CI workflow, run `ws doctor`, verify the pinned runtimes and review the next hosted run for deprecation warnings.
 6. Enable automatic head branch deletion on merge for owned GitHub repositories (`gh repo edit OWNER/REPO --delete-branch-on-merge`) and confirm with `gh repo view OWNER/REPO --json deleteBranchOnMerge`. Local branch pruning still follows [task execution](execution.md#prune-merged-branches).
 
+7. Review the root README against the [README standard](../docs/principles.md#repository-readmes). Follow the first-run instructions from the standalone clone, confirm the expected result and locate the canonical verification command. Record prerequisites or environment limits that prevented verification.
+
 ## Find the first change
 
 From the workspace root, run `git grep -n -E 'TASK_ID|P12345-987' -- scripts tests`.
