@@ -226,6 +226,8 @@ def housekeeping_contract(root, project, target):
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"never run")
     os.utime(binary, (1000000000, 1000000000))
+    experiment = root / "scratch/P7-999"
+    experiment.mkdir()
     before = snapshot(root)
     offline = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping"))["data"]
     row = offline["repositories"][name]
@@ -234,6 +236,7 @@ def housekeeping_contract(root, project, target):
     require(row["ahead"] and row["behind"] and row["linked_worktrees"] == 1
             and row["staged"] and row["unstaged"] and row["untracked"], "Git inventory")
     require(any("predates" in note for note in row["findings"]), "stale build")
+    require(any("retention notes" in note for note in offline["findings"]), "scratch ownership")
     require(any("P7-999-handoff" in note for note in offline["findings"])
             and offline["scratch_entries"], "handoff and scratch inventory")
     live = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote"))["data"]
@@ -241,6 +244,7 @@ def housekeeping_contract(root, project, target):
     require("gone" in comparison["missing"] and "fixture-updated" in comparison["changed"],
             "remote comparison should report missing and changed heads")
     require(before == snapshot(root), "housekeeping changed files or Git metadata")
+    experiment.rmdir()
     git(project, "remote", "set-url", remote, previous)
     before = snapshot(root)
     failed = run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote")
@@ -391,6 +395,7 @@ def suite(temp, level, files):
     run(root, sys.executable, "-B", "tests/integration/boundaries.py")
     run(root, sys.executable, "-B", "tests/integration/impact_contract.py")
     run(root, sys.executable, "-B", "tests/integration/project_bootstrap.py")
+    run(root, sys.executable, "-B", "tests/integration/closeout.py")
     from cli import launcher_contract, caller_contract
     launcher_contract(root, ENV)
     before = snapshot(root)

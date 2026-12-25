@@ -5,6 +5,19 @@ the [execution workflow](execution.md) for an active task or merged PR.
 Keep the audit read-only. A finding alone does not authorize deletion,
 publication, a hosted retry or a settings change.
 
+## Automatic closeout
+
+The delivering agent owns these steps. Run them as part of each delivery without waiting for a separate cleanup request.
+
+1. At the start and after delivery run `bash scripts/ws --json housekeeping` from the workspace root. Keep the first result in session memory. Use `--remote` for authorized hosted work. Compare findings per repository and task, including new, resolved and outstanding items. Report incomplete comparisons separately.
+2. Create experiments in `scratch/<task-id>/` with a local README.md giving the purpose, owner, useful outputs and retention or removal trigger. Keep shared toolchains separate. Preserve existing files and ask before deleting anything.
+3. For flagged tasks compare `ws task next ID`, the record and actual PR head, merge revision and checks. Verify tag targets and distinguish PR checks from main. Preserve independent review, acceptance and live-call gates. For Git cleanup use the [merged branch procedure](execution.md#prune-merged-branches). Missing tracking refs are advisory.
+4. Refresh stale builds in the delivered project using the approved project recipe below. Recheck housekeeping after repairs. If a warning persists, investigate the actual build inputs and report the unresolved warning. Never touch timestamps to clear it.
+
+### Approved local refresh
+
+For a trusted, clean Switchboard checkout at the reviewed revision, use the existing approved Rust toolchain and cached dependencies. Check the project instructions and verify the output paths are ordinary files inside the ignored target directory. From the project root, run `cargo build --frozen` for stale debug builds and `cargo build --release --frozen` for stale release builds. Run the project checks offline and smoke-test the rebuilt executables with `--help`. Skip live provider calls. If the toolchain, dependency cache, revision or path cannot be verified, report the blocker. Other projects need their own approved recipe. The inventory command never executes build commands.
+
 ## Inspect
 
 Start with `ws housekeeping` for the workspace and every clone in the
