@@ -10,7 +10,7 @@
 
 ## Repository READMEs
 
-Every registered repository and this workspace should give readers four things in the root README. Use headings and ordering that suit the project.
+Use a short overview directly below the project title in each root README. Use the second-level headings `Getting started`, `Verify` and `License` in that order. Add project-specific sections where they help readers.
 
 - **Overview** describes what the project does and what is usable today.
 - **Getting started** names prerequisites, the shell and working directory, a copyable first run, and what success looks like. Lead with a demo or offline path when available. Explain relevant network access, accounts, quota or persistent data beside the affected steps.
