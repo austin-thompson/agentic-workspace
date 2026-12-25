@@ -79,7 +79,9 @@ Use `ws housekeeping` before a release or after merging work. It checks the work
 - `ws housekeeping --remote` queries the configured Git remotes with `git ls-remote` using existing Git access. Only use this option in trusted checkouts. The report compares advertised heads to standard tracking refs without updating them. A missing head may reflect limited visibility. Hosted CI and release checks remain manual.
 - `ws --json housekeeping [--remote]` returns the standard envelope. Inspect `data.repositories` by relative path, `data.findings` for workspace items and `data.finding_count` for the combined total. Findings leave exit status zero. Check `data.complete` for partial comparisons and each repository's `comparison.error` for unavailable remotes or unsupported mappings. Offline reports have a null `comparison`.
 
-Use the [housekeeping guide](../workflows/housekeeping.md) to evaluate findings.
+Housekeeping checks task evidence against local checkpoints and flags task scratch folders missing README.md. For open tasks without an approval gate, it looks for matching GitHub PR links in evidence using the latest 200 first-parent subjects on the cached default branch. Standard GitHub HTTPS and SSH remotes and merge or squash subjects are supported. This heuristic can miss custom subjects and older merges. Confirm findings on GitHub before changing task state.
+
+Online results include `comparison.missing_merged`, the subset of absent tracking tips contained in the default branch when its advertised and cached tips agree. An empty list does not establish that the cache is current. Use the [housekeeping guide](../workflows/housekeeping.md) to evaluate findings.
 
 ## Maintenance warnings
 

@@ -110,13 +110,13 @@ def task_summary(task):
                                           "checkpoint_present")}
 
 
-def task_rows():
+def task_rows(details=False):
     if not TASKS.is_dir() or TASKS.resolve() != TASKS:
         raise ValueError("Missing or unsafe tasks directory")
     for path in sorted(TASKS.glob("*.md")):
         task = path.stem
         if ID.fullmatch(task):
-            yield task_summary(task)
+            yield guidance(record(task), checkpoint(task)) if details else task_summary(task)
 
 
 def list_tasks():
@@ -307,7 +307,7 @@ def main(args):
         case ["housekeeping"] | ["housekeeping", "--remote"]:
             from housekeeping import report
             execute(os.environ["WORKSPACE_BASH"], "scripts/health-check.sh", capture=True)
-            return report(ROOT, maintenance_projects(), accepted, "--remote" in args)
+            return report(ROOT, maintenance_projects(), accepted, "--remote" in args, task_rows(True))
         case ["debt"]:
             from debt import summary
             return summary(ROOT, context()["projects"])

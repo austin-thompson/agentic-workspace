@@ -1,11 +1,12 @@
 """Read-only workspace inventory. Keep file contents and remote URLs out of reports."""
 import os
+import re
 import subprocess
 
 from maintenance import git, git_warnings, record_warnings
 
 
-def remote_check(repo, remote):
+def remote_check(repo, remote, default):
     """Compare standard remote-tracking refs without refreshing or pruning them."""
     try:
         spec = git(repo, "config", "--get-all", f"remote.{remote}.fetch").splitlines()
@@ -26,7 +27,14 @@ def remote_check(repo, remote):
             oid, name, symbolic = line.split(" ", 2)
             if not symbolic:
                 cached[name.removeprefix(prefix)] = oid
-        return {"missing": sorted(cached.keys() - live.keys()),
+        missing = sorted(cached.keys() - live.keys())
+        contained = []
+        if default in live and cached.get(default) == live[default]:
+            merged = git(repo, "for-each-ref", f"--merged={live[default]}",
+                         "--format=%(refname:strip=3)", prefix).splitlines()
+            contained = sorted(set(missing).intersection(merged))
+        return {"missing": missing,
+                "missing_merged": contained,
                 "changed": sorted(k for k in cached.keys() & live.keys() if cached[k] != live[k]),
                 "new": sorted(live.keys() - cached.keys())}
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -99,7 +107,7 @@ def inventory(repo, remote, default, online):
         notes.append(f"Other local branches contained in {target}: " + ", ".join(candidates))
     notes.extend(git_warnings(repo, target))
     notes.extend(build_warnings(repo))
-    comparison = remote_check(repo, remote) if online else None
+    comparison = remote_check(repo, remote, default) if online else None
     if comparison:
         if "error" in comparison:
             notes.append(comparison["error"])
@@ -107,14 +115,53 @@ def inventory(repo, remote, default, online):
             for group, label in [("missing", "Absent from advertised heads"),
                                  ("changed", "Cached tip differs"), ("new", "Uncached heads")]:
                 if comparison[group]:
-                    notes.append(f"{remote} {label}: " + ", ".join(comparison[group]))
+                    names = [name + (" (merged)" if group == "missing"
+                             and name in comparison["missing_merged"] else "")
+                             for name in comparison[group]]
+                    notes.append(f"{remote} {label}: " + ", ".join(names))
     return dict(branch=branch, revision=headers["branch.oid"], tags=tags, upstream=upstream,
                 ahead=ahead, behind=behind, staged=staged, unstaged=unstaged, untracked=untracked,
                 linked_worktrees=linked, stashes=stashes, merged_branches=candidates,
                 remote=remote, comparison=comparison, findings=notes)
 
 
-def report(root, projects, accepted, online):
+def task_findings(row, merged):
+    task = row["id"]
+    if row["warnings"]:
+        yield f"{task}: inconsistent task evidence. Inspect ws task next {task}."
+    if row["outcome"] == "delivered":
+        if row["stage"] in ("verified", "awaiting-acceptance"):
+            yield f"{task}: delivered with checkpoint {row['stage']}. Verify review or acceptance."
+        return
+    if row["outcome"] == "unknown":
+        return
+    if row["stage"] == "accepted" or row["acceptance"] == "recorded":
+        yield f"{task}: accepted but task record is still open."
+    if row["pending_approval"]:
+        return
+    for url, number in merged.items():
+        if re.search(re.escape(url) + r"(?![0-9])", row["evidence"]):
+            yield f"{task}: open record cites merged PR #{number}. Check remaining scope."
+
+
+def merged_prs(repo, remote, default):
+    # Only match evidence for this repository. Do not print or contact URLs from tasks.
+    try:
+        url = git(repo, "remote", "get-url", remote).strip().removesuffix(".git")
+    except subprocess.CalledProcessError:
+        return {}
+    match = re.fullmatch(r"(?:https://github.com/|git@github.com:)([\w.-]+/[\w.-]+)", url)
+    if not match:
+        return {}
+    ref = f"refs/remotes/{remote}/{default}"
+    if not git(repo, "for-each-ref", "--format=%(objectname)", ref).strip():
+        return {}
+    subjects = git(repo, "log", "-200", "--first-parent", "--format=%s", ref, "--")
+    numbers = re.findall(r"^Merge pull request #(\d+)\b|\(#(\d+)\)$", subjects, re.M)
+    return {f"https://github.com/{match[1]}/pull/{a or b}": a or b for a, b in numbers}
+
+
+def report(root, projects, accepted, online, task_details):
     print("Housekeeping | read-only |", "live Git heads" if online else "offline, cached refs")
     repositories = {}
     incomplete = False
@@ -130,11 +177,22 @@ def report(root, projects, accepted, online):
         for note in row["findings"]:
             print("  REVIEW", note)
     notes = list(record_warnings(root, accepted))
+    rows = list(task_details)
+    for name, remote, branch in projects:
+        merged = merged_prs(root / name, remote, branch)
+        for task in rows:
+            if (task["repository"] or ".") == name:
+                notes.extend(task_findings(task, merged))
     scratch = root / "scratch"
     if scratch.resolve() != scratch:
         raise ValueError("Unsafe scratch path")
     entries = list(scratch.iterdir())
     loose = sum(not item.is_dir() or item.is_symlink() for item in entries)
+    undocumented = sum(item.is_dir() and item.resolve() == item
+                       and re.fullmatch(r"[A-Z][A-Z0-9]*-[0-9]+", item.name) is not None
+                       and not (item / "README.md").is_file() for item in entries)
+    if undocumented:
+        notes.append(f"{undocumented} task scratch folders lack README.md retention notes.")
     if loose:
         notes.append(f"{loose} loose scratch entries. Check ownership before cleanup.")
     for note in notes:

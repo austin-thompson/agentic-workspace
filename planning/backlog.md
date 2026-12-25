@@ -21,7 +21,7 @@
 | P0-007 | Four verification modes | Implemented |
 | P0-008 | GitHub workflow | [PR run passed](https://github.com/austin-thompson/agentic-workspace/actions/runs/50948467971) |
 | P0-009 | Windows and Ubuntu | Local and hosted pass at 7f9fe7a |
-| P0-010 | [Main branch protections](current.md#main-branch-protections) | Verified 2026-12-22 |
+| P0-010 | [Main branch protections](history.md#main-branch-protections) | Verified 2026-12-22 |
 | P0-011 | [Development loop](../workflows/development-loop.md) | Documented |
 | P0-012 | Checkpoint and retry recovery | Local pass |
 | P0-013 | Independent review and resolutions | See current |
@@ -59,3 +59,7 @@ On a fresh machine or disposable VM, follow the README using only published repo
 [P7-002](../tasks/P7-002.md) tracks GitHub Actions upgrades, weekly update PRs and onboarding guidance, followed by offline maintenance checks in `ws doctor`.
 
 [P2-011](../tasks/P2-011.md) groups v1.1 launcher and dashboard, v1.2 task shortcuts and completion, and v1.3 agent discovery and delivery. See [commands](../docs/commands.md) for the user and agent interfaces.
+
+## Future maintenance
+
+Revisit scheduled, read-only [housekeeping](../workflows/housekeeping.md) if drift recurs between deliveries. First agree on cadence, a trusted machine with the local clones, redaction and a notification destination. Deduplicate unchanged findings and test an unavailable remote. Scheduling and automatic repairs require separate decisions.

@@ -1,0 +1,34 @@
+"""Exercise advisory findings against a disposable local remote."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from housekeeping import merged_prs, remote_check, task_findings
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    repo = Path(tmp)
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+                        *args], cwd=repo, check=True)
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-qm", "Merge pull request #12 from fixture/test", "--allow-empty")
+    git("remote", "add", "origin", "https://github.com/example/demo.git")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("update-ref", "refs/remotes/origin/gone", "HEAD")
+    merged = merged_prs(repo, "origin", "main")
+    task = dict(id="P7-999", warnings=[], stage="ready", outcome="active",
+                acceptance=None, pending_approval="", evidence="https://github.com/example/demo/pull/12")
+    assert any("merged PR #12" in s for s in task_findings(task, merged))
+    assert not list(task_findings(dict(task, evidence=task["evidence"] + "3"), merged))
+    assert not list(task_findings(dict(task, pending_approval="wait"), merged))
+    assert list(task_findings(dict(task, stage="verified", outcome="delivered"), merged))
+    assert not list(task_findings(dict(task, stage="accepted", outcome="delivered"), merged))
+    git("remote", "set-url", "origin", str(repo))
+    assert remote_check(repo, "origin", "main")["missing_merged"] == ["gone"]
+    git("commit", "-qm", "new default tip", "--allow-empty")
+    assert remote_check(repo, "origin", "main")["missing_merged"] == []
