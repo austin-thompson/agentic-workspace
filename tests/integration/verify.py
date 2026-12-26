@@ -62,7 +62,7 @@ def validate(root):
     if os.name != "nt":
         for path in (root / "scripts").glob("*.sh"):
             run(root, "bash", "-n", str(path))
-    manual = {"workspace-audit", "project-bootstrap", "deliver"}
+    manual = {"workspace-audit", "project-bootstrap", "deliver", "simplify"}
     automatic = {"code-review", "session-handoff", "research"}
     discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
     for name in sorted(manual | automatic | discovered):
