@@ -282,10 +282,15 @@ def action_contract(temp):
     )
     warnings = list(warnings_for(repo))
     require(
-        len(warnings) == 2
-        and "dependabot" in warnings[0]
-        and "ci.yaml:2" in warnings[1],
-        "missing coverage and floating tag",
+        len(warnings) == 3
+        and "dependabot-auto-merge" in warnings[0]
+        and "dependabot.yml" in warnings[1]
+        and "ci.yaml:2" in warnings[2],
+        "missing auto-merge, dependabot coverage, and floating tag",
+    )
+    auto_merge = workflows / "dependabot-auto-merge.yml"
+    auto_merge.write_text(
+        (ROOT / ".github/workflows/dependabot-auto-merge.yml").read_text()
     )
     config = repo / ".github/dependabot.yml"
     standard = (ROOT / ".github/dependabot.yml").read_text()
@@ -297,9 +302,24 @@ def action_contract(temp):
         len(warnings) == 2 and "weekly" in warnings[0] and "comment" in warnings[1],
         "cadence and release comment",
     )
-    config.write_text(standard)
+    config.write_text(standard.replace("    cooldown:\n      default-days: 7\n", ""))
     workflow.write_text(pin + " # v1.2.3\n")
+    warnings = list(warnings_for(repo))
+    require(
+        len(warnings) == 1 and "cooldown" in warnings[0],
+        "missing dependabot cooldown",
+    )
+    config.write_text(standard)
     require(not list(warnings_for(repo)), "compliant actions")
+    workflow.write_text(
+        "on:\n  pull_request_target:\njobs:\n  t:\n    steps:\n"
+        "      - uses: actions/checkout@" + "a" * 40 + " # v7.0.1\n"
+    )
+    warnings = list(warnings_for(repo))
+    require(
+        len(warnings) == 1 and "actions/checkout" in warnings[0],
+        "checkout inside pull_request_target",
+    )
     workflow.write_text(
         "on:\n  push:\n    branches: [main]\njobs:\n  t:\n    steps:\n      - "
         + pin.strip()

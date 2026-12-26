@@ -6,7 +6,7 @@ USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*['"]?([^'"\s#]+)['"]?\s*(?:#(.*))?$""
 PIN = re.compile(r"[^@]+@[a-fA-F0-9]{40}")
 
 
-def weekly_updates(body):
+def _github_actions_entry_lines(body):
     # Keep the directory and schedule scoped to the same update entry.
     entries = re.split(r"(?m)^\s*-\s+package-ecosystem:\s*", body)
     for entry in entries[1:]:
@@ -14,14 +14,51 @@ def weekly_updates(body):
             line.partition("#")[0].strip().replace('"', "").replace("'", "")
             for line in entry.splitlines()
         ]
-        if (
-            lines
-            and lines[0] == "github-actions"
-            and "directory: /" in lines
-            and "schedule:" in lines
-            and "interval: weekly" in lines
-            and "open-pull-requests-limit: 0" not in lines
-        ):
+        if lines and lines[0] == "github-actions" and "directory: /" in lines:
+            return lines
+    return None
+
+
+def weekly_updates(body):
+    lines = _github_actions_entry_lines(body)
+    return bool(
+        lines
+        and "schedule:" in lines
+        and "interval: weekly" in lines
+        and "open-pull-requests-limit: 0" not in lines
+    )
+
+
+def has_cooldown(body):
+    lines = _github_actions_entry_lines(body)
+    return bool(
+        lines
+        and "cooldown:" in lines
+        and any(line.startswith("default-days:") for line in lines)
+    )
+
+
+def uses_pull_request_target(body):
+    on_indent = block = None
+    for line in body.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if block is not None and indent > block:
+            continue
+        block = indent if re.search(r":\s*[>|][-+]?\s*(?:#.*)?$", line) else None
+        text = line.partition("#")[0].strip()
+        if on_indent is not None and indent <= on_indent:
+            on_indent = None
+        if on_indent is None:
+            if re.match(r"^on\s*:", text):
+                rest = text.split(":", 1)[1].strip()
+                if re.search(r"\bpull_request_target\b", rest):
+                    return True
+                if not rest:
+                    on_indent = indent
+            continue
+        if re.match(r"^pull_request_target\s*:", text):
             return True
     return False
 
@@ -90,6 +127,11 @@ def warnings_for(repo):
         ),
         github / "dependabot.yml",
     )
+    if not any(
+        p.name in {"dependabot-auto-merge.yml", "dependabot-auto-merge.yaml"}
+        for p in workflows
+    ):
+        yield ".github/workflows/dependabot-auto-merge.yml missing Dependabot auto-merge workflow"
     for path in [config, *workflows]:
         label = path.relative_to(repo).as_posix()
         if not path.resolve().is_relative_to(repo):
@@ -106,9 +148,12 @@ def warnings_for(repo):
         if path == config:
             if not weekly_updates(body):
                 yield f"{label} verify weekly github-actions updates for /"
+            elif not has_cooldown(body):
+                yield f"{label} add cooldown (e.g. default-days: 7) for github-actions"
             continue
         if missing_tag_trigger(body):
             yield f"{label} add a tags trigger under on.push (e.g. tags: ['*'])"
+        pr_target = uses_pull_request_target(body)
         block = None
         for number, line in enumerate(body.splitlines(), 1):
             if not line.strip() or line.lstrip().startswith("#"):
@@ -120,6 +165,8 @@ def warnings_for(repo):
             match = USES.match(line)
             if not match or match[1].startswith(("./", "docker://")):
                 continue
+            if pr_target and match[1].startswith("actions/checkout@"):
+                yield f"{label}:{number} do not run actions/checkout in a pull_request_target workflow"
             if not PIN.fullmatch(match[1]):
                 yield f"{label}:{number} pin external action to a full commit SHA"
             elif not re.search(r"\bv?\d+\.\d+\.\d+\b", match[2] or ""):
