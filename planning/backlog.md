@@ -2,11 +2,11 @@
 
 ## Phase 9
 
-[Phase 9](phase-9.md) (9.0–9.9) is complete across Workspace ([P9-001](../tasks/P9-001.md)–[P9-009](../tasks/P9-009.md)), AgentDash and Switchboard.
+[Phase 9](phase-9.md) (9.0–9.9) is complete across Workspace (P9-001–P9-009), AgentDash and Switchboard.
 
 ## Phase 8
 
-[P8-001](../tasks/P8-001.md) covers the [design and implementation sequence](phase-8.md) and future phase IDs. The [implementation record](phase-8.md#local-review) documents the merged milestones.
+P8-001 covers the [design and implementation sequence](phase-8.md) and future phase IDs. The [implementation record](phase-8.md#local-review) documents the merged milestones.
 
 ## Foundation
 
@@ -25,24 +25,24 @@
 | P0-011 | [Development loop](../workflows/development-loop.md) | Documented |
 | P0-012 | Checkpoint and retry recovery | Local pass |
 | P0-013 | Independent review and resolutions | See current |
-| P1-001 | [Validate foundation and live project health](../tasks/P1-001.md) | See [evidence](current.md) |
+| P1-001 | Validate foundation and live project health | See [evidence](current.md) |
 | P1-002 | Resolve discovered defects | See current |
 | P1-003 | Record known-good revision | Baseline a89b70b, CI fix 7f9fe7a |
 | P1-004 | Human acceptance | Merged at a28d21d |
 
 ## Phase 2
 
-[P2-001](../tasks/P2-001.md) shipped in c325085 with the command interface, task records, named routines and simulated working day.
+P2-001 shipped in c325085 with the command interface, task records, named routines and simulated working day.
 
 ## Phases 3 through 7
 
 | Task | Acceptance evidence |
 | --- | --- |
-| [P3-001](../tasks/P3-001.md) | Exact revision, title only, rejection and replay |
-| [P4-001](../tasks/P4-001.md) | Fresh process recovers the indexed storage decision |
-| [P5-001](../tasks/P5-001.md) | Explicit selection, blocked work and recorded owner acceptance |
-| [P6-001](../tasks/P6-001.md) | Two isolated writers, combined verification and conflict rejection |
-| [P7-001](../tasks/P7-001.md) | Time-limited audit and hosted job summary |
+| P3-001 | Exact revision, title only, rejection and replay |
+| P4-001 | Fresh process recovers the indexed storage decision |
+| P5-001 | Explicit selection, blocked work and recorded owner acceptance |
+| P6-001 | Two isolated writers, combined verification and conflict rejection |
+| P7-001 | Time-limited audit and hosted job summary |
 
 See [current progress](current.md) for the integration baseline and remaining operational checks.
 
@@ -52,13 +52,13 @@ On a fresh machine or disposable VM, follow the README using only published repo
 
 ## CLI usability
 
-[P2-013](../tasks/P2-013.md) plans [agent interoperability](agent-interoperability.md), including instruction discovery, accurate task state and handoff tests across clients.
+P2-013 plans [agent interoperability](agent-interoperability.md), including instruction discovery, accurate task state and handoff tests across clients.
 
-[P7-003](../tasks/P7-003.md) covers post-merge cleanup and offline warnings for Git and planning records.
+P7-003 covers post-merge cleanup and offline warnings for Git and planning records.
 
-[P7-002](../tasks/P7-002.md) tracks GitHub Actions upgrades, weekly update PRs and onboarding guidance, followed by offline maintenance checks in `ws doctor`.
+P7-002 tracks GitHub Actions upgrades, weekly update PRs and onboarding guidance, followed by offline maintenance checks in `ws doctor`.
 
-[P2-011](../tasks/P2-011.md) groups v1.1 launcher and dashboard, v1.2 task shortcuts and completion, and v1.3 agent discovery and delivery. See [commands](../docs/commands.md) for the user and agent interfaces.
+P2-011 groups v1.1 launcher and dashboard, v1.2 task shortcuts and completion, and v1.3 agent discovery and delivery. See [commands](../docs/commands.md) for the user and agent interfaces.
 
 ## Future maintenance
 

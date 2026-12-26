@@ -1,6 +1,6 @@
 # Phase 8 - Self-governing repositories
 
-[Roadmap](roadmap.md) / [Backlog](backlog.md) / [Planning task](../tasks/P8-001.md)
+[Roadmap](roadmap.md) / [Backlog](backlog.md) / Planning task
 
 Proposed 2026-12-24. The planning task covers this design and extensible phase IDs. The original design follows. See the [local review](#local-review) for implemented scope and limitations.
 
@@ -99,15 +99,15 @@ Merged via [workspace #24](https://github.com/austin-thompson/agentic-workspace/
 
 | Stage | Workspace evidence |
 | --- | --- |
-| 8.0 | [Baseline](../tasks/P8-002.md) |
-| 8.1 | [Discovery](../tasks/P8-003.md) |
-| 8.2 | [Types and lint](../tasks/P8-004.md) |
-| 8.3 | [Native commands](../tasks/P8-005.md) |
-| 8.4 | [Boundaries](../tasks/P8-006.md) |
-| 8.5 | [Impact and rejected optimization](../tasks/P8-007.md) |
-| 8.6 | [Regression control](../tasks/P8-008.md) |
-| 8.7 | [Mutation controls and project revisions](../tasks/P8-009.md) |
-| 8.8 | [Standalone bootstrap](../tasks/P8-010.md) |
+| 8.0 | Baseline |
+| 8.1 | Discovery |
+| 8.2 | Types and lint |
+| 8.3 | Native commands |
+| 8.4 | Boundaries |
+| 8.5 | Impact and rejected optimization |
+| 8.6 | Regression control |
+| 8.7 | Mutation controls and project revisions |
+| 8.8 | Standalone bootstrap |
 
 Review the [native command coverage](../docs/verification.md#native-checks),
 version handling and project-owned exception files. Impact is advisory and

@@ -2,11 +2,11 @@
 
 [Phase 8](phase-8.md#local-review) merged across all four repositories. [PR #25](https://github.com/austin-thompson/agentic-workspace/pull/25) reconciled delivery records and retained the Switchboard live-call approval.
 
-[P2-013](../tasks/P2-013.md) adds portable task recovery and shared instruction discovery. Local tests exercise fresh processes and clones. See the [live walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) for remaining provider checks.
+P2-013 adds portable task recovery and shared instruction discovery. Local tests exercise fresh processes and clones. See the [live walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) for remaining provider checks.
 
-[P2-012](../tasks/P2-012.md) records the confirmed collaboration and design preferences. Separate OSRS Market release work lives in `repo/osrs-market-suite`.
+P2-012 records the confirmed collaboration and design preferences. Separate OSRS Market release work lives in `repo/osrs-market-suite`.
 
-The [CLI delivery](../tasks/P2-011.md) starts from 6297338 after [PR #4](https://github.com/austin-thompson/agentic-workspace/pull/4). The dashboard, user launchers, task shortcuts and schema 1 JSON interface share one workspace checkout. Use `ws --json handoff P2-011` for local evidence and the PR for hosted checks. The [delivery skill](../.agents/skills/deliver/SKILL.md) respects the scope of each request.
+The CLI delivery starts from 6297338 after [PR #4](https://github.com/austin-thompson/agentic-workspace/pull/4). The dashboard, user launchers, task shortcuts and schema 1 JSON interface share one workspace checkout. Use `ws --json handoff P2-011` for local evidence and the PR for hosted checks. The [delivery skill](../.agents/skills/deliver/SKILL.md) respects the scope of each request.
 
 ## Original roadmap
 
@@ -20,7 +20,7 @@ Windows Git Bash and Ubuntu WSL passed local acceptance including the simulated 
 
 ## Phase 2 workspace commands
 
-[P2-001](../tasks/P2-001.md) merged in [PR #2](https://github.com/austin-thompson/agentic-workspace/pull/2) at c325085. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50952418822) passed. See the [command guide](../docs/commands.md).
+P2-001 merged in [PR #2](https://github.com/austin-thompson/agentic-workspace/pull/2) at c325085. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50952418822) passed. See the [command guide](../docs/commands.md).
 
 The initial CLI test failed with exit 127 before implementation. The first Windows and Ubuntu simulations then passed. Independent review identified mismatched checkpoint identity, fixture ID collisions and option-like evidence. Regression checks cover all three. Use `bash scripts/ws run handoff P2-001` for the latest local verification and review evidence.
 
@@ -30,7 +30,7 @@ Approved baseline a89b70b on workspace/trusted-foundation based on e2a9989. The 
 
 ## [PR #1](https://github.com/austin-thompson/agentic-workspace/pull/1) handoff · 2026-12-21
 
-[P1-001](../tasks/P1-001.md) was accepted and merged at a28d21d after the checkout update at cfcaf1f. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50949793455) passed. This decision supersedes the local awaiting-acceptance checkpoint.
+P1-001 was accepted and merged at a28d21d after the checkout update at cfcaf1f. Both [post-merge jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50949793455) passed. This decision supersedes the local awaiting-acceptance checkpoint.
 
 The [first Windows job](https://github.com/austin-thompson/agentic-workspace/actions/runs/50947764032/job/157279387217) rejected the valid README link in AGENTS.md. Commit 7f9fe7a resolves the fixture root before comparing resolved link destinations. Both [hosted jobs](https://github.com/austin-thompson/agentic-workspace/actions/runs/50948467971), all four local Windows modes and Ubuntu WSL acceptance passed at that candidate. Independent reviews of the baseline and correction found no blocking defects or relaxed checks.
 
