@@ -1,30 +1,12 @@
 """Phase 9.4 delivery coordinator for local-only and through-merge flows."""
 
-import subprocess
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from delegation import DelegationGrant, evaluate_action
 from lifecycle import evidence_from_results
-
-
-def git_run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf8",
-        check=False,
-    )
-
-
-def git_ok(repo: Path, *args: str) -> str:
-    proc = git_run(repo, *args)
-    if proc.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: {proc.stderr or proc.stdout}")
-    return proc.stdout.strip()
+from ws_io import git_ok, git_run
 
 
 def prune_merged_branch(

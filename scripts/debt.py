@@ -2,19 +2,17 @@
 
 import json
 
+from ws_io import require_safe_path, require_schema_v1
+
 
 def exceptions(root):
-    path = root / "debt.json"
-    if path.resolve() != path:
-        raise ValueError("Unsafe exception record")
-    data = json.loads(path.read_text(encoding="utf8"))
-    if (
-        not isinstance(data, dict)
-        or type(data.get("schema")) is not int
-        or data["schema"] != 1
-        or not isinstance(data.get("exceptions"), list)
-    ):
-        raise ValueError("Invalid debt schema")
+    path = require_safe_path(root / "debt.json", "Unsafe exception record")
+    data = require_schema_v1(
+        json.loads(path.read_text(encoding="utf8")),
+        "Invalid debt schema",
+        required_field="exceptions",
+        field_type=list,
+    )
     seen = set()
     for row in data["exceptions"]:
         if (

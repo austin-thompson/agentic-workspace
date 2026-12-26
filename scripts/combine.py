@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from task_state import SHA40
+from ws_io import git_run
 
 
 def combine(root, base, left, right):
@@ -41,13 +42,8 @@ def combine(root, base, left, right):
         )
 
         def git(*args):
-            return subprocess.run(
-                ["git", *args],
-                env=env,
-                cwd=clone,
-                check=True,
-                stdout=subprocess.PIPE,
-                text=True,
+            return git_run(
+                clone, *args, env=env, no_optional_locks=False, check=True
             ).stdout.strip()
 
         if git("merge-base", "--all", left, right) != base:
