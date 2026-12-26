@@ -15,7 +15,7 @@ COMMANDS = {
     **{name: ("[--project ID]", f"Run native {name} checks in the caller repository or selected project.")
        for name in ("lint", "types", "test")},
     "handoff": ("ID", "Read the task, portable handoff, local history and safe next step."),
-    "tasks": ("", "List phase and project tasks by current guidance."),
+    "tasks": ("[--all]", "List active phase and project tasks (add --all for closed tasks)."),
     "add": ('"TITLE"', "Create a shareable Markdown task in the P0 queue."),
     "start": ("ID EVIDENCE", "Begin a ready task with baseline evidence."),
     "blocked": ("ID REASON", "Pause a working or verified task."),
@@ -45,7 +45,7 @@ def help_text(topic):
     text = f"Usage: ws {topic} {spec}\n{description}"
     if topic in {"task", "tasks"}:
         text += """
-  ws task list | create ID TITLE | show ID | next ID
+  ws task list [--all] | create ID TITLE | show ID | next ID
   ws task start|fail|block|resume|verify|review|accept ID EVIDENCE
   ws add "Review docs"    Create a shareable task
   ws handoff OSRS-005     Inspect a project task
@@ -61,6 +61,7 @@ def completion(shell):
     if [[ $COMP_CWORD -gt 1 ]]; then
         case "${COMP_WORDS[1]}" in
             task) choices='ACTIONS' ;;
+            tasks) choices='--all' ;;
             run) choices='morning check handoff' ;;
             completion) choices='bash powershell' ;;
             check) choices='--project --changed --base' ;;
@@ -79,6 +80,7 @@ complete -F _workspace_complete ws""".replace("NAMES", names).replace("ACTIONS",
     $choices = 'NAMES'
     switch ($commandAst.CommandElements[1].Value) {
         'task' { $choices = 'ACTIONS' }
+        'tasks' { $choices = '--all' }
         'run' { $choices = 'morning check handoff' }
         'completion' { $choices = 'bash powershell' }
         'check' { $choices = '--project --changed --base' }

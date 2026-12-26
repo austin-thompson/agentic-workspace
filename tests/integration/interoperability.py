@@ -37,7 +37,11 @@ def task_contract(root, env, git, snapshot):
         invoke(root, env, "handoff", task, code=2)
     invoke(root, env, "handoff", "MISSING-123", code=1)
     invoke(root, env, "remote", "OSRS-005", git(root, "rev-parse", "HEAD"), code=2)
-    for task in ("OSRS-005", "P7-003"):
+    demo = root / "tasks/DEMO-005.md"
+    demo.write_text("# DEMO-005 Delivered fixture\n\nStatus: complete\nEvidence: Verified in fixture.\n",
+                    encoding="utf8")
+    before = snapshot(root)
+    for task in ("DEMO-005", "P7-003"):
         item = data(root, env, "handoff", task)
         check(item["outcome"] == "delivered" and item["evidence"] and not item["checkpoint_present"],
               "delivery evidence lost on clone")
@@ -46,6 +50,7 @@ def task_contract(root, env, git, snapshot):
         check(item["next"] in invoke(root, env, "task", "next", task), "text and JSON disagree")
         invoke(root, env, "start", task, "accidental restart", code=1)
     check(before == snapshot(root), "handoff inspection or rejected start mutated fixture")
+    demo.unlink()
 
     revision = git(root, "rev-parse", "HEAD")
     check(data(root, env, "remote", "P8-001", revision)["id"] == "P8-001", "phase title lookup")
@@ -54,8 +59,11 @@ def task_contract(root, env, git, snapshot):
         invoke(root, env, "start", phase, "baseline")
         check(data(root, env, "handoff", phase)["stage"] == "working", "future phase checkpoint")
         check(phase in invoke(root, env, "plan", phase), "future phase plan")
-    listed = {row["id"] for row in data(root, env, "tasks")}
-    check({"P8-001", "P10-987", "P12345-987"} <= listed, "phase missing from list")
+    active = {row["id"] for row in data(root, env, "tasks")}
+    check({"P10-987", "P12345-987"} <= active and "P8-001" not in active,
+          "default task list should show active tasks only")
+    listed = {row["id"] for row in data(root, env, "tasks", "--all")}
+    check({"P8-001", "P10-987", "P12345-987"} <= listed, "phase missing from full list")
 
     task = "DEMO-012"
     invoke(root, env, "task", "create", task, "Project fixture")
