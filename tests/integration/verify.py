@@ -655,6 +655,11 @@ def suite(temp, level, files):
         target = source / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, target)
+    (source / "tasks").mkdir(parents=True, exist_ok=True)
+    (source / "tasks/P8-999.md").write_text(
+        "# P8-999 Remote operation\n\nStatus: complete\nEvidence: Verified in fixture.\n",
+        encoding="utf8",
+    )
     seed(source)
     root = temp / "clean workspace"
     git(temp, "clone", "-q", "--no-local", str(source), str(root))

@@ -62,7 +62,7 @@ def task_contract(root, env, git, snapshot):
         encoding="utf8",
     )
     before = snapshot(root)
-    for task in ("DEMO-005", "P7-003"):
+    for task in ("DEMO-005", "P8-999"):
         item = data(root, env, "handoff", task)
         check(
             item["outcome"] == "delivered"
@@ -88,7 +88,7 @@ def task_contract(root, env, git, snapshot):
 
     revision = git(root, "rev-parse", "HEAD")
     check(
-        data(root, env, "remote", "P8-001", revision)["id"] == "P8-001",
+        data(root, env, "remote", "P8-999", revision)["id"] == "P8-999",
         "phase title lookup",
     )
     for phase in ("P10-987", "P12345-987"):
@@ -101,11 +101,11 @@ def task_contract(root, env, git, snapshot):
         check(phase in invoke(root, env, "plan", phase), "future phase plan")
     active = {row["id"] for row in data(root, env, "tasks")}
     check(
-        {"P10-987", "P12345-987"} <= active and "P8-001" not in active,
+        {"P10-987", "P12345-987"} <= active and "P8-999" not in active,
         "default task list should show active tasks only",
     )
     listed = {row["id"] for row in data(root, env, "tasks", "--all")}
-    check({"P8-001", "P10-987", "P12345-987"} <= listed, "phase missing from full list")
+    check({"P8-999", "P10-987", "P12345-987"} <= listed, "phase missing from full list")
 
     task = "DEMO-012"
     invoke(root, env, "task", "create", task, "Project fixture")
@@ -122,7 +122,7 @@ def task_contract(root, env, git, snapshot):
         ),
         "project missing from list",
     )
-    check(task in invoke(root, env, "plan", task, "P7-003"), "project plan")
+    check(task in invoke(root, env, "plan", task, "P8-999"), "project plan")
     invoke(root, env, "task", "resume", task, "fixture restored")
     invoke(root, env, "done", task, "fixture passed")
     check(
