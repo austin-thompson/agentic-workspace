@@ -676,6 +676,7 @@ def suite(temp, level, files):
     run(root, sys.executable, "-B", "tests/integration/delivery_contract.py")
     run(root, sys.executable, "-B", "tests/integration/visibility_contract.py")
     run(root, sys.executable, "-B", "tests/integration/recovery_contract.py")
+    run(root, sys.executable, "-B", "tests/integration/phase9_acceptance.py")
     from cli import caller_contract, launcher_contract
 
     launcher_contract(root, ENV)

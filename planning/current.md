@@ -1,6 +1,6 @@
 # Workspace integration
 
-[Phase 9.0](../tasks/P9-001.md) through [Phase 9.8](../tasks/P9-008.md) (baseline, contracts, delegation, task lifecycle, delivery, visibility, AgentDash, Switchboard and merge recovery) are complete. Next up: [Phase 9.9 Acceptance](phase-9.md). Phase 8 merged across all four repositories. See the [delivery history](history.md).
+[Phase 9](../planning/phase-9.md) (9.0 through 9.9) is complete across Workspace ([P9-001](../tasks/P9-001.md)–[P9-009](../tasks/P9-009.md)), AgentDash ([PR #19](https://github.com/austin-thompson/agentdash/pull/19)), and Switchboard ([PR #10](https://github.com/austin-thompson/switchboard/pull/10)). Phase 8 merged across all four repositories. See the [delivery history](history.md).
 
 ## Housekeeping on 2026-12-24
 
