@@ -1,4 +1,5 @@
 """Compare subprocess outcomes without requiring installed project tools."""
+
 import json
 import sys
 from pathlib import Path
@@ -15,17 +16,22 @@ def contract():
         (root / ".git").mkdir()
         (root / "config").mkdir()
         (root / "repo/custom/.git").mkdir(parents=True)
-        (root / "config/checks.json").write_text(json.dumps({
-            "schema": 1,
-            "projects": {
-                "custom": {
-                    "lint": [["$PYTHON", "-c", "pass"]],
-                    "types": [["$PYTHON", "-c", "pass"]],
-                    "test": [["$PYTHON", "-c", "pass"]],
-                },
-            },
-        }), encoding="utf8")
-        caller = dict(kind="workspace", projects=["repo/unknown", "repo/custom"])
+        (root / "config/checks.json").write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "projects": {
+                        "custom": {
+                            "lint": [["$PYTHON", "-c", "pass"]],
+                            "types": [["$PYTHON", "-c", "pass"]],
+                            "test": [["$PYTHON", "-c", "pass"]],
+                        },
+                    },
+                }
+            ),
+            encoding="utf8",
+        )
+        caller = {"kind": "workspace", "projects": ["repo/unknown", "repo/custom"]}
         assert native(root, caller, "test", "unknown")["status"] == "unsupported"
         assert native(root, caller, "check", "custom")["status"] == "passed"
         try:

@@ -15,7 +15,7 @@ Start a fresh Gemini CLI session at the workspace root with only a disposable ta
 ## 1. Discover the same instructions
 
 - Keep [AGENTS.md](../AGENTS.md) authoritative. Add root `GEMINI.md` containing only `@./AGENTS.md` and `CLAUDE.md` containing only `@AGENTS.md`. Keep shared rules out of client files.
-- Add one direct instruction in AGENTS.md to read and apply the [collaboration preferences](../knowledge/preferences/2026-12-22-collaboration.md#communication) at session start. Keep the wording in that shared note. The same guidance should reach an agent answering a quick question and one resuming an implementation.
+- Add one direct instruction in AGENTS.md to read and apply the [collaboration preferences](../knowledge/preferences/PREF-001-collaboration.md#communication) at session start. Keep the wording in that shared note. The same guidance should reach an agent answering a quick question and one resuming an implementation.
 - Update the [guide](../README.md) with root launch instructions and the fallback for clients without automatic discovery. Read project instructions before editing a separate clone. Show how to find workflows and skills through Markdown and `ws --json commands` when automatic skill discovery differs.
 - Include both new root files in the clean-clone allowlist in [verify.py](../tests/integration/verify.py). Test the copied fixture, including on a case-sensitive filesystem.
 

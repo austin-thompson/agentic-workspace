@@ -1,9 +1,11 @@
 """Single-writer checkpoints with a shareable owner acceptance marker."""
+
 import argparse
 import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+
 from task_state import TASK_ID, TaskId, guidance, parse_checkpoint
 
 
@@ -35,20 +37,37 @@ def replace_record(record, data):
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("task")
-parser.add_argument("event", choices=["start","status","verify","fail","review","block","resume","accept"])
+parser.add_argument(
+    "event",
+    choices=[
+        "start",
+        "status",
+        "verify",
+        "fail",
+        "review",
+        "block",
+        "resume",
+        "accept",
+    ],
+)
 parser.add_argument("evidence", nargs="?", default="")
 args = parser.parse_args()
 if not TASK_ID.fullmatch(args.task):
     parser.error("Expected a phase or project task ID such as P0-001 or OSRS-005")
 folder = root / "scratch" / "runs" / args.task
-if folder.resolve() != folder or any(p.is_symlink() for p in (folder, *list(folder.parents)[:2])):
+if folder.resolve() != folder or any(
+    p.is_symlink() for p in (folder, *list(folder.parents)[:2])
+):
     parser.error("Unsafe checkpoint path")
 path = folder / "state.json"
 if path.is_symlink():
     parser.error("Unsafe checkpoint file")
 try:
-    state = json.loads(path.read_text(encoding="utf8")) if path.exists() else {
-        "task": args.task, "stage": "ready", "failures": 0, "history": []}
+    state = (
+        json.loads(path.read_text(encoding="utf8"))
+        if path.exists()
+        else {"task": args.task, "stage": "ready", "failures": 0, "history": []}
+    )
 except ValueError:
     parser.error("Invalid checkpoint JSON")
 try:
@@ -60,19 +79,20 @@ if args.event != "status":
     if not args.evidence.strip():
         parser.error("Supply a short evidence reference")
     transitions = {
-        ("ready","start"): "working",
-        ("working","verify"): "verified",
-        ("verified","review"): "awaiting-acceptance",
-        ("awaiting-acceptance","accept"): "accepted",
-        ("blocked","resume"): "working",
+        ("ready", "start"): "working",
+        ("working", "verify"): "verified",
+        ("verified", "review"): "awaiting-acceptance",
+        ("awaiting-acceptance", "accept"): "accepted",
+        ("blocked", "resume"): "working",
     }
-    if stage in ("working","verified") and args.event == "fail":
+    target: str | None
+    if stage in ("working", "verified") and args.event == "fail":
         state["failures"] += 1
         target = "blocked" if state["failures"] >= 3 else "working"
-    elif stage in ("working","verified") and args.event == "block":
+    elif stage in ("working", "verified") and args.event == "block":
         target = "blocked"
     else:
-        target = transitions.get((stage,args.event))
+        target = transitions.get((stage, args.event))
     if not target:
         parser.error("Invalid transition")
     record = root / "tasks" / (args.task + ".md")
@@ -83,7 +103,9 @@ if args.event != "status":
         except (OSError, ValueError) as error:
             parser.error(str(error))
         gated = view["warnings"] or view["pending_approval"]
-        restarting = args.event == "start" and (view["outcome"] == "delivered" or view["acceptance"])
+        restarting = args.event == "start" and (
+            view["outcome"] == "delivered" or view["acceptance"]
+        )
         if args.event not in ("fail", "block") and (gated or restarting):
             parser.error(view["next"])
         if args.event in ("review", "accept"):
@@ -94,10 +116,10 @@ if args.event != "status":
     with NamedTemporaryFile(dir=folder, delete=False) as out:
         tmp = Path(out.name)
     try:
-        with tmp.open("w", encoding="utf8") as out:
-            json.dump(state, out, indent=2)
-            out.flush()
-            os.fsync(out.fileno())
+        with tmp.open("w", encoding="utf8") as fh:
+            json.dump(state, fh, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
         if marker:
             original = record.read_bytes()
             updated = marked_bytes(original, marker)

@@ -7,9 +7,9 @@ For time-sensitive plans in planning/, add a standalone `Review by: YYYY-MM-DD` 
 ## Design check for substantial changes
 
 - What is the smallest useful outcome? Which interaction or assumption needs a prototype?
-- What could invalidate the recommendation? Compare [reuse and a fresh start](../knowledge/lessons/2026-12-22-product-pivot.md) if the goal changed.
+- What could invalidate the recommendation? Compare [reuse and a fresh start](../knowledge/lessons/LES-001-product-pivot.md) if the goal changed.
 - Which dependencies are needed today? What would be costly to reverse, and what evidence would justify more infrastructure?
-- Separate [Now, Next, Later and Considerations](../knowledge/preferences/2026-12-22-collaboration.md) when helpful. Only current scope belongs in the implementation steps.
+- Separate [Now, Next, Later and Considerations](../knowledge/preferences/PREF-001-collaboration.md) when helpful. Only current scope belongs in the implementation steps.
 
 ## Implementation
 

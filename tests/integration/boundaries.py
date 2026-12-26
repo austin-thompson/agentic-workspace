@@ -1,9 +1,9 @@
 """Keep ../../scripts/task_state.py independent of ws."""
+
 import ast
 import sys
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -25,16 +25,23 @@ def violations(text):
 
 
 def compare(found, allowed):
-    return {"new": sorted(set(found) - allowed), "resolved": sorted(allowed - set(found))}
+    return {
+        "new": sorted(set(found) - allowed),
+        "resolved": sorted(allowed - set(found)),
+    }
 
 
 class Boundaries(unittest.TestCase):
     def test_replacement_and_recurrence(self):
         previous = set(dict(violations("import ws")))
         changed = set(dict(violations("import checkpoint")))
-        self.assertEqual(compare(changed, previous), {
-            "new": ["imports:scripts/task_state.py:checkpoint"],
-            "resolved": ["imports:scripts/task_state.py:ws"]})
+        self.assertEqual(
+            compare(changed, previous),
+            {
+                "new": ["imports:scripts/task_state.py:checkpoint"],
+                "resolved": ["imports:scripts/task_state.py:ws"],
+            },
+        )
         self.assertEqual(compare(set(), previous)["resolved"], sorted(previous))
         self.assertEqual(compare(previous, set())["new"], sorted(previous))
 
@@ -50,7 +57,11 @@ class Boundaries(unittest.TestCase):
         source = Path(__file__).resolve().parent / "../../scripts/task_state.py"
         found = dict(violations(source.read_text(encoding="utf8")))
         allowed = {row["id"] for row in exceptions(ROOT)}
-        self.assertEqual(compare(found, allowed), {"new": [], "resolved": []}, f"Import lines {found}")
+        self.assertEqual(
+            compare(found, allowed),
+            {"new": [], "resolved": []},
+            f"Import lines {found}",
+        )
         self.assertTrue(list(violations("from ws import example")))
 
 

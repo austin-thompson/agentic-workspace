@@ -31,7 +31,8 @@ Add `--remote` only when you want Git to contact the configured remotes.
 See the [command contract](../docs/commands.md#housekeeping) for partial results.
 Include a read-only [simplify](../.agents/skills/simplify/SKILL.md) pass across
 the audited scope to surface dead code, duplication, leftovers and shortcuts
-without editing files.
+without editing files, and check [config/checks.json](../config/checks.json)
+against each repository's CI workflow for lint/type command drift.
 
 For a closer look, run these commands from the workspace root in Git Bash.
 This example uses Switchboard.
@@ -64,7 +65,7 @@ actual unpublished work. Preserve local commits and unrelated worktrees.
 - **Releases** — Compare the annotated tag target, merged commit and hosted
   run SHAs. Inspect failed job annotations and executed steps before changing
   code. A runner allocation failure can justify retrying only the failed job.
-  Record the actual retry result in the task. Follow [release conventions](../knowledge/preferences/2026-12-22-release-tags.md).
+  Record the actual retry result in the task. Follow [release conventions](../knowledge/preferences/PREF-003-release-tags.md).
 - **Builds** — Check the executable people actually launch. Use
   `git ls-files -- '*.exe'` and `git check-ignore -v -- target/debug/swb.exe`
   in Switchboard. Keep generated binaries out of source commits. Publish

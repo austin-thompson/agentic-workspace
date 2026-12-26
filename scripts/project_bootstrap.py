@@ -1,7 +1,8 @@
 """Create a standalone starter only when explicitly requested at a Git root."""
+
 import argparse
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 HEADER = """#!/usr/bin/env bash
 set -euo pipefail
@@ -39,7 +40,9 @@ def main():
     root = args.root.resolve(strict=True)
     if not (root / ".git").is_dir() or root == Path(__file__).resolve().parents[1]:
         parser.error("Expected a separate standalone Git root")
-    actual = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=root, text=True)
+    actual = subprocess.check_output(
+        ["git", "rev-parse", "--show-toplevel"], cwd=root, text=True
+    )
     if Path(actual.strip()).resolve() != root:
         parser.error("Wrong Git root")
     target = root / "verify.sh"

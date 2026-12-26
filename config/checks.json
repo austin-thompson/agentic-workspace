@@ -3,11 +3,13 @@
   "projects": {
     ".": {
       "lint": [
-        ["ruff", "check", "--isolated", "scripts/task_state.py"],
+        ["ruff", "check", "--isolated", "scripts", "tests"],
+        ["ruff", "format", "--isolated", "--check", "scripts", "tests"],
         ["shellcheck", "scripts/ws"]
       ],
       "types": [
-        ["mypy", "--check-untyped-defs", "scripts/task_state.py"]
+        ["mypy", "--check-untyped-defs", "scripts"],
+        ["mypy", "--check-untyped-defs", "--ignore-missing-imports", "tests"]
       ],
       "test": [
         ["$PYTHON", "-B", "tests/integration/verify.py", "full"]

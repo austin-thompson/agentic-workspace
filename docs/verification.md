@@ -39,7 +39,7 @@ The [command catalog](../config/checks.json) loaded by [native.py](../scripts/na
 attempted commands and native exit codes. Execution stops at the first failure.
 Unavailable executables return 127 with a null native code. Run the printed command
 in the target root (market/ for Market) to inspect raw diagnostics locally.
-Workspace static scope is task_state.py and the Bash launcher.
+Workspace static scope covers `scripts/`, `tests/` and the Bash launcher via `config/checks.json`, which CI also invokes.
 
 ## Workspace impact
 

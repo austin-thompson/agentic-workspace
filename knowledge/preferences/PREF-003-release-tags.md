@@ -1,6 +1,6 @@
 # Release tags and notes
 
-Confirmed 2026-12-22 · [Knowledge index](../index.md) · [Collaboration preferences](2026-12-22-collaboration.md)
+Confirmed 2026-12-22 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
 
 Applies across owned repositories (`agentic-workspace`, `agentdash`, `osrs-market-suite`, and future projects).
 

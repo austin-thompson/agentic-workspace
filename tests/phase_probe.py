@@ -1,8 +1,9 @@
 """Advisory P8-002 experiment. Run from a trusted workspace root under Linux."""
+
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 PARSER = "scripts/task_state.py"
 TEST = "tests/integration/interoperability.py"
@@ -19,9 +20,11 @@ for value, expected in [('P12345-987', True), ('P08-001', False)]:
 
 def probe(paths, python=sys.executable):
     focused = paths == [PARSER]
-    result = {"check": "phase grammar" if focused else "full",
-              "skipped": ["full"] if focused else ["phase probe"],
-              "code": None}
+    result: dict[str, object] = {
+        "check": "phase grammar" if focused else "full",
+        "skipped": ["full"] if focused else ["phase probe"],
+        "code": None,
+    }
     cmd = ["bash", "scripts/verify.sh", "full"]
     if focused:
         for path, marker in [(TEST, "def task_contract("), (PARSER, "_PHASE =")]:
@@ -29,21 +32,29 @@ def probe(paths, python=sys.executable):
                 lines = Path(path).read_text(encoding="utf-8").splitlines()
                 line = next(i for i, s in enumerate(lines, 1) if s.startswith(marker))
             except (OSError, UnicodeError, StopIteration):
-                return dict(result, status="failed", path=path, reason="discovery failed")
+                return dict(
+                    result, status="failed", path=path, reason="discovery failed"
+                )
         cmd = [python, "-B", "-c", CASES]
         result.update(test=TEST, parser=PARSER)
     try:
-        proc = subprocess.run(cmd, capture_output=True)
+        proc = subprocess.run(cmd, capture_output=True, check=False)
     except FileNotFoundError:
         return dict(result, status="unavailable", reason="missing executable")
-    result.update(code=proc.returncode, status="failed" if proc.returncode else "passed")
+    result.update(
+        code=proc.returncode, status="failed" if proc.returncode else "passed"
+    )
     if proc.returncode:
         result["reproduce"] = "bash scripts/verify.sh full"
         result["reason"] = "Inspect native output locally"
         reasons = {b"P08-001": "accepted P08-001", b"P12345-987": "rejected P12345-987"}
         if focused and proc.stderr.strip() in reasons:
-            result.update(path=PARSER, line=line, reason=reasons[proc.stderr.strip()],
-                          reproduce="python3 -B tests/phase_probe.py " + PARSER)
+            result.update(
+                path=PARSER,
+                line=line,
+                reason=reasons[proc.stderr.strip()],
+                reproduce="python3 -B tests/phase_probe.py " + PARSER,
+            )
     return result
 
 

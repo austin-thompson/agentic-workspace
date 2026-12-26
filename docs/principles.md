@@ -15,7 +15,7 @@ Use a short overview directly below the project title in each root README. Use t
 - **Overview** describes what the project does and what is usable today.
 - **Getting started** names prerequisites, the shell and working directory, a copyable first run, and what success looks like. Lead with a demo or offline path when available. Explain relevant network access, accounts, quota or persistent data beside the affected steps.
 - **Verify** gives the canonical verification command or links to the project instructions that contain it.
-- **License** links to the root license file where applicable. Use the established license status and record any unresolved status for the owner. Follow the [licensing convention](../knowledge/decisions/2026-12-22-repository-licensing.md).
+- **License** links to the root license file where applicable. Use the established license status and record any unresolved status for the owner. Follow the [licensing convention](../knowledge/decisions/DEC-002-repository-licensing.md).
 
 Link to a maintained roadmap where one exists. Link to detailed guides as the README grows. Exercise the first-run path from the standalone clone and record any limits on what was verified.
 

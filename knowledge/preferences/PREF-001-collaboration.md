@@ -1,6 +1,6 @@
 # Collaboration preferences
 
-Confirmed 2026-12-22 · [Knowledge index](../index.md) · [Engineering preferences](2026-12-22-shallow-dependencies.md)
+Confirmed 2026-12-22 · Updated 2026-12-25 · [Knowledge index](../index.md) · [Engineering preferences](PREF-002-shallow-dependencies.md)
 
 For consequential design choices, explain the trade-offs and recommend a direction. Challenge your own recommendation before investing in it. Revisit decisions when evidence changes, link replacements both ways and preserve the reason for the change.
 
@@ -21,7 +21,7 @@ Before a context change, leave a [handoff](../../templates/handoff.md) with the 
 
 Keep planning conversational. Open substantial discussions with a short **TL;DR** that states the recommendation and the main trade-off. Group unresolved decisions under **Open questions**, one per bullet. Omit that section when nothing needs an answer.
 
-Scale the structure to the task. Answer simple questions directly. For a minor change, a sentence or two covering the result and any action needed is enough. Always surface a material risk or blocker. Never invent recommendations or questions to fill a section.
+Scale the structure to the task. Default to concise, bullet-first replies: answer simple questions directly and keep routine updates to 3–5 lines. Put deep detail in files or artifacts rather than chat. Enforce strict line/schema caps on read-only subagents (for example, <=15 lines of structured findings), and avoid hard `max_output_tokens` caps on primary coding or planning agents so diffs and tool calls are never truncated. Always surface a material risk or blocker. Never invent recommendations or questions to fill a section.
 
 For substantial implementation reports, start with a short **TL;DR** covering the outcome and anything urgent. Then use these headings in order.
 

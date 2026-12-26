@@ -2,6 +2,27 @@
 
 Agree on scope and authorization. Record the repository, base SHA, target SHA and integration owner. Assign distinct questions such as correctness and test coverage. Read-only reviewers can inspect the same fixed diff. Uncommitted edits require an explicit diff or separate review of the original working tree.
 
+## Role tiers and model routing
+
+Keep role definitions provider- and harness-agnostic. Keep concrete pool-to-role choices informal or in local `config/local.yaml` rather than committed workflow docs.
+
+| Role tier | Typical agents | Scope |
+| --- | --- | --- |
+| Triage / scan | 1–3 fast read-only subagents | Codebase search, link/doc audits, test-log triage, narrow lookups |
+| Builder | 1 writer per worktree | Approved implementation, refactoring, test writing |
+| Adversary / architect | High-reasoning tier | Architecture/planning, boundary changes, adversarial diff review |
+
+Skip subagents for small single-file tasks where coordination overhead outweighs the speedup.
+
+## Adversarial review (opt-in, default off)
+
+Adversarial review is **opt-in and defaulted to off** to avoid burning model usage allowance automatically. Run it only when explicitly requested (for example, on high-risk contracts, governance/CI changes, phase gates, or when spending spare allowance from another pool):
+
+- **Independence rule:** When requested, prefer a different model family or harness than the builder when available (rotating across available pools/harnesses). Fall back to a fresh, isolated session with no shared conversation history when only one pool is available.
+- **Uniform review contract:** Give every reviewer the exact repository, base SHA, head SHA (or diff), and scope. Require concise findings (<=15 lines for read-only subagents) using `severity | file:line | failure mode | minimal fix`, or an explicit confirmation that no actionable defects were found.
+
+## Isolated writers
+
 For writers, check `git -C repo/NAME worktree list`. From the workspace root use a fresh label and branch for each writer, replacing the uppercase values.
 
 ```bash

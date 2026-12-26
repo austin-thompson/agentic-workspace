@@ -16,9 +16,8 @@ jobs:
           persist-credentials: false
       - run: python3 -m venv .venv
       - run: .venv/bin/python -m pip install -r requirements-checks.txt
-      - run: .venv/bin/ruff check --isolated scripts/task_state.py
-      - run: .venv/bin/mypy --check-untyped-defs scripts/task_state.py
-      - run: .venv/bin/shellcheck scripts/ws
+      - run: PATH="$PWD/.venv/bin:$PATH" python3 -B scripts/ws.py lint
+      - run: PATH="$PWD/.venv/bin:$PATH" python3 -B scripts/ws.py types
   integration:
     strategy:
       fail-fast: false

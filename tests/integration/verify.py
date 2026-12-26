@@ -1,13 +1,14 @@
 """Offline integration tests. All Git writes run in a temporary directory."""
+
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -20,15 +21,21 @@ def require(ok, reason):
 
 
 def run(cwd, *args, error=None):
-    p = subprocess.run(args, cwd=cwd, env=ENV, capture_output=True, text=True)
+    p = subprocess.run(
+        args, cwd=cwd, env=ENV, capture_output=True, text=True, check=False
+    )
     output = p.stdout + p.stderr
-    require(p.returncode == 0 if error is None else p.returncode != 0 and error in output,
-            f"{args[0]} in {cwd.name} expected {error or 'success'}\n{output}")
+    require(
+        p.returncode == 0 if error is None else p.returncode != 0 and error in output,
+        f"{args[0]} in {cwd.name} expected {error or 'success'}\n{output}",
+    )
     return p.stdout.strip()
 
 
 def ws(cwd, *args, error=None):
-    return run(cwd, sys.executable, "-B", "-X", "utf8", "scripts/ws.py", *args, error=error)
+    return run(
+        cwd, sys.executable, "-B", "-X", "utf8", "scripts/ws.py", *args, error=error
+    )
 
 
 def git(cwd, *args):
@@ -36,20 +43,29 @@ def git(cwd, *args):
 
 
 def snapshot(root):
-    return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest() if p.is_file() else None
-            for p in root.rglob("*")}
+    return {
+        p.relative_to(root): hashlib.sha256(p.read_bytes()).digest()
+        if p.is_file()
+        else None
+        for p in root.rglob("*")
+    }
 
 
 def validate_instructions(root):
     for name, expected in (("GEMINI.md", "@./AGENTS.md"), ("CLAUDE.md", "@AGENTS.md")):
         path = root / name
-        require(path.is_file() and path.read_text(encoding="utf8").strip() == expected,
-                "invalid instruction import " + name)
-    preferences = "knowledge/preferences/2026-12-22-collaboration.md"
+        require(
+            path.is_file() and path.read_text(encoding="utf8").strip() == expected,
+            "invalid instruction import " + name,
+        )
+    preferences = "knowledge/preferences/PREF-001-collaboration.md"
     guide = (root / "AGENTS.md").read_text(encoding="utf8")
-    require(f"]({preferences})" in guide and (root / preferences).is_file()
-            and "## Communication" in (root / preferences).read_text(encoding="utf8"),
-            "missing collaboration preferences")
+    require(
+        f"]({preferences})" in guide
+        and (root / preferences).is_file()
+        and "## Communication" in (root / preferences).read_text(encoding="utf8"),
+        "missing collaboration preferences",
+    )
 
 
 def validate(root):
@@ -57,8 +73,14 @@ def validate(root):
     root = root.resolve()
     validate_instructions(root)
     registry = (root / "config/repos.yaml").read_text(encoding="utf8")
-    require(re.fullmatch(r"repositories:\n(?:  - path: repo/[\w][\w.-]*\n    remote: [\w][\w.-]*\n    default_branch: [\w][\w./-]*\n?)+", registry, re.ASCII),
-            "registry schema")
+    require(
+        re.fullmatch(
+            r"repositories:\n(?:  - path: repo/[\w][\w.-]*\n    remote: [\w][\w.-]*\n    default_branch: [\w][\w./-]*\n?)+",
+            registry,
+            re.ASCII,
+        ),
+        "registry schema",
+    )
     if os.name != "nt":
         for path in (root / "scripts").glob("*.sh"):
             run(root, "bash", "-n", str(path))
@@ -68,50 +90,94 @@ def validate(root):
     for name in sorted(manual | automatic | discovered):
         require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), "skill name " + name)
         skill = root / ".agents/skills" / name / "SKILL.md"
-        require(skill.is_file() and re.fullmatch(
-            rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
-            skill.read_text(encoding="utf8")), "skill " + name)
+        require(
+            skill.is_file()
+            and re.fullmatch(
+                rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
+                skill.read_text(encoding="utf8"),
+            ),
+            "skill " + name,
+        )
         config = skill.parent / "agents/openai.yaml"
         entry = root / ".claude/skills" / name / "SKILL.md"
-        explicit = config.is_file() and "policy:\n  allow_implicit_invocation: false\n" in (
-            "\n" + config.read_text(encoding="utf8") + "\n")
+        explicit = (
+            config.is_file()
+            and "policy:\n  allow_implicit_invocation: false\n"
+            in ("\n" + config.read_text(encoding="utf8") + "\n")
+        )
         if name in manual | automatic:
             require(explicit == (name in manual), "Codex invocation " + name)
         if explicit:
             header = skill.read_text(encoding="utf8").split("\n---")[0]
-            require(entry.is_file() and entry.read_text(encoding="utf8").startswith(
-                header + "\ndisable-model-invocation: true\n---\n")
-                and f"../../../.agents/skills/{name}/SKILL.md" in entry.read_text(encoding="utf8"),
-                "Claude invocation " + name)
+            require(
+                entry.is_file()
+                and entry.read_text(encoding="utf8").startswith(
+                    header + "\ndisable-model-invocation: true\n---\n"
+                )
+                and f"../../../.agents/skills/{name}/SKILL.md"
+                in entry.read_text(encoding="utf8"),
+                "Claude invocation " + name,
+            )
     for path in root.rglob("*.md"):
-        if path.relative_to(root).parts[0] in (".git","repo","scratch","worktrees","private"):
+        if path.relative_to(root).parts[0] in (
+            ".git",
+            "repo",
+            "scratch",
+            "worktrees",
+            "private",
+        ):
             continue
         body = path.read_text(encoding="utf8")
         for link in re.findall(r"\]\(([^)\n]+)\)", body):
             if link.startswith(("https://", "http://", "#")):
                 continue
             dest = path.parent / link.split("#")[0]
-            require(not Path(link).is_absolute() and dest.resolve().is_relative_to(root)
-                    and dest.exists(), "broken link in " + path.name + " " + link)
+            require(
+                not Path(link).is_absolute()
+                and dest.resolve().is_relative_to(root)
+                and dest.exists(),
+                "broken link in " + path.name + " " + link,
+            )
     sys.path.insert(0, str(root / "scripts"))
     from cli_help import COMMANDS
+
     commands_doc = (root / "docs/commands.md").read_text(encoding="utf8")
-    section = commands_doc.split("## Commands and agent interface", 1)[1].split("\n## ", 1)[0]
-    table_lines = "\n".join(line for line in section.splitlines() if line.startswith("|"))
+    section = commands_doc.split("## Commands and agent interface", 1)[1].split(
+        "\n## ", 1
+    )[0]
+    table_lines = "\n".join(
+        line for line in section.splitlines() if line.startswith("|")
+    )
     for name in COMMANDS:
-        require(re.search(rf"`ws (?:--json )?{re.escape(name)}\b", table_lines),
-                f"docs/commands.md table missing command: ws {name}")
+        require(
+            re.search(rf"`ws (?:--json )?{re.escape(name)}\b", table_lines),
+            f"docs/commands.md table missing command: ws {name}",
+        )
     acceptance_doc = (root / "tests/scenarios/acceptance.md").read_text(encoding="utf8")
-    require("ws doctor" in acceptance_doc
-            and not re.search(r"all (?:five|six|seven|eight|nine|\d+) workspace skills", acceptance_doc, re.I),
-            "acceptance.md should defer skill count to ws doctor")
+    require(
+        "ws doctor" in acceptance_doc
+        and not re.search(
+            r"all (?:five|six|seven|eight|nine|\d+) workspace skills",
+            acceptance_doc,
+            re.IGNORECASE,
+        ),
+        "acceptance.md should defer skill count to ws doctor",
+    )
 
 
 def seed(path):
     git(path, "init", "-q", "-b", "main")
     git(path, "add", ".")
-    git(path, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-        "commit", "-qm", "synthetic baseline")
+    git(
+        path,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "synthetic baseline",
+    )
 
 
 def expect_invalid(root, path, data, message):
@@ -131,8 +197,11 @@ def action_contract(temp):
     sys.path.insert(0, str(ROOT / "scripts"))
     from action_checks import warnings_for
     from maintenance import gh_status
-    require(gh_status(path="") == "gh not installed (optional, for hosted PR workflows)",
-            "missing gh should stay informational")
+
+    require(
+        gh_status(path="") == "gh not installed (optional, for hosted PR workflows)",
+        "missing gh should stay informational",
+    )
     gh_bin = temp / "gh-bin"
     gh_bin.mkdir()
     empty_bin = temp / "empty-bin"
@@ -140,20 +209,25 @@ def action_contract(temp):
     poison_cwd = temp / "poison-cwd"
     poison_cwd.mkdir()
     cwd_shim = poison_cwd / ("gh.cmd" if os.name == "nt" else "gh")
-    cwd_shim.write_text("@echo off\r\necho gh version poisoned-cwd\r\n" if os.name == "nt"
-                        else "#!/usr/bin/env sh\necho 'gh version poisoned-cwd'\n", encoding="utf8")
+    cwd_shim.write_text(
+        "@echo off\r\necho gh version poisoned-cwd\r\n"
+        if os.name == "nt"
+        else "#!/usr/bin/env sh\necho 'gh version poisoned-cwd'\n",
+        encoding="utf8",
+    )
     if os.name != "nt":
         cwd_shim.chmod(0o755)
     shim = gh_bin / ("gh.cmd" if os.name == "nt" else "gh")
     shim.write_text(
         "@echo off\r\nif defined GH_TOKEN exit /b 1\r\n"
-        "if /i \"%GH_CONFIG_DIR%\"==\"poison\" exit /b 1\r\n"
+        'if /i "%GH_CONFIG_DIR%"=="poison" exit /b 1\r\n'
         "echo gh version 2.99.0-fixture\r\necho https://example.invalid\r\n"
-        if os.name == "nt" else
-        "#!/usr/bin/env sh\n[ -z \"${GH_TOKEN:-}\" ] || exit 1\n"
-        "[ \"${GH_CONFIG_DIR:-}\" != \"poison\" ] || exit 1\n"
+        if os.name == "nt"
+        else '#!/usr/bin/env sh\n[ -z "${GH_TOKEN:-}" ] || exit 1\n'
+        '[ "${GH_CONFIG_DIR:-}" != "poison" ] || exit 1\n'
         "echo 'gh version 2.99.0-fixture'\necho 'https://example.invalid'\n",
-        encoding="utf8")
+        encoding="utf8",
+    )
     if os.name != "nt":
         shim.chmod(0o755)
     saved_cwd = os.getcwd()
@@ -162,10 +236,16 @@ def action_contract(temp):
         os.chdir(poison_cwd)
         os.environ["GH_TOKEN"] = "sentinel"
         os.environ["GH_CONFIG_DIR"] = "poison"
-        require(gh_status(path=str(empty_bin)) == "gh not installed (optional, for hosted PR workflows)",
-                "cwd gh must not be resolved when absent from path")
-        require(gh_status(path=str(gh_bin) + os.pathsep + ".") == "gh version 2.99.0-fixture",
-                "isolated single-line gh version")
+        require(
+            gh_status(path=str(empty_bin))
+            == "gh not installed (optional, for hosted PR workflows)",
+            "cwd gh must not be resolved when absent from path",
+        )
+        require(
+            gh_status(path=str(gh_bin) + os.pathsep + ".")
+            == "gh version 2.99.0-fixture",
+            "isolated single-line gh version",
+        )
     finally:
         os.chdir(saved_cwd)
         for k, v in saved_env.items():
@@ -173,54 +253,92 @@ def action_contract(temp):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-    shim.write_text("@echo off\r\n" if os.name == "nt" else "#!/usr/bin/env sh\nexit 0\n",
-                    encoding="utf8")
-    require("WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)), "blank gh output warning")
-    shim.write_text("@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
-                    if os.name == "nt" else
-                    "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
-                    encoding="utf8")
-    require("WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)), "broken gh warning")
+    shim.write_text(
+        "@echo off\r\n" if os.name == "nt" else "#!/usr/bin/env sh\nexit 0\n",
+        encoding="utf8",
+    )
+    require(
+        "WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)),
+        "blank gh output warning",
+    )
+    shim.write_text(
+        "@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
+        if os.name == "nt"
+        else "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
+        encoding="utf8",
+    )
+    require(
+        "WARN gh on PATH failed --version" in gh_status(path=str(gh_bin)),
+        "broken gh warning",
+    )
     repo = temp / "actions"
     workflows = repo / ".github/workflows"
     workflows.mkdir(parents=True)
     require(not list(warnings_for(repo)), "skip missing workflows")
     workflow = workflows / "ci.yaml"
-    workflow.write_text("  - uses: ./local\n  - uses: 'actions/checkout@v4'\n"
-                        "  - run: |\n      uses: example/tool@main\n")
+    workflow.write_text(
+        "  - uses: ./local\n  - uses: 'actions/checkout@v4'\n"
+        "  - run: |\n      uses: example/tool@main\n"
+    )
     warnings = list(warnings_for(repo))
-    require(len(warnings) == 2 and "dependabot" in warnings[0]
-            and "ci.yaml:2" in warnings[1], "missing coverage and floating tag")
+    require(
+        len(warnings) == 2
+        and "dependabot" in warnings[0]
+        and "ci.yaml:2" in warnings[1],
+        "missing coverage and floating tag",
+    )
     config = repo / ".github/dependabot.yml"
     standard = (ROOT / ".github/dependabot.yml").read_text()
     config.write_text(standard.replace("weekly", "monthly"))
     pin = "  - uses: example/tool@" + "a" * 40
     workflow.write_text(pin)
     warnings = list(warnings_for(repo))
-    require(len(warnings) == 2 and "weekly" in warnings[0]
-            and "comment" in warnings[1], "cadence and release comment")
+    require(
+        len(warnings) == 2 and "weekly" in warnings[0] and "comment" in warnings[1],
+        "cadence and release comment",
+    )
     config.write_text(standard)
     workflow.write_text(pin + " # v1.2.3\n")
     require(not list(warnings_for(repo)), "compliant actions")
-    workflow.write_text("on:\n  push:\n    branches: [main]\njobs:\n  t:\n    steps:\n      - " + pin.strip() + " # v1.2.3\n")
+    workflow.write_text(
+        "on:\n  push:\n    branches: [main]\njobs:\n  t:\n    steps:\n      - "
+        + pin.strip()
+        + " # v1.2.3\n"
+    )
     warnings = list(warnings_for(repo))
-    require(len(warnings) == 1 and "tags trigger" in warnings[0], "missing push tags trigger")
-    workflow.write_text("on:\n  push:\n    branches: [main]\n    tags-ignore: ['tmp-*']\n")
+    require(
+        len(warnings) == 1 and "tags trigger" in warnings[0],
+        "missing push tags trigger",
+    )
+    workflow.write_text(
+        "on:\n  push:\n    branches: [main]\n    tags-ignore: ['tmp-*']\n"
+    )
     warnings = list(warnings_for(repo))
-    require(len(warnings) == 1 and "tags trigger" in warnings[0], "tags-ignore is not a tags trigger")
+    require(
+        len(warnings) == 1 and "tags trigger" in warnings[0],
+        "tags-ignore is not a tags trigger",
+    )
     workflow.write_text("on:\n  push:\n    branches: [main]\n  tags:\n    - '*'\n")
     warnings = list(warnings_for(repo))
     require(len(warnings) == 1 and "tags trigger" in warnings[0], "tags outside push")
     workflow.write_text("on:\n  push: { branches: [main] }\n")
     warnings = list(warnings_for(repo))
-    require(len(warnings) == 1 and "tags trigger" in warnings[0], "inline push without tags")
+    require(
+        len(warnings) == 1 and "tags trigger" in warnings[0], "inline push without tags"
+    )
     workflow.write_text("on:\n  push: { branches: [main], tags: ['v*'] }\n")
     require(not list(warnings_for(repo)), "inline push with tags")
-    workflow.write_text("on:\n  push:\n    branches: [main]\n    tags: ['*']\njobs:\n  t:\n    steps:\n      - " + pin.strip() + " # v1.2.3\n")
+    workflow.write_text(
+        "on:\n  push:\n    branches: [main]\n    tags: ['*']\njobs:\n  t:\n    steps:\n      - "
+        + pin.strip()
+        + " # v1.2.3\n"
+    )
     require(not list(warnings_for(repo)), "block push with tags")
     workflow.write_text("on:\n  workflow_dispatch:\n")
     require(not list(warnings_for(repo)), "workflow_dispatch needs no tags trigger")
-    workflow.write_text("on:\n  push:\n    branches: [main]\n    paths: ['.github/workflows/ci.yaml']\n")
+    workflow.write_text(
+        "on:\n  push:\n    branches: [main]\n    paths: ['.github/workflows/ci.yaml']\n"
+    )
     require(not list(warnings_for(repo)), "path-scoped push needs no tags trigger")
     print("PASS offline Actions maintenance checks", flush=True)
 
@@ -258,27 +376,61 @@ def housekeeping_contract(root, project, target):
     before = snapshot(root)
     offline = json.loads(ws(root, "--json", "housekeeping"))["data"]
     row = offline["repositories"][name]
-    require(not offline["online"] and row["comparison"] is None and offline["complete"],
-            "housekeeping must default to offline")
-    require(row["ahead"] and row["behind"] and row["linked_worktrees"] == 1
-            and row["staged"] and row["unstaged"] and row["untracked"], "Git inventory")
-    require(any("target/debug/example.exe" in note and "predates" in note for note in row["findings"]), "stale Cargo build")
-    require(any("bin/demo.exe" in note and "predates" in note for note in row["findings"]), "stale Go build")
-    require(any("bin/old-demo.exe" in note and "obsolete" in note for note in row["findings"]), "obsolete Go binary")
-    require(any("retention notes" in note for note in offline["findings"]), "scratch ownership")
-    require(any("P7-999-handoff" in note for note in offline["findings"])
-            and offline["scratch_entries"], "handoff and scratch inventory")
+    require(
+        not offline["online"] and row["comparison"] is None and offline["complete"],
+        "housekeeping must default to offline",
+    )
+    require(
+        row["ahead"]
+        and row["behind"]
+        and row["linked_worktrees"] == 1
+        and row["staged"]
+        and row["unstaged"]
+        and row["untracked"],
+        "Git inventory",
+    )
+    require(
+        any(
+            "target/debug/example.exe" in note and "predates" in note
+            for note in row["findings"]
+        ),
+        "stale Cargo build",
+    )
+    require(
+        any("bin/demo.exe" in note and "predates" in note for note in row["findings"]),
+        "stale Go build",
+    )
+    require(
+        any(
+            "bin/old-demo.exe" in note and "obsolete" in note
+            for note in row["findings"]
+        ),
+        "obsolete Go binary",
+    )
+    require(
+        any("retention notes" in note for note in offline["findings"]),
+        "scratch ownership",
+    )
+    require(
+        any("P7-999-handoff" in note for note in offline["findings"])
+        and offline["scratch_entries"],
+        "handoff and scratch inventory",
+    )
     live = json.loads(ws(root, "--json", "housekeeping", "--remote"))["data"]
     comparison = live["repositories"][name]["comparison"]
-    require("gone" in comparison["missing"] and "fixture-updated" in comparison["changed"],
-            "remote comparison should report missing and changed heads")
+    require(
+        "gone" in comparison["missing"] and "fixture-updated" in comparison["changed"],
+        "remote comparison should report missing and changed heads",
+    )
     require(before == snapshot(root), "housekeeping changed files or Git metadata")
     experiment.rmdir()
     git(project, "remote", "set-url", remote, previous)
     before = snapshot(root)
     failed = ws(root, "--json", "housekeeping", "--remote")
-    require(not json.loads(failed)["data"]["complete"] and previous not in failed,
-            "unavailable remote must be explicit and redacted")
+    require(
+        not json.loads(failed)["data"]["complete"] and previous not in failed,
+        "unavailable remote must be explicit and redacted",
+    )
     require(before == snapshot(root), "failed check changed fixture")
     git(project, "update-ref", "-d", f"refs/remotes/{remote}/gone")
     git(project, "update-ref", "-d", f"refs/remotes/{remote}/fixture-updated")
@@ -309,11 +461,28 @@ def maintenance_contract(root, project, other, target):
     blob = git(other, "rev-parse", ":new file")
     git(other, "update-index", "--add", "--cacheinfo", f"120000,{blob},link")
     git(other, "update-index", "--force-remove", "retired")
-    git(other, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-        "commit", "-qm", "upstream change")
+    git(
+        other,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "upstream change",
+    )
     git(project, "update-ref", "refs/remotes/" + target, "isolated")
-    git(project, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-        "commit", "--allow-empty", "-qm", "local")
+    git(
+        project,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "local",
+    )
     (project / "tracked").write_text("isolated edit")
     (project / "new file").write_bytes(b"shared")
     (project / "link").write_bytes(b"shared")
@@ -330,24 +499,43 @@ def maintenance_contract(root, project, other, target):
     before = snapshot(root)
     output = doctor()
     names = sorted(p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md"))
-    require(f"Workspace skills: {len(names)} (" in output and "on-demand bodies" in output,
-            "workspace skill inventory")
+    require(
+        f"Workspace skills: {len(names)} (" in output and "on-demand bodies" in output,
+        "workspace skill inventory",
+    )
     require(before == snapshot(root), "doctor mutated fixture")
     extra = root / ".agents/skills/fixture-discovery/SKILL.md"
     extra.parent.mkdir()
-    extra.write_text("---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.")
+    extra.write_text(
+        "---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me."
+    )
     validate(root)
     expect_invalid(root, extra, "bad", "skill fixture-discovery")
-    for report in (doctor(), json.loads(ws(root, "--json", "doctor"))["data"]["output"]):
-        listed = next(line for line in report.splitlines() if line.startswith("Skills: "))
-        require(listed[8:].split(", ") == sorted(names + ["fixture-discovery"]), "skill discovery")
+    for report in (
+        doctor(),
+        json.loads(ws(root, "--json", "doctor"))["data"]["output"],
+    ):
+        listed = next(
+            line for line in report.splitlines() if line.startswith("Skills: ")
+        )
+        require(
+            listed[8:].split(", ") == sorted(names + ["fixture-discovery"]),
+            "skill discovery",
+        )
     extra.unlink()
     extra.parent.rmdir()
-    require("'link' matches" not in output and "'retired' matches" not in output,
-            "mistook symlink or ignored replacement for a duplicate")
-    for message in ["diverged", "'tracked' matches " + target, "'new file' matches " + target,
-                    "linked worktree isolated",
-                    "P7-999-handoff.md", "fixture.md overdue"]:
+    require(
+        "'link' matches" not in output and "'retired' matches" not in output,
+        "mistook symlink or ignored replacement for a duplicate",
+    )
+    for message in [
+        "diverged",
+        "'tracked' matches " + target,
+        "'new file' matches " + target,
+        "linked worktree isolated",
+        "P7-999-handoff.md",
+        "fixture.md overdue",
+    ]:
         require(message in output, "missing doctor warning " + message)
     task.write_text("# Fixture\n\nStatus: active\n")
     plan.write_text("Review by: 2999-01-01\n")
@@ -366,39 +554,63 @@ def maintenance_contract(root, project, other, target):
     try:
         if os.name == "nt":
             no_gh_path = os.pathsep.join(
-                p for p in saved_path.split(os.pathsep)
-                if p.strip('"').strip() and not shutil.which(os.path.join(p.strip('"').strip(), "gh"))
+                p
+                for p in saved_path.split(os.pathsep)
+                if p.strip('"').strip()
+                and not shutil.which(os.path.join(p.strip('"').strip(), "gh"))
             )
         else:
             no_gh = root.parent / "no-gh-bin"
             no_gh.mkdir()
-            for tool in ("bash", "sh", "env", "git", "python3", "python", "dirname", "uname", "tr"):
+            for tool in (
+                "bash",
+                "sh",
+                "env",
+                "git",
+                "python3",
+                "python",
+                "dirname",
+                "uname",
+                "tr",
+            ):
                 src = shutil.which(tool, path=saved_path)
                 if src:
                     (no_gh / tool).symlink_to(src)
             no_gh_path = str(no_gh)
         ENV["PATH"] = no_gh_path
-        require("gh not installed (optional, for hosted PR workflows)" in doctor(),
-                "doctor missing gh output")
+        require(
+            "gh not installed (optional, for hosted PR workflows)" in doctor(),
+            "doctor missing gh output",
+        )
         ENV["PATH"] = str(gh_dir) + os.pathsep + saved_path
-        shim.write_text("@echo off\r\necho gh version 2.99.0-fixture\r\necho https://example.invalid\r\n"
-                        if os.name == "nt" else
-                        "#!/usr/bin/env sh\necho 'gh version 2.99.0-fixture'\necho 'https://example.invalid'\n",
-                        encoding="utf8")
+        shim.write_text(
+            "@echo off\r\necho gh version 2.99.0-fixture\r\necho https://example.invalid\r\n"
+            if os.name == "nt"
+            else "#!/usr/bin/env sh\necho 'gh version 2.99.0-fixture'\necho 'https://example.invalid'\n",
+            encoding="utf8",
+        )
         if os.name != "nt":
             shim.chmod(0o755)
         output = doctor()
-        require("gh version 2.99.0-fixture" in output and "https://example.invalid" not in output,
-                "doctor gh version output")
-        shim.write_text("@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
-                        if os.name == "nt" else
-                        "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
-                        encoding="utf8")
+        require(
+            "gh version 2.99.0-fixture" in output
+            and "https://example.invalid" not in output,
+            "doctor gh version output",
+        )
+        shim.write_text(
+            "@echo off\r\necho gh version partial\r\necho fatal >&2\r\nexit /b 1\r\n"
+            if os.name == "nt"
+            else "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
+            encoding="utf8",
+        )
         report = json.loads(ws(root, "--json", "doctor"))
-        require(report["ok"] and report["code"] == 0
-                and "WARN gh on PATH failed --version" in report["data"]["output"]
-                and "gh version partial" not in report["data"]["output"],
-                "broken gh should not fail doctor")
+        require(
+            report["ok"]
+            and report["code"] == 0
+            and "WARN gh on PATH failed --version" in report["data"]["output"]
+            and "gh version partial" not in report["data"]["output"],
+            "broken gh should not fail doctor",
+        )
         require(before_gh == snapshot(root), "doctor gh checks mutated fixture")
     finally:
         ENV["PATH"] = saved_path
@@ -410,8 +622,13 @@ def suite(temp, level, files):
     for key in list(ENV):
         if key.startswith("GIT_"):
             del ENV[key]
-    ENV.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
-               GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="file")
+    ENV.update(
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_OPTIONAL_LOCKS="0",
+        GIT_TERMINAL_PROMPT="0",
+        GIT_ALLOW_PROTOCOL="file",
+    )
     source = temp / "source"
     source.mkdir()
     for rel in files:
@@ -426,18 +643,23 @@ def suite(temp, level, files):
     validate(root)
     action_contract(temp)
     from workspace_day import command_contract, working_day
+
     command_contract(root, ENV, snapshot)
     run(root, sys.executable, "-B", "tests/integration/native_contract.py")
     run(root, sys.executable, "-B", "tests/integration/boundaries.py")
     run(root, sys.executable, "-B", "tests/integration/impact_contract.py")
     run(root, sys.executable, "-B", "tests/integration/project_bootstrap.py")
     run(root, sys.executable, "-B", "tests/integration/closeout.py")
-    from cli import launcher_contract, caller_contract
+    from cli import caller_contract, launcher_contract
+
     launcher_contract(root, ENV)
     before = snapshot(root)
     run(root, sys.executable, "-B", "scripts/bootstrap.py")
     require(before == snapshot(root), "bootstrap changed existing state")
-    print("PASS clean clone, bootstrap twice, links, skills, registry and syntax", flush=True)
+    print(
+        "PASS clean clone, bootstrap twice, links, skills, registry and syntax",
+        flush=True,
+    )
     mandatory = root / ".agents/skills/research/SKILL.md"
     saved = mandatory.read_bytes()
     mandatory.unlink()
@@ -456,13 +678,23 @@ def suite(temp, level, files):
         try:
             validate_instructions(root)
         except SystemExit as error:
-            require("invalid instruction import" in str(error), "wrong missing adapter error")
+            require(
+                "invalid instruction import" in str(error),
+                "wrong missing adapter error",
+            )
         else:
             require(False, "missing adapter accepted")
     finally:
         hidden.rename(adapter)
-    expect_invalid(root, root / "CLAUDE.md", "@AGENTS.md\nExtra rules", "invalid instruction import")
-    expect_invalid(root, root / "AGENTS.md", "[Preferences](missing.md)", "missing collaboration")
+    expect_invalid(
+        root,
+        root / "CLAUDE.md",
+        "@AGENTS.md\nExtra rules",
+        "invalid instruction import",
+    )
+    expect_invalid(
+        root, root / "AGENTS.md", "[Preferences](missing.md)", "missing collaboration"
+    )
     print("PASS client imports and preference discovery", flush=True)
     if level == "targeted":
         return
@@ -478,8 +710,10 @@ def suite(temp, level, files):
     registry.write_text("repositories:\n  - path: repo/../escape\n", encoding="utf8")
     health("Registry path")
     registry.write_bytes(original)
-    projects = re.findall(r"  - path: (.+)\n    remote: (.+)\n    default_branch: (.+)",
-                          registry.read_text(encoding="utf8"))
+    projects = re.findall(
+        r"  - path: (.+)\n    remote: (.+)\n    default_branch: (.+)",
+        registry.read_text(encoding="utf8"),
+    )
     require(projects, "registry empty")
     for rel, remote, branch in projects:
         project = root / rel
@@ -496,8 +730,17 @@ def suite(temp, level, files):
     git(project, "worktree", "add", "-q", "-b", "isolated", str(other))
     (other / "tracked").write_text("isolated edit")
     require((project / "tracked").read_text() == "modified", "worktree leak")
-    for name in [".env", ".env.dev", "credentials.json", "secrets.txt", "test.key",
-                 "private/note", "scratch/test", "config/local.yaml", "test.pem"]:
+    for name in [
+        ".env",
+        ".env.dev",
+        "credentials.json",
+        "secrets.txt",
+        "test.key",
+        "private/note",
+        "scratch/test",
+        "config/local.yaml",
+        "test.pem",
+    ]:
         (root / name).write_text("synthetic")
     (root / ".env.example").write_text("public placeholder")
     before = snapshot(root)
@@ -506,14 +749,21 @@ def suite(temp, level, files):
     require(snapshot(root) == before, "bootstrap overwrote local data")
     health()
     git(root, "add", "-A")
-    require(git(root, "diff", "--cached", "--name-only") == ".env.example", "unsafe staging")
-    require(json.loads(ws(root, "--json", "context"))["data"]["dirty"],
-            "staged-only workspace change hidden")
-    require(snapshot(project) == project_before,
-            "project changed")
-    print("PASS registry failure cases, read-only health, isolation and staging", flush=True)
+    require(
+        git(root, "diff", "--cached", "--name-only") == ".env.example", "unsafe staging"
+    )
+    require(
+        json.loads(ws(root, "--json", "context"))["data"]["dirty"],
+        "staged-only workspace change hidden",
+    )
+    require(snapshot(project) == project_before, "project changed")
+    print(
+        "PASS registry failure cases, read-only health, isolation and staging",
+        flush=True,
+    )
     maintenance_contract(root, project, other, f"{remote}/{branch}")
     from interoperability import task_contract, transfer
+
     task_contract(root, ENV, git, snapshot)
     if level != "acceptance":
         return
@@ -528,28 +778,55 @@ def suite(temp, level, files):
         if not doc.exists():
             doc.write_text("fixture")
         expect_invalid(root, doc, "[bad](absent.md)", "broken link")
-    expect_invalid(root, root / ".agents/skills/research/SKILL.md", "bad", "skill research")
-    expect_invalid(root, root / ".agents/skills/deliver/agents/openai.yaml",
-                   "interface:\n  allow_implicit_invocation: false\n", "Codex invocation deliver")
-    expect_invalid(root, root / ".claude/skills/deliver/SKILL.md",
-                   "disable-model-invocation: false", "Claude invocation deliver")
+    expect_invalid(
+        root, root / ".agents/skills/research/SKILL.md", "bad", "skill research"
+    )
+    expect_invalid(
+        root,
+        root / ".agents/skills/deliver/agents/openai.yaml",
+        "interface:\n  allow_implicit_invocation: false\n",
+        "Codex invocation deliver",
+    )
+    expect_invalid(
+        root,
+        root / ".claude/skills/deliver/SKILL.md",
+        "disable-model-invocation: false",
+        "Claude invocation deliver",
+    )
+
     def event(action, error=None):
-        result = run(root, sys.executable, "scripts/checkpoint.py", "P0-001",
-                     action, "fixture", error=error)
+        result = run(
+            root,
+            sys.executable,
+            "scripts/checkpoint.py",
+            "P0-001",
+            action,
+            "fixture",
+            error=error,
+        )
         if not error:
             return json.loads(result)["stage"]
+
     require(event("start") == "working", "start")
     (root / "scratch/runs/P0-001/state.tmp").write_text("interrupted write")
     event("review", "Invalid transition")
-    require([event("fail") for _ in range(3)] == ["working","working","blocked"], "retry limit")
+    require(
+        [event("fail") for _ in range(3)] == ["working", "working", "blocked"],
+        "retry limit",
+    )
     event("verify", "Invalid transition")
     require(event("status") == "blocked", "lost block")
-    require(event("resume") == "working" and event("verify") == "verified"
-            and event("review") == "awaiting-acceptance", "recovery")
+    require(
+        event("resume") == "working"
+        and event("verify") == "verified"
+        and event("review") == "awaiting-acceptance",
+        "recovery",
+    )
     print("PASS negative controls, retry cap, restart and review gate")
     working_day(root, ENV, snapshot, project)
     caller_contract(root, ENV, project, snapshot)
     from parallel_day import parallel_day
+
     parallel_day(root, ENV, git, snapshot)
 
 
@@ -558,9 +835,15 @@ if __name__ == "__main__":
     require(level in LEVELS, "expected " + "|".join(LEVELS))
     require(not git(ROOT, "rev-parse", "--show-prefix"), "workspace root")
     git(ROOT, "rev-parse", "--verify", "HEAD")
-    require(not git(ROOT, "ls-files", "--", "repo","worktrees","scratch","private","local"),
-            "tracked local content")
-    require(not git(ROOT, "ls-files", "-ci", "--exclude-standard"), "tracked ignored files")
+    require(
+        not git(
+            ROOT, "ls-files", "--", "repo", "worktrees", "scratch", "private", "local"
+        ),
+        "tracked local content",
+    )
+    require(
+        not git(ROOT, "ls-files", "-ci", "--exclude-standard"), "tracked ignored files"
+    )
     print("PASS Git preflight", flush=True)
     if level == "preflight":
         run(ROOT, sys.executable, "-B", "scripts/health_check.py")
@@ -569,14 +852,47 @@ if __name__ == "__main__":
     files = []
     # A local rename can leave the old, absent path in the index until staging.
     deleted = set(git(ROOT, "ls-files", "-z", "--deleted").split("\0"))
-    for name in git(ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"):
+    for name in git(
+        ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+    ).split("\0"):
         if not name or name in deleted:
             continue
         p = Path(name)
-        if not p.match(".claude/skills/*/SKILL.md") and p.parts[0] not in ".agents .github config scripts docs planning workflows templates tests knowledge automations tasks research".split() and name not in (
-                ".gitignore",".gitattributes","LICENSE","debt.json","README.md","AGENTS.md","GEMINI.md","CLAUDE.md"):
+        if (
+            not p.match(".claude/skills/*/SKILL.md")
+            and p.parts[0]
+            not in [
+                ".agents",
+                ".github",
+                "config",
+                "scripts",
+                "docs",
+                "planning",
+                "workflows",
+                "templates",
+                "tests",
+                "knowledge",
+                "automations",
+                "tasks",
+                "research",
+            ]
+            and name
+            not in (
+                ".gitignore",
+                ".gitattributes",
+                "LICENSE",
+                "debt.json",
+                "README.md",
+                "AGENTS.md",
+                "GEMINI.md",
+                "CLAUDE.md",
+            )
+        ):
             continue
-        require((ROOT/p).resolve().is_relative_to(ROOT) and not (ROOT/p).is_symlink(), "unsafe file")
+        require(
+            (ROOT / p).resolve().is_relative_to(ROOT) and not (ROOT / p).is_symlink(),
+            "unsafe file",
+        )
         files.append(p)
     with tempfile.TemporaryDirectory(prefix="workspace-test-") as tmp:
         suite(Path(tmp), level, files)

@@ -1,10 +1,10 @@
 # Execute a task
 
-For product and architecture work, consult the [collaboration preferences](../knowledge/preferences/2026-12-22-collaboration.md) and [design check](../templates/plan.md). Keep routine work lightweight.
+For product and architecture work, consult the [collaboration preferences](../knowledge/preferences/PREF-001-collaboration.md) and [design check](../templates/plan.md). Keep routine work lightweight.
 
 1. Pick a [task](../templates/task.md) in `tasks/`. Set the next action, target repository and observable completion criteria. Mark blocked work with the missing input.
 2. For a transfer, read the [portable handoff](../docs/commands.md#portable-handoffs). Verify both Git roots, revisions, staged and unstaged diffs and untracked paths. Confirm who owns the next edit and reproduce a relevant check. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
-3. Default changes to a new feature branch in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Before closing a feature or PR, run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
+3. Default changes to a new feature branch in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Before closing a feature or PR, run deterministic lint/type checks (`ws lint`, `ws types`), then run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
 
 ## Close the work
