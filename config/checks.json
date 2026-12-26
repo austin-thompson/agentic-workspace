@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "projects": {
+    ".": {
+      "lint": [
+        ["ruff", "check", "--isolated", "scripts/task_state.py"],
+        ["shellcheck", "scripts/ws"]
+      ],
+      "types": [
+        ["mypy", "--check-untyped-defs", "scripts/task_state.py"]
+      ],
+      "test": [
+        ["$BASH", "scripts/verify.sh", "full"]
+      ]
+    },
+    "agentdash": {
+      "lint": [
+        ["go", "vet", "./..."]
+      ],
+      "types": [
+        ["go", "build", "./..."]
+      ],
+      "test": [
+        ["go", "test", "./..."]
+      ]
+    },
+    "switchboard": {
+      "lint": [
+        ["cargo", "fmt", "--check"],
+        ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"]
+      ],
+      "types": [
+        ["cargo", "check", "--locked", "--all-targets"]
+      ],
+      "test": [
+        ["cargo", "test", "--locked"],
+        ["$PYTHON", "-B", "src/test_bridge.py"]
+      ]
+    },
+    "osrs-market-suite": {
+      "cwd": "market",
+      "venv": true,
+      "lint": [
+        ["ruff", "format", "--check", "."],
+        ["ruff", "check", "."]
+      ],
+      "types": [
+        ["mypy", "wiki.py"]
+      ],
+      "test": [
+        ["$PYTHON", "-m", "unittest"]
+      ]
+    }
+  }
+}

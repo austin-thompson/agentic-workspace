@@ -4,12 +4,12 @@ For product and architecture work, consult the [collaboration preferences](../kn
 
 1. Pick a [task](../templates/task.md) in `tasks/`. Set the next action, target repository and observable completion criteria. Mark blocked work with the missing input.
 2. For a transfer, read the [portable handoff](../docs/commands.md#portable-handoffs). Verify both Git roots, revisions, staged and unstaged diffs and untracked paths. Confirm who owns the next edit and reproduce a relevant check. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
-3. Make one reversible change at a time. Test the changed path and a failure case. Review staged, unstaged and untracked paths in each affected repository.
+3. Default changes to a new feature branch in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
 
 ## Close the work
 
-Keep product status in the project's roadmap. Link to it from the workspace. Once a task is complete, mark it `Status: complete` and add an `Evidence:` line with the outcome or PR link. Include the repository and delivered revision when available. Keep unresolved risks and any decision worth revisiting. Drop superseded instructions and repeated logs.
+Keep product status in the project's `ROADMAP.md` and product backlog in the project's own tracker (such as GitHub Issues). Once a workspace task is complete, mark it `Status: complete` and add an `Evidence:` line with the outcome or PR link. Include the repository and delivered revision when available. Keep unresolved risks and any decision worth revisiting. Drop superseded instructions and repeated logs. **Hard rule:** delete closed product-specific tasks from workspace `tasks/` upon completion—Git history is the archive.
 
 Keep one current `tasks/ID-handoff.md` per active workstream. Update it in place. At completion, carry open risks into the task and move any next action to its active owner. Retire the old handoff after checking inbound links and preserving unpublished material. Obtain approval for deletion. Git retains committed history.
 

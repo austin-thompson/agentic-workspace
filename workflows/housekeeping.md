@@ -72,7 +72,8 @@ actual unpublished work. Preserve local commits and unrelated worktrees.
 - **Tasks** — Compare active statuses with shipped work. Consolidate evidence,
   send unresolved checks to the next owner and search for inbound links with
   `git grep -n 'TASK-ID-handoff'`. Keep one current handoff per workstream.
-  Retire obsolete records only after preserving their useful content.
+  Delete closed product tasks from `tasks/` (Git history is the archive) after
+  preserving any durable notes in the owning repository.
 
 ## Verify
 

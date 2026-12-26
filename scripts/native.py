@@ -1,32 +1,31 @@
 """Explicit native checks for trusted local checkouts. Never evaluate repository metadata."""
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 BASH = os.environ.get("WORKSPACE_BASH", "bash")
-CHECKS = {
-    ".": {
-        "lint": [["ruff", "check", "--isolated", "scripts/task_state.py"], ["shellcheck", "scripts/ws"]],
-        "types": [["mypy", "--check-untyped-defs", "scripts/task_state.py"]],
-        "test": [[BASH, "scripts/verify.sh", "full"]],
-    },
-    "agentdash": {
-        "lint": [["go", "vet", "./..."]],
-        "types": [["go", "build", "./..."]],
-        "test": [["go", "test", "./..."]],
-    },
-    "switchboard": {
-        "lint": [["cargo", "fmt", "--check"], ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"]],
-        "types": [["cargo", "check", "--locked", "--all-targets"]],
-        "test": [["cargo", "test", "--locked"], [sys.executable, "-B", "src/test_bridge.py"]],
-    },
-    "osrs-market-suite": {
-        "lint": [["ruff", "format", "--check", "."], ["ruff", "check", "."]],
-        "types": [["mypy", "wiki.py"]],
-        "test": [[sys.executable, "-m", "unittest"]],
-    },
-}
+CHECKS: dict[str, dict] = {}
+ACTIONS = ("lint", "types", "test")
+TOKENS = {"$BASH": lambda: BASH, "$PYTHON": lambda: sys.executable}
+
+
+def load_checks(root):
+    path = root / "config/checks.json"
+    if not path.is_file():
+        return {}
+    if path.resolve() != path:
+        raise ValueError("Unsafe checks configuration")
+    data = json.loads(path.read_text(encoding="utf8"))
+    if (not isinstance(data, dict) or type(data.get("schema")) is not int
+            or data["schema"] != 1 or not isinstance(data.get("projects"), dict)):
+        raise ValueError("Invalid checks schema")
+    return data["projects"]
+
+
+def expand(cmd):
+    return [TOKENS[part]() if part in TOKENS else part for part in cmd]
 
 
 def execute(cwd, cmd):
@@ -49,16 +48,25 @@ def native(root, context, action, project=None):
     if project != "." and "repo/" + project not in context["projects"]:
         raise ValueError("Unregistered project")
     report = {"target": project, "checks": []}
-    if project not in CHECKS:
+    catalog = {**load_checks(root), **CHECKS}
+    if project not in catalog:
         return dict(report, status="unsupported", code=2)
+    specs = catalog[project]
     base = root if project == "." else root / "repo" / project
-    cwd = base / "market" if project == "osrs-market-suite" else base
+    sub = specs.get("cwd")
+    if sub:
+        if not isinstance(sub, str) or Path(sub).is_absolute() or ".." in Path(sub).parts:
+            raise ValueError("Unsafe check working directory")
+        cwd = base / sub
+    else:
+        cwd = base
     if cwd.resolve() != cwd or not cwd.is_dir() or not (base / ".git").exists():
         return dict(report, status="unavailable", code=1)
-    specs = CHECKS[project]
-    for name in (specs if action == "check" else [action]):
-        for cmd in specs[name]:
-            if project == "osrs-market-suite" and (cwd / ".venv").is_dir() and cmd[0] != "mypy":
+    use_venv = bool(specs.get("venv"))
+    for name in (ACTIONS if action == "check" else (action,)):
+        for raw in specs.get(name, []):
+            cmd = expand(raw)
+            if use_venv and (cwd / ".venv").is_dir() and cmd[0] != "mypy":
                 folder = cwd / ".venv" / ("Scripts" if os.name == "nt" else "bin")
                 tool = "python" if cmd[0] == sys.executable else cmd[0]
                 cmd = [str(folder / (tool + (".exe" if os.name == "nt" else ""))), *cmd[1:]]

@@ -1,6 +1,6 @@
 # Keep dependencies shallow
 
-2026-12-22 · [Knowledge index](../index.md) · Observed during [Market Suite planning](../decisions/2026-12-22-osrs-suite.md).
+2026-12-22 · [Knowledge index](../index.md) · Observed during OSRS Market Suite planning (`repo/osrs-market-suite/docs/adr-0001-suite-boundaries.md`).
 
 For early product design, keep the first useful workflow small while preserving a path to future changes. Favor a shallow dependency graph and straightforward ways to replace components. Discuss scaling early and record what would justify it. Keep hypothetical infrastructure off the immediate roadmap.
 

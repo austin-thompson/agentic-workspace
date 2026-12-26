@@ -119,8 +119,9 @@ def task_rows(details=False):
             yield guidance(record(task), checkpoint(task)) if details else task_summary(task)
 
 
-def list_tasks():
-    rows = list(task_rows())
+def list_tasks(include_all=False):
+    rows = [row for row in task_rows()
+            if include_all or row["group"] not in {"accepted", "delivered"}]
     for row in rows:
         print(row["id"], row["group"], row["title"])
     return rows
@@ -358,7 +359,9 @@ def main(args):
         case ["status"]:
             return status()
         case ["task", "list"]:
-            return list_tasks()
+            return list_tasks(False)
+        case ["task", "list", "--all"]:
+            return list_tasks(True)
         case ["task", action, task, *values] if action != "handoff":
             return task_command(action, short_id(task), *values)
         case ["run", "morning"]:

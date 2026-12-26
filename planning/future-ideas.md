@@ -1,12 +1,6 @@
 # Future ideas
 
-These ideas carry no delivery commitment. Revisit each when its stated need arises.
-
-## Switchboard (`swb`)
-
-**Less switching. More shipping.**
-
-See the [Switchboard plan](switchboard.md) for concurrent sessions, financial authorization and release boundaries.
+These pre-repo ideas carry no delivery commitment. Revisit each when its stated need arises. Once an idea gets its own repository, move its roadmap and spec there.
 
 ## Standalone crawler
 

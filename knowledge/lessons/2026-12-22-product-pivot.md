@@ -1,6 +1,6 @@
 # Reassess inherited architecture when the product changes
 
-2026-12-22 · [Knowledge index](../index.md) · [Market review](../../research/2026-12-22-osrs.md) · [Subsequent decision](../decisions/2026-12-22-osrs-suite.md)
+2026-12-22 · [Knowledge index](../index.md) · Observed during OSRS Market Suite planning (`repo/osrs-market-suite/docs/adr-0001-suite-boundaries.md`).
 
 **Symptom.** A quick price lookup appeared to require a database service, legacy data repairs and a separate hardening phase before a user could try it.
 
@@ -10,4 +10,4 @@
 
 In Market, accurate trade times and duplicate-free history remained essential. Repairing the old collector fell out of scope. Preserving old data remained important even with a fresh store.
 
-At handoff, identify the active decision, mark the superseded plan and distinguish prototype evidence from runtime checks. See the [Market release record](../../tasks/OSRS-006.md).
+At handoff, identify the active decision, mark the superseded plan and distinguish prototype evidence from runtime checks.
