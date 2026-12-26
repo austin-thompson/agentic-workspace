@@ -4,7 +4,7 @@ For product and architecture work, consult the [collaboration preferences](../kn
 
 1. Pick a [task](../templates/task.md) in `tasks/`. Set the next action, target repository and observable completion criteria. Mark blocked work with the missing input.
 2. For a transfer, read the [portable handoff](../docs/commands.md#portable-handoffs). Verify both Git roots, revisions, staged and unstaged diffs and untracked paths. Confirm who owns the next edit and reproduce a relevant check. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
-3. Default changes to a new feature branch in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Before closing a feature or PR, run deterministic lint/type checks (`ws lint`, `ws types`), then run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
+3. Fetch the default branch (`git fetch origin`) when online and default changes to a new feature branch off `origin/<default>` in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Before closing a feature or PR, run deterministic lint/type checks (`ws lint`, `ws types`), then run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
 
 ## Close the work
@@ -32,8 +32,8 @@ Before an authorized merge, check the live rules for the PR's target branch, inc
 
 When a PR closes, whether merged or closed without merging, fetch the affected repository's default branch and review its short-lived local branches. Confirm the work is finished. Keep default, protected, long-lived, archive and backup branches. Skip branches checked out in any worktree or still needed by another task or PR.
 
-For each remaining candidate, verify its current tip with `git merge-base --is-ancestor refs/heads/BRANCH refs/remotes/REMOTE/DEFAULT`. Only exit code 0 qualifies. A closed PR or a missing remote branch alone is insufficient. Leave uncertain cases, including squash or rebase merges that fail ancestry, for manual review.
+For each remaining candidate, verify its current tip with `git merge-base --is-ancestor refs/heads/BRANCH refs/remotes/REMOTE/DEFAULT`. Exit code 0 qualifies for deletion with `git branch -d -- BRANCH`.
 
-Recheck the tip and delete each eligible local branch with `git branch -d -- BRANCH`. Never force local deletion. Report deleted branches and any candidates Git refused to delete.
+For squash or rebase merges where ancestry fails, prune the local branch only after verifying both `gh pr view` reports `state: MERGED` and `headRefOid` matches the exact local `git rev-parse refs/heads/BRANCH` (confirming no unpushed local commits exist). Recheck the tip before deleting. If offline, unverified, or uncertain, leave the branch for manual review and never force-delete an unverified branch. Report deleted branches and any candidates kept for review.
 
 Remote branch deletion requires separate explicit authorization. Verify the live remote tip matches the merged head and passes the same ancestry check against the refreshed default branch. Require an explicit expected-SHA lease for that branch so a concurrent push stops deletion. If any check fails, preserve the branch and report why.
