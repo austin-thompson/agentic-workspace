@@ -1,6 +1,6 @@
 # Workspace integration
 
-[Phase 9.0](../tasks/P9-001.md) through [Phase 9.4](../tasks/P9-005.md) (baseline, schema 1 contracts, scoped delegation, task lifecycle and disposable delivery flows) are complete. Next up: [Phase 9.5 Visibility](phase-9.md). Phase 8 merged across all four repositories. See the [delivery history](history.md).
+[Phase 9.0](../tasks/P9-001.md) through [Phase 9.5](../tasks/P9-006.md) (baseline, contracts, delegation, task lifecycle, delivery flows and redacted visibility) are complete. Next up: [Phase 9.6 AgentDash](phase-9.md). Phase 8 merged across all four repositories. See the [delivery history](history.md).
 
 ## Housekeeping on 2026-12-24
 
