@@ -49,24 +49,24 @@ def command_contract(root, env, snapshot):
         str(p) for p in after.keys() | before.keys() if after.get(p) != before.get(p)
     ]
     check(after == before, f"inspection modified files {changes}")
-    sha = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True
-    ).strip()
-    result = invoke(root, env, "remote", "P3-001", sha)
-    check(
-        "Remote operation" in result
-        and result == invoke(root, env, "remote", "P3-001", sha),
-        "repeat approved remote lookup",
-    )
-    invoke(root, env, "remote", "P3-001", "0" * 40, code=1)
-    invoke(root, env, "remote", "../private", sha, code=2)
-    check(snapshot(root) == before, "remote lookup wrote files")
     note = invoke(root, env, "recall", "independent project histories")
     check(
         "knowledge/decisions/DEC-001-local-first.md:" in note, "recover decision source"
     )
     invoke(root, env, "recall", "no-such-decision-7a9cda", code=1)
     check(snapshot(root) == before, "recall changed files")
+    sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True
+    ).strip()
+    result = invoke(root, env, "remote", "P8-999", sha)
+    check(
+        "Remote operation" in result
+        and result == invoke(root, env, "remote", "P8-999", sha),
+        "repeat approved remote lookup",
+    )
+    invoke(root, env, "remote", "P8-999", "0" * 40, code=1)
+    invoke(root, env, "remote", "../private", sha, code=2)
+    check(snapshot(root) == before, "remote lookup wrote files")
     audit = (root / ".github/workflows/audit.yml").read_text(encoding="utf8")
     check(
         all(

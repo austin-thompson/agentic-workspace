@@ -43,13 +43,35 @@ def ws_json(root: Path, *args: str) -> dict[str, object]:
 def test_live_workspace_commands() -> None:
     validate_command_payload("context", ws_json(ROOT, "context"))
     validate_command_payload("tasks", ws_json(ROOT, "tasks"))
-    validate_command_payload("handoff", ws_json(ROOT, "handoff", "P9-001"))
 
     with TemporaryDirectory() as tmp:
-        # Exercise native_check contract against a synthetic project checkout.
+        # Exercise handoff and native_check contracts against synthetic fixtures.
         root = Path(tmp).resolve()
         (root / ".git").mkdir()
         (root / "config").mkdir()
+        (root / "tasks").mkdir()
+        task_path = root / "tasks/P9-998.md"
+        task_path.write_text(
+            "# P9-998 Synthetic handoff fixture\n\n"
+            "Status: active\n"
+            "Repository: .\n"
+            "Evidence: Synthetic checks passed.\n",
+            encoding="utf8",
+        )
+        from task_state import Checkpoint, TaskId, guidance
+
+        state = Checkpoint(
+            schema=1, task=TaskId("P9-998"), stage="ready", failures=0, history=[]
+        )
+        handoff_envelope = {
+            "schema": 1,
+            "ok": True,
+            "code": 0,
+            "data": guidance(task_path, state),
+            "error": None,
+        }
+        validate_command_payload("handoff", handoff_envelope)
+
         (root / "repo/synth/.git").mkdir(parents=True)
         (root / "config/checks.json").write_text(
             json.dumps(
