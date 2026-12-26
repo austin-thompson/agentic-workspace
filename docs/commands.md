@@ -1,10 +1,10 @@
 # Workspace command contract
 
-Run `bash scripts/ws` from the workspace root using Git Bash or Linux and Python 3.10+. An explicit path to the script works from other directories. No installation is needed for this form. GitHub CLI (`gh`) is optional and used only for hosted PR workflows; offline workspace commands and tests run without it.
+Run `python scripts/ws.py` (`python3` on Linux) or the optional `bash scripts/ws` shim from the workspace root with Git and Python 3.10+. An explicit path to the script works from other directories. No installation is needed for this form. GitHub CLI (`gh`) is optional and used only for hosted PR workflows; offline workspace commands and tests run without it.
 
 ## Setup and removal
 
-Use a trusted checkout. Run `python scripts/setup_ws.py` on Windows or `python3 scripts/setup_ws.py` on Linux and WSL. Windows installs Git Bash, PowerShell and command prompt launchers in `%LOCALAPPDATA%\agentic-workspace\bin` and appends that directory to the user PATH if needed. Restart the terminal application to inherit changes. Linux installs a Bash wrapper in `~/.local/bin`. If needed, add `export PATH="$HOME/.local/bin:$PATH"` to your own login configuration. Install WSL separately from Windows.
+Use a trusted checkout. Run `python scripts/setup_ws.py` on Windows or `python3 scripts/setup_ws.py` on Linux and WSL. Windows installs PowerShell (`ws.ps1`), command prompt (`ws.cmd`) and optional Bash (`ws`) launchers in `%LOCALAPPDATA%\agentic-workspace\bin` that invoke Python directly without requiring Git Bash, and appends that directory to the user PATH if needed. Restart the terminal application to inherit changes. Linux installs a wrapper in `~/.local/bin`. If needed, add `export PATH="$HOME/.local/bin:$PATH"` to your own login configuration. Install WSL separately from Windows.
 
 Repeat setup to check the installation. Append `--remove` to remove matching wrappers before moving the checkout. The Windows installer removes only its own PATH entry. Use `--bin DIRECTORY` to create or remove wrappers without updating PATH. Setup refuses conflicting files. Use `Get-Command ws -All` or `type -a ws` to diagnose shadowing. If PowerShell policy disallows scripts, use `ws.cmd` or Git Bash.
 

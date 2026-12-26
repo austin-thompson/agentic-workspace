@@ -1,6 +1,6 @@
 # Operating the workspace
 
-Use the [CLI](commands.md) with Bash and Python 3.10+. The same success, operational error and usage exit codes apply.
+Use the [CLI](commands.md) with Git and Python 3.10+. The same success, operational error and usage exit codes apply.
 
 - Phase 3. remote ID REVISION prints the tracked task title at the exact approved HEAD. Reject unknown IDs, stale commits and shell fragments. Repeat the same read after interruption.
 - Phase 4. recall QUERY searches portable knowledge by literal text and reports source paths and line numbers. Verify recovery in a new process.

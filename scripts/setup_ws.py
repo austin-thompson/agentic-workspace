@@ -4,27 +4,28 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import sys
 
-ENTRY = Path(__file__).resolve().with_name("ws").as_posix()
+ENTRY = Path(__file__).resolve().with_name("ws.py").as_posix()
 
 
 def wrappers():
-    files = {"ws": "#!/usr/bin/env bash\nexec bash " + shlex.quote(ENTRY) + ' "$@"\n'}
+    files = {
+        "ws": ("#!/usr/bin/env bash\nset -eu\n"
+               "exec python3 -B -X utf8 " + shlex.quote(ENTRY) + ' "$@"\n'),
+    }
     if os.name == "nt":
         files["ws"] = ("#!/usr/bin/env bash\nset -eu\nentry=" + shlex.quote(ENTRY) +
-                       '\nif [[ -n ${WSL_DISTRO_NAME:-} ]]; then entry=$(wslpath -u "$entry"); fi\n'
-                       'exec bash "$entry" "$@"\n')
-        git = shutil.which("git.exe")
-        if not git:
-            raise SystemExit("Git for Windows is required")
-        bash = next((base / "bin/bash.exe" for base in Path(git).parents
-                     if (base / "bin/bash.exe").is_file()), None)
-        if not bash:
-            raise SystemExit("Could not locate Git Bash next to git.exe")
-        if "%" in ENTRY or "%" in str(bash):
-            raise SystemExit("Choose a checkout and Git path without percent signs")
-        files["ws.cmd"] = f'@echo off\r\n@setlocal DisableDelayedExpansion\r\n@"{bash}" "{ENTRY}" %*\r\n'
-        files["ws.ps1"] = ("& '" + str(bash).replace("'", "''") + "' '" +
+                       '\nif [[ -n ${WSL_DISTRO_NAME:-} ]]; then\n'
+                       '  entry=$(wslpath -u "$entry")\n'
+                       '  exec python3 -B -X utf8 "$entry" "$@"\n'
+                       'fi\n'
+                       'exec python -B -X utf8 "$entry" "$@"\n')
+        py = Path(sys.executable).resolve()
+        if "%" in ENTRY or "%" in str(py):
+            raise SystemExit("Choose a checkout and Python path without percent signs")
+        files["ws.cmd"] = f'@echo off\r\n@setlocal DisableDelayedExpansion\r\n@"{py}" -B -X utf8 "{ENTRY}" %*\r\n'
+        files["ws.ps1"] = ("& '" + str(py).replace("'", "''") + "' -B -X utf8 '" +
                            ENTRY.replace("'", "''") + "' @args\nexit $LASTEXITCODE\n")
     return files
 

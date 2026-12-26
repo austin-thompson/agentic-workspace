@@ -25,14 +25,18 @@ def launcher_contract(root, env):
     setup = [sys.executable, "-B", str(root / "scripts/setup_ws.py"), "--bin", str(folder)]
     for _ in range(2):
         subprocess.run(setup, cwd=root.parent, env=env, check=True, capture_output=True)
-    launcher = [env.get("WORKSPACE_BASH", "bash"), str(folder / "ws")]
-    out = subprocess.check_output(launcher + ["version"], cwd=root.parent, env=env, text=True)
-    check("1.3" in out, "installed wrapper")
     if sys.platform == "win32":
+        out = subprocess.check_output(["cmd.exe", "/c", str(folder / "ws.cmd"), "version"],
+                                      cwd=root.parent, env=env, text=True)
+        check("1.3" in out, "installed cmd wrapper")
         out = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive",
                                        "-File", str(folder / "ws.ps1"), "--json", "version"],
                                       cwd=root.parent, env=env, text=True)
         check(json.loads(out)["ok"], "PowerShell launcher")
+    else:
+        out = subprocess.check_output([str(folder / "ws"), "version"],
+                                      cwd=root.parent, env=env, text=True)
+        check("1.3" in out, "installed wrapper")
     subprocess.run(setup + ["--remove"], cwd=root.parent, env=env, check=True, capture_output=True)
     check(not list(folder.iterdir()), "uninstall")
     (folder / "ws").write_text("unrelated")
@@ -66,8 +70,9 @@ def launcher_contract(root, env):
     check("tasks" in invoke(root, env, "taks", code=2), "suggestion")
     check("Register-ArgumentCompleter" in invoke(root, env, "completion", "powershell"), "PowerShell")
     script = invoke(root, env, "completion", "bash")
-    subprocess.run([env.get("WORKSPACE_BASH", "bash"), "-n"], input=script, text=True,
-                   env=env, check=True)
+    check("_workspace_complete" in script, "Bash completion")
+    if sys.platform != "win32":
+        subprocess.run(["bash", "-n"], input=script, text=True, env=env, check=True)
     check("deliver" in invoke(root, env, "deliver"), "delivery instructions")
     catalog = json.loads(invoke(root, env, "--json", "commands"))
     check({"deliver", "tasks", "add", "context", "housekeeping"} <= {row["name"] for row in catalog["data"]["commands"]},
@@ -75,10 +80,10 @@ def launcher_contract(root, env):
     for args, code in [(("unknown",), 2), (("doctor",), 1)]:
         result = json.loads(invoke(root, env, "--json", *args, code=code))
         check(result["code"] == code and not result["ok"] and result["error"], "JSON error")
-    health = root / "scripts/health-check.sh"
+    health = root / "scripts/health_check.py"
     saved = health.read_bytes()
     try:
-        health.write_bytes(b"echo fixture-diagnostic\nexit 1\n")
+        health.write_bytes(b"import sys\nprint('fixture-diagnostic')\nsys.exit(1)\n")
         error = json.loads(invoke(root, env, "--json", "status", code=1))["error"]
         check("fixture-diagnostic" in error, "JSON subprocess output")
     finally:
@@ -89,8 +94,8 @@ def caller_contract(root, env, project, snapshot):
     before = snapshot(root)
 
     def context(cwd):
-        out = subprocess.check_output([env.get("WORKSPACE_BASH", "bash"),
-                                       str(root / "scripts/ws"), "--json", "context"],
+        out = subprocess.check_output([sys.executable, "-B", "-X", "utf8",
+                                       str(root / "scripts/ws.py"), "--json", "context"],
                                       cwd=cwd, env=env, text=True)
         return json.loads(out)["data"]
 
@@ -102,8 +107,9 @@ def caller_contract(root, env, project, snapshot):
     nested.rmdir()
     check(context(root / "worktrees/isolated")["kind"] == "unregistered", "other worktree")
     check(context(root.parent)["kind"] == "outside", "outside context")
-    listed = subprocess.check_output([env.get("WORKSPACE_BASH", "bash"), str(root / "scripts/ws"),
-                                      "projects"], cwd=project, env=env, text=True)
+    listed = subprocess.check_output([sys.executable, "-B", "-X", "utf8",
+                                      str(root / "scripts/ws.py"), "projects"],
+                                     cwd=project, env=env, text=True)
     check("* " + project.relative_to(root).as_posix() in listed.splitlines(), "active project")
     invoke(root, env, "projects", "extra", code=2)
     check(before == snapshot(root), "context mutated workspace")

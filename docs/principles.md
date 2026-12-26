@@ -1,6 +1,6 @@
 # Principles
 
-1. Keep core operations offline and reproducible in Git Bash and Linux. Document new dependencies and the need for them.
+1. Keep core operations offline and reproducible with Git and Python 3.10+ across Windows and Linux. Document new dependencies and the need for them.
 2. Preserve repository boundaries, history, local edits and secret ownership. Use disposable fixtures for mutations.
 3. Express durable procedures in Markdown. Keep agent-specific adapters small.
 4. Test observable outcomes, including failure and recovery. Give each new capability a repeatable scenario.

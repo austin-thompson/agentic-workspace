@@ -20,13 +20,15 @@ def require(ok, reason):
 
 
 def run(cwd, *args, error=None):
-    if args[0] == "bash" and os.name == "nt":
-        args = (ENV["WORKSPACE_BASH"], *args[1:])
     p = subprocess.run(args, cwd=cwd, env=ENV, capture_output=True, text=True)
     output = p.stdout + p.stderr
     require(p.returncode == 0 if error is None else p.returncode != 0 and error in output,
             f"{args[0]} in {cwd.name} expected {error or 'success'}\n{output}")
     return p.stdout.strip()
+
+
+def ws(cwd, *args, error=None):
+    return run(cwd, sys.executable, "-B", "-X", "utf8", "scripts/ws.py", *args, error=error)
 
 
 def git(cwd, *args):
@@ -57,8 +59,9 @@ def validate(root):
     registry = (root / "config/repos.yaml").read_text(encoding="utf8")
     require(re.fullmatch(r"repositories:\n(?:  - path: repo/[\w][\w.-]*\n    remote: [\w][\w.-]*\n    default_branch: [\w][\w./-]*\n?)+", registry, re.ASCII),
             "registry schema")
-    for path in (root / "scripts").glob("*.sh"):
-        run(root, "bash", "-n", str(path))
+    if os.name != "nt":
+        for path in (root / "scripts").glob("*.sh"):
+            run(root, "bash", "-n", str(path))
     manual = {"workspace-audit", "project-bootstrap", "deliver"}
     automatic = {"code-review", "session-handoff", "research"}
     discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
@@ -229,7 +232,7 @@ def housekeeping_contract(root, project, target):
     experiment = root / "scratch/P7-999"
     experiment.mkdir()
     before = snapshot(root)
-    offline = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping"))["data"]
+    offline = json.loads(ws(root, "--json", "housekeeping"))["data"]
     row = offline["repositories"][name]
     require(not offline["online"] and row["comparison"] is None and offline["complete"],
             "housekeeping must default to offline")
@@ -239,7 +242,7 @@ def housekeeping_contract(root, project, target):
     require(any("retention notes" in note for note in offline["findings"]), "scratch ownership")
     require(any("P7-999-handoff" in note for note in offline["findings"])
             and offline["scratch_entries"], "handoff and scratch inventory")
-    live = json.loads(run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote"))["data"]
+    live = json.loads(ws(root, "--json", "housekeeping", "--remote"))["data"]
     comparison = live["repositories"][name]["comparison"]
     require("gone" in comparison["missing"] and "fixture-updated" in comparison["changed"],
             "remote comparison should report missing and changed heads")
@@ -247,7 +250,7 @@ def housekeeping_contract(root, project, target):
     experiment.rmdir()
     git(project, "remote", "set-url", remote, previous)
     before = snapshot(root)
-    failed = run(root, "bash", "scripts/ws", "--json", "housekeeping", "--remote")
+    failed = ws(root, "--json", "housekeeping", "--remote")
     require(not json.loads(failed)["data"]["complete"] and previous not in failed,
             "unavailable remote must be explicit and redacted")
     require(before == snapshot(root), "failed check changed fixture")
@@ -265,7 +268,7 @@ def housekeeping_contract(root, project, target):
 
 def maintenance_contract(root, project, other, target):
     def doctor():
-        return run(root, "bash", "scripts/ws", "doctor")
+        return ws(root, "doctor")
 
     git(project, "branch", "--set-upstream-to", target)
     (other / "new file").write_bytes(b"shared")
@@ -302,7 +305,7 @@ def maintenance_contract(root, project, other, target):
     extra.write_text("---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.")
     validate(root)
     expect_invalid(root, extra, "bad", "skill fixture-discovery")
-    for report in (doctor(), json.loads(run(root, "bash", "scripts/ws", "--json", "doctor"))["data"]["output"]):
+    for report in (doctor(), json.loads(ws(root, "--json", "doctor"))["data"]["output"]):
         listed = next(line for line in report.splitlines() if line.startswith("Skills: "))
         require(listed[8:].split(", ") == sorted(names + ["fixture-discovery"]), "skill discovery")
     extra.unlink()
@@ -358,7 +361,7 @@ def maintenance_contract(root, project, other, target):
                         if os.name == "nt" else
                         "#!/usr/bin/env sh\necho 'gh version partial'\necho 'fatal' >&2\nexit 1\n",
                         encoding="utf8")
-        report = json.loads(run(root, "bash", "scripts/ws", "--json", "doctor"))
+        report = json.loads(ws(root, "--json", "doctor"))
         require(report["ok"] and report["code"] == 0
                 and "WARN gh on PATH failed --version" in report["data"]["output"]
                 and "gh version partial" not in report["data"]["output"],
@@ -386,7 +389,7 @@ def suite(temp, level, files):
     root = temp / "clean workspace"
     git(temp, "clone", "-q", "--no-local", str(source), str(root))
     require(not (root / "repo").exists(), "unexpected local content")
-    run(root, "bash", "scripts/bootstrap.sh")
+    run(root, sys.executable, "-B", "scripts/bootstrap.py")
     validate(root)
     action_contract(temp)
     from workspace_day import command_contract, working_day
@@ -399,7 +402,7 @@ def suite(temp, level, files):
     from cli import launcher_contract, caller_contract
     launcher_contract(root, ENV)
     before = snapshot(root)
-    run(root, "bash", "scripts/bootstrap.sh")
+    run(root, sys.executable, "-B", "scripts/bootstrap.py")
     require(before == snapshot(root), "bootstrap changed existing state")
     print("PASS clean clone, bootstrap twice, links, skills, registry and syntax", flush=True)
     mandatory = root / ".agents/skills/research/SKILL.md"
@@ -433,7 +436,7 @@ def suite(temp, level, files):
 
     def health(error=None):
         before = snapshot(root)
-        run(root, "bash", "scripts/health-check.sh", error=error)
+        run(root, sys.executable, "-B", "scripts/health_check.py", error=error)
         require(before == snapshot(root), "health mutated fixture")
 
     registry = root / "config/repos.yaml"
@@ -466,12 +469,12 @@ def suite(temp, level, files):
     (root / ".env.example").write_text("public placeholder")
     before = snapshot(root)
     project_before = snapshot(project)
-    run(root, "bash", "scripts/bootstrap.sh")
+    run(root, sys.executable, "-B", "scripts/bootstrap.py")
     require(snapshot(root) == before, "bootstrap overwrote local data")
     health()
     git(root, "add", "-A")
     require(git(root, "diff", "--cached", "--name-only") == ".env.example", "unsafe staging")
-    require(json.loads(run(root, "bash", "scripts/ws", "--json", "context"))["data"]["dirty"],
+    require(json.loads(ws(root, "--json", "context"))["data"]["dirty"],
             "staged-only workspace change hidden")
     require(snapshot(project) == project_before,
             "project changed")
@@ -527,7 +530,7 @@ if __name__ == "__main__":
     require(not git(ROOT, "ls-files", "-ci", "--exclude-standard"), "tracked ignored files")
     print("PASS Git preflight", flush=True)
     if level == "preflight":
-        run(ROOT, "bash", "scripts/health-check.sh")
+        run(ROOT, sys.executable, "-B", "scripts/health_check.py")
         print("PASS live health")
         sys.exit()
     files = []

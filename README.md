@@ -4,13 +4,13 @@ Coordinate engineering, tasks and verification across standalone project clones.
 
 ## Getting started
 
-From the workspace root, use Git Bash on Windows or Bash on Linux with Python 3.10+.
+From the workspace root, use Git and Python 3.10+ (`python` on Windows, `python3` on Linux). Optional Bash shims (`bash scripts/ws`) wrap the same Python entry points.
 
 ```bash
-bash scripts/ws
+python scripts/ws.py
 ```
 
-The dashboard shows the current branch, workspace health, active project and task counts. Use `bash scripts/ws projects` to see registered clones. The launcher is optional.
+The dashboard shows the current branch, workspace health, active project and task counts. Use `python scripts/ws.py projects` to see registered clones. The launcher is optional.
 
 Start with the [current milestone](planning/current.md), [roadmap](planning/roadmap.md). Use the [development loop](workflows/development-loop.md) to resume approved work.
 
@@ -20,7 +20,7 @@ Run `ws --json context`, `ws --json commands` and `ws --json handoff ID` to resu
 
 ## Optional launcher setup
 
-From this checkout, run `bash scripts/ws` with Git Bash or Linux Bash and Python 3.10+. Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests. Offline workspace commands, restores and verification do not require `gh`. To use `ws` from any directory, run the setup command for each environment once.
+From this checkout, run `python scripts/ws.py` (`python3` on Linux) with Git and Python 3.10+. Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests. Offline workspace commands, restores and verification do not require `gh` or Git Bash. To use `ws` from any directory, run the setup command for each environment once.
 
 | Environment | Command from the workspace root |
 | --- | --- |
@@ -102,21 +102,21 @@ In a fresh Codex session at this root, request `$deliver` with the goal and boun
 
 ## Restore on another machine
 
-With Git and Bash available, clone the reviewed workspace revision into a new location using your trusted remote. From that clone run
+With Git and Python 3.10+ available, clone the reviewed workspace revision into a new location using your trusted remote. From that clone run
 
 ```bash
-bash scripts/bootstrap.sh
+python scripts/bootstrap.py
 ```
 
 This creates missing local directories, including empty note categories. Restore each [registered project](config/repos.yaml) independently at its listed path using your own trusted clone URL. Restore local-only files separately from secure backups. Never clone over an existing directory. Then run
 
 ```bash
-bash scripts/health-check.sh
+python scripts/health_check.py
 git status --short
 git -C repo/osrs-market-suite status --short
 ```
 
-The offline check requires each registered clone and its remote-tracking default branch. Install Python 3.10+ for `ws` and `scripts/verify.sh`, and optional `gh` authentication only before hosted PR delivery. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
+The offline check requires each registered clone and its remote-tracking default branch. Install optional `gh` authentication only before hosted PR delivery. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
 
 ## Maintenance
 
@@ -124,7 +124,7 @@ Review open tasks and stale knowledge when resuming work. Inspect staged paths a
 
 ## Verify
 
-Run `bash scripts/verify.sh acceptance` from the workspace root to exercise a disposable copy with synthetic repositories. See the [verification guide](docs/verification.md) for other checks.
+Run `python -B tests/integration/verify.py acceptance` (`python3` on Linux, or `bash scripts/verify.sh acceptance`) from the workspace root to exercise a disposable copy with synthetic repositories. See the [verification guide](docs/verification.md) for other checks.
 
 ## License
 

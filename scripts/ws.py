@@ -78,13 +78,13 @@ def execute(*args, capture=False):
 
 
 def script(name, *args):
-    execute(os.environ["WORKSPACE_BASH"], "scripts/" + name, *args)
+    execute(sys.executable, "-B", str(ROOT / name), *args)
 
 
 def status():
     data = context()
     print(data["branch"], data["revision"][:7], "dirty" if data["dirty"] else "clean", flush=True)
-    script("health-check.sh")
+    script("scripts/health_check.py")
     return {**data, "healthy": True}
 
 
@@ -204,7 +204,7 @@ def workspace_dirty():
 
 
 def context():
-    caller = Path(os.environ.get("WS_CALLER", ROOT))
+    caller = Path(os.environ.get("WS_CALLER") or os.getcwd())
     result = subprocess.run(["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
                             capture_output=True, text=True, encoding="utf8")
     repo = Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
@@ -221,8 +221,8 @@ def context():
 
 def dashboard():
     data = context()
-    health = subprocess.run([os.environ["WORKSPACE_BASH"], "scripts/health-check.sh"],
-                            capture_output=True, text=True)
+    health = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/health_check.py")],
+                            cwd=ROOT, capture_output=True, text=True)
     data["healthy"] = health.returncode == 0
     stages = [row["group"] for row in task_rows()]
     data["tasks"] = {stage: stages.count(stage) for stage in GROUPS}
@@ -307,7 +307,7 @@ def main(args):
             return data
         case ["housekeeping"] | ["housekeeping", "--remote"]:
             from housekeeping import report
-            execute(os.environ["WORKSPACE_BASH"], "scripts/health-check.sh", capture=True)
+            execute(sys.executable, "-B", str(ROOT / "scripts/health_check.py"), capture=True)
             return report(ROOT, maintenance_projects(), accepted, "--remote" in args, task_rows(True))
         case ["debt"]:
             from debt import summary
@@ -315,7 +315,7 @@ def main(args):
         case ["doctor"]:
             from action_checks import warnings_for
             from maintenance import gh_status, git_warnings, record_warnings
-            print("Python", sys.version.split()[0], "Bash", os.environ["WORKSPACE_BASH"], flush=True)
+            print("Python", sys.version.split()[0], flush=True)
             execute("git", "--version")
             print(gh_status(), flush=True)
             print(skill_inventory(ROOT), flush=True)
@@ -328,7 +328,7 @@ def main(args):
                         print(f"WARN {name} {warning}", flush=True)
             for warning in record_warnings(ROOT, accepted):
                 print(f"WARN {warning}", flush=True)
-            script("verify.sh", "preflight")
+            script("tests/integration/verify.py", "preflight")
         case ["combine", base, left, right]:
             if JSON_MODE:
                 execute(sys.executable, "-B", "-X", "utf8", __file__, *args)
@@ -367,8 +367,8 @@ def main(args):
         case ["run", "morning"]:
             return {"context": status(), "tasks": list_tasks()}
         case ["run", "check"]:
-            script("verify.sh", "preflight")
-            script("verify.sh", "acceptance")
+            script("tests/integration/verify.py", "preflight")
+            script("tests/integration/verify.py", "acceptance")
         case ["run", "handoff", task]:
             return task_command("handoff", short_id(task))
         case _:

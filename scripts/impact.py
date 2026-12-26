@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from native import BASH, execute
+from native import execute
 
 
 def git(root, *args):
@@ -77,7 +77,7 @@ def inspect(root, action, arg=None):
     if action == "impact":
         return report
     for name in report["selection"]:
-        cmd = ([BASH, "scripts/verify.sh", "full"] if name == "full"
+        cmd = ([sys.executable, "-B", "tests/integration/verify.py", "full"] if name == "full"
                else [sys.executable, "-B", "tests/phase_probe.py", paths[0]])
         result = execute(root, cmd)
         report["checks"].append(result)

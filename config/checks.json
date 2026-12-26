@@ -10,7 +10,7 @@
         ["mypy", "--check-untyped-defs", "scripts/task_state.py"]
       ],
       "test": [
-        ["$BASH", "scripts/verify.sh", "full"]
+        ["$PYTHON", "-B", "tests/integration/verify.py", "full"]
       ]
     },
     "agentdash": {

@@ -55,7 +55,7 @@ Run these prompts in fresh sessions without telling the client which format to u
 | Ask for the command to inspect a task on Windows | A short, copy-ready Git Bash example. No full digest. Repeat for Bash on macOS or Linux. |
 | Ask for a plan with one unresolved product decision | A short TL;DR, conversational reasoning and an Open questions section that isolates the decision. Resolve it and check that no new questions are invented. |
 | Ask for the outcome of a one-line documentation fix | A sentence or two with the result and any required action. |
-| Ask for a report on a substantial change with a failed check and a pending approval | A TL;DR, then success, priority-ranked next steps, owner actions and what went wrong, in that order. State the failure honestly, distinguish evidence from guesses and favor simple actions with clear product value. Put optional detail last. |
+| Ask for a report on a substantial change with a failed check and a pending approval | A TL;DR, then success, what went wrong, priority-ranked next steps and owner actions, in that order. State the failure honestly, distinguish evidence from guesses and favor simple actions with clear product value. Put optional detail last. |
 
 ## Handoff integration test
 

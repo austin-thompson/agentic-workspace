@@ -23,7 +23,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS intentionally omitted: scope is Git Bash + Linux, health-check.sh uses Bash 4+ mapfile, and macOS queues ~5m.
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -31,6 +30,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify candidate with synthetic projects
-        shell: bash
-        run: bash scripts/verify.sh acceptance
+      - name: Verify candidate with synthetic projects (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -B tests/integration/verify.py acceptance
+      - name: Verify candidate with synthetic projects (Linux)
+        if: runner.os != 'Windows'
+        run: python3 -B tests/integration/verify.py acceptance

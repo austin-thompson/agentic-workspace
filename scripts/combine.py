@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 
@@ -34,6 +35,6 @@ def combine(root, base, left, right):
             print(error.stdout)
             raise
         tree = git("write-tree")
-        subprocess.run([env["WORKSPACE_BASH"], "scripts/verify.sh", "full"],
+        subprocess.run([sys.executable, "-B", "tests/integration/verify.py", "full"],
                        cwd=clone, env=env, check=True)
         print("PASS combined tree", tree, "from", left, right)
