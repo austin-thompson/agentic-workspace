@@ -2,7 +2,7 @@
 
 ## Phase 9
 
-[P9-001](../tasks/P9-001.md) measures coordination costs before [workflow design](phase-9.md).
+[Phase 9](phase-9.md) (9.0–9.9) is complete across Workspace ([P9-001](../tasks/P9-001.md)–[P9-009](../tasks/P9-009.md)), AgentDash and Switchboard.
 
 ## Phase 8
 
