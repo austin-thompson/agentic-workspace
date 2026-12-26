@@ -63,7 +63,8 @@ HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
   debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
-  lint | types | test | check [--project ID] | handoff ID | context | commands | deliver
+  lint | types | test | check [--project ID] | handoff ID | visibility ID | brief [--base REF]
+  context | commands | deliver
   help TOPIC | completion bash|powershell
   help | status
   remote ID REVISION
@@ -432,6 +433,60 @@ def main(args):
                 "events": sorted(EVENTS),
                 "stages": NEXT,
                 "groups": GROUPS,
+            }
+        case ["visibility", task]:
+            from visibility import visibility_snapshot
+
+            resolved = short_id(task)
+            view = visibility_snapshot(ROOT, resolved)
+            state_label = "BLOCKED" if view["blocked"] else view["stage"]
+            print(f"{view['task']} [{view['repository']}] {state_label}")
+            for blocker in view["blockers"]:
+                print("-", blocker)
+            return view
+        case ["brief"] | ["brief", "--base", _]:
+            from pr_brief import (
+                rank_files_by_risk,
+                render_pr_brief,
+                should_generate_brief,
+            )
+
+            base_ref = args[2] if len(args) == 3 else "origin/main"
+            diff = subprocess.run(
+                ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf8",
+                check=False,
+            )
+            if diff.returncode != 0:
+                raise ValueError(
+                    (diff.stderr or diff.stdout).strip()
+                    or f"Unable to diff against {base_ref}"
+                )
+            changed = [
+                line.strip() for line in diff.stdout.splitlines() if line.strip()
+            ]
+            branch = execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True)
+            brief_text = render_pr_brief(
+                title=branch,
+                summary_bullets=[
+                    f"Branch `{branch}` against `{base_ref}` ({len(changed)} files)"
+                ],
+                changed_files=changed,
+                checks=[{"name": "local checks", "status": "run ws lint / ws types"}],
+            )
+            print(brief_text, end="")
+            return {
+                "base": base_ref,
+                "branch": branch,
+                "recommended": should_generate_brief(changed),
+                "ranked_files": [
+                    {"path": path, "risk": risk}
+                    for path, risk in rank_files_by_risk(changed)
+                ],
+                "markdown": brief_text,
             }
         case ["deliver"]:
             skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(

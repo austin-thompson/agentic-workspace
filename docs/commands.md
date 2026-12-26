@@ -35,6 +35,8 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 | `ws plan ID [ID ...]` | Group selected tasks by local checkpoint stage for today. |
 | `ws recall "QUERY"` | Find literal text in knowledge notes and print matching paths and line numbers. |
 | `ws run handoff ID` | Recover the task, checkpoint history and next step after an interruption. |
+| `ws visibility ID` | Show a read-only, redacted task progress and blocker summary (supports `--json`). |
+| `ws brief [--base REF]` | Generate a 1-screen risk-ranked Markdown PR Brief for the current branch diff (default `origin/main`). |
 | `ws lint`, `ws types`, `ws test` | Run [native checks](verification.md) for the caller or add `--project ID`. |
 | `ws check [--project ID \| --changed [--base SHA]]` | Run live preflight and acceptance, one project suite, or changed-path checks. |
 | `ws run check` | Run live preflight, then acceptance in disposable repositories. |
