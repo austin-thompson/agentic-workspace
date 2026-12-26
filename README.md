@@ -95,6 +95,7 @@ See the [command guide](docs/commands.md) for recovery and the [development loop
 In a fresh Codex session at this root, request `$deliver` with the goal and boundaries. For example, “Use $deliver to implement the approved phases, review, push a PR and merge after checks pass. Ask about material architecture decisions.” The skill uses the permissions in the current request. Running `ws deliver` only displays its instructions.
 
 - Check the workspace with [workspace-audit](.agents/skills/workspace-audit/SKILL.md) or run the health command below.
+- Check a single registered child repository with [repo-audit](.agents/skills/repo-audit/SKILL.md) (`/repo-audit` in Claude Code or `$repo-audit` in Codex).
 - Run [simplify](.agents/skills/simplify/SKILL.md) (`/simplify` in Claude Code or `$simplify` in Codex) before closing new features or PRs and read-only during audits.
 - Run [autopsy](.agents/skills/autopsy/SKILL.md) (`/autopsy` in Claude Code or `$autopsy` in Codex) for a read-only retrospective on a completed task, delivery or incident.
 - Follow [task execution](workflows/execution.md) and use [session-handoff](.agents/skills/session-handoff/SKILL.md) to resume later.

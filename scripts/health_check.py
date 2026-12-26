@@ -22,6 +22,7 @@ REQUIRED_FILES = (
     ".agents/skills/code-review/SKILL.md",
     ".agents/skills/session-handoff/SKILL.md",
     ".agents/skills/workspace-audit/SKILL.md",
+    ".agents/skills/repo-audit/SKILL.md",
     ".agents/skills/deliver/SKILL.md",
     ".agents/skills/simplify/SKILL.md",
     ".agents/skills/autopsy/SKILL.md",
