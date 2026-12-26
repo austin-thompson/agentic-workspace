@@ -1,15 +1,24 @@
 """Exercise the public CLI in separate processes inside the disposable clone."""
+
 import json
-from itertools import count
 import subprocess
 import sys
+from itertools import count
 
 
 def invoke(root, env, *args, code=0):
-    proc = subprocess.run([sys.executable, "-B", "-X", "utf8", str(root / "scripts/ws.py"), *args],
-                          cwd=root / "tasks", env=env, capture_output=True, encoding="utf8")
+    proc = subprocess.run(
+        [sys.executable, "-B", "-X", "utf8", str(root / "scripts/ws.py"), *args],
+        cwd=root / "tasks",
+        env=env,
+        capture_output=True,
+        encoding="utf8",
+        check=False,
+    )
     if proc.returncode != code:
-        raise SystemExit(f"FAIL ws {args} expected {code}, got {proc.returncode}: {proc.stdout}{proc.stderr}")
+        raise SystemExit(
+            f"FAIL ws {args} expected {code}, got {proc.returncode}: {proc.stdout}{proc.stderr}"
+        )
     return proc.stdout + proc.stderr
 
 
@@ -22,8 +31,12 @@ def command_contract(root, env, snapshot):
     before = snapshot(root)
     for args in [(), ("help",), ("-h",), ("--help",)]:
         check("Usage" in invoke(root, env, *args), "help")
-    for args in [("unknown",), ("status", "extra"), ("run", "echo"),
-                 ("task", "create", "../escape", "bad")]:
+    for args in [
+        ("unknown",),
+        ("status", "extra"),
+        ("run", "echo"),
+        ("task", "create", "../escape", "bad"),
+    ]:
         invoke(root, env, *args, code=2)
     for name in ("test", "types", "lint", "check"):
         check("--project" in invoke(root, env, "help", name), "native help")
@@ -32,23 +45,43 @@ def command_contract(root, env, snapshot):
     check("Missing standalone clone" in result and "clean" in result, "missing clone")
     invoke(root, env, "run", "morning", code=1)
     after = snapshot(root)
-    changes = [str(p) for p in after.keys() | before.keys() if after.get(p) != before.get(p)]
+    changes = [
+        str(p) for p in after.keys() | before.keys() if after.get(p) != before.get(p)
+    ]
     check(after == before, f"inspection modified files {changes}")
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True).strip()
+    sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=root, env=env, text=True
+    ).strip()
     result = invoke(root, env, "remote", "P3-001", sha)
-    check("Remote operation" in result and result == invoke(root, env, "remote", "P3-001", sha),
-          "repeat approved remote lookup")
+    check(
+        "Remote operation" in result
+        and result == invoke(root, env, "remote", "P3-001", sha),
+        "repeat approved remote lookup",
+    )
     invoke(root, env, "remote", "P3-001", "0" * 40, code=1)
     invoke(root, env, "remote", "../private", sha, code=2)
     check(snapshot(root) == before, "remote lookup wrote files")
     note = invoke(root, env, "recall", "independent project histories")
-    check("knowledge/decisions/2026-12-21-local-first.md:" in note, "recover decision source")
+    check(
+        "knowledge/decisions/DEC-001-local-first.md:" in note, "recover decision source"
+    )
     invoke(root, env, "recall", "no-such-decision-7a9cda", code=1)
     check(snapshot(root) == before, "recall changed files")
     audit = (root / ".github/workflows/audit.yml").read_text(encoding="utf8")
-    check(all(value in audit for value in ("timeout-minutes: 5", "contents: read",
-          "persist-credentials: false", "vars.WS_WEEKLY_AUDIT == 'enabled'",
-          "python3 -B tests/integration/verify.py targeted", "GITHUB_STEP_SUMMARY")), "bounded audit")
+    check(
+        all(
+            value in audit
+            for value in (
+                "timeout-minutes: 5",
+                "contents: read",
+                "persist-credentials: false",
+                "vars.WS_WEEKLY_AUDIT == 'enabled'",
+                "python3 -B tests/integration/verify.py targeted",
+                "GITHUB_STEP_SUMMARY",
+            )
+        ),
+        "bounded audit",
+    )
     print("PASS ws usage, failure codes and read-only status", flush=True)
 
 
@@ -60,9 +93,12 @@ def working_day(root, env, snapshot, project):
     if not occupied.exists():
         occupied.write_text("# Existing task\n", encoding="utf8")
     saved = occupied.read_bytes()
-    task = next(name for n in count()
-                if (name := f"P{n // 1000}-{n % 1000:03d}") != "P0-001"
-                and not (root / "tasks" / (name + ".md")).exists())
+    task = next(
+        name
+        for n in count()
+        if (name := f"P{n // 1000}-{n % 1000:03d}") != "P0-001"
+        and not (root / "tasks" / (name + ".md")).exists()
+    )
     before = snapshot(root)
     morning = ws("run", "morning")
     check("main" in morning and "dirty" in morning and "OK repo/" in morning, "morning")
@@ -81,7 +117,13 @@ def working_day(root, env, snapshot, project):
     check(legacy.pop("schema") == 1, "checkpoint schema")
     state.write_text(json.dumps(legacy))
     ws("task", "show", task)
-    for bad in ({"schema": 2}, {"schema": True}, {"history": [["start"]]}, {"stage": []}, {"failures": True}):
+    for bad in (
+        {"schema": 2},
+        {"schema": True},
+        {"history": [["start"]]},
+        {"stage": []},
+        {"failures": True},
+    ):
         state.write_text(json.dumps(dict(json.loads(valid), **bad)), encoding="utf8")
         ws("task", "show", task, code=1)
     misplaced = dict(json.loads(valid), task="P2-987")
@@ -98,9 +140,18 @@ def working_day(root, env, snapshot, project):
     report = ws("run", "handoff", task)
     ws("plan", task, task, code=2)
     plan = ws("plan", task, "P2-987")
-    check("blocked" in plan and "ready" in plan and "Test day" in plan
-          and "P0-001" not in plan and "fixture failure" not in plan, "selected daily plan")
-    check(all(s in report for s in ("blocked", "Test day", "fixture failure", "resume")), "handoff")
+    check(
+        "blocked" in plan
+        and "ready" in plan
+        and "Test day" in plan
+        and "P0-001" not in plan
+        and "fixture failure" not in plan,
+        "selected daily plan",
+    )
+    check(
+        all(s in report for s in ("blocked", "Test day", "fixture failure", "resume")),
+        "handoff",
+    )
     check(before == snapshot(root), "handoff changed files")
     ws("task", "verify", task, "premature", code=1)
     ws("task", "resume", task, "fixture resolved")

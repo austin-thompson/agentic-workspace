@@ -1,15 +1,18 @@
 """Local workspace command interface. All operations run from the workspace root."""
-from contextlib import redirect_stdout, redirect_stderr
+
 import difflib
 import io
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
 from cli_help import COMMANDS, catalog, completion, help_text
-from task_state import NEXT, PHASE_ID, TASK_ID as ID, TaskId, guidance, parse_checkpoint
+from task_state import NEXT, PHASE_ID, TaskId, guidance, parse_checkpoint
+from task_state import TASK_ID as ID
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,29 +22,43 @@ def skill_inventory(root):
     descriptions = bodies = manual = 0
     for path in skills:
         header, _, body = path.read_text(encoding="utf8").partition("\n---\n")
-        descriptions += sum(len(line.removeprefix("description: "))
-                            for line in header.splitlines() if line.startswith("description: "))
+        descriptions += sum(
+            len(line.removeprefix("description: "))
+            for line in header.splitlines()
+            if line.startswith("description: ")
+        )
         bodies += len(body.strip())
         config = path.parent / "agents/openai.yaml"
-        if config.exists() and re.search(r"(?m)^policy:\n  allow_implicit_invocation: false$",
-                                         config.read_text(encoding="utf8")):
+        if config.exists() and re.search(
+            r"(?m)^policy:\n  allow_implicit_invocation: false$",
+            config.read_text(encoding="utf8"),
+        ):
             manual += 1
-    startup = sum(len((root / name).read_text(encoding="utf8")) for name in
-                  ("AGENTS.md", "knowledge/preferences/2026-12-22-collaboration.md"))
-    return (f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
-            f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
-            f"AGENTS.md + preferences {startup}\n"
-            "Skills: " + ", ".join(path.parent.name for path in skills))
+    startup = sum(
+        len((root / name).read_text(encoding="utf8"))
+        for name in ("AGENTS.md", "knowledge/preferences/PREF-001-collaboration.md")
+    )
+    return (
+        f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
+        f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
+        f"AGENTS.md + preferences {startup}\n"
+        "Skills: " + ", ".join(path.parent.name for path in skills)
+    )
 
 
 TASKS = ROOT / "tasks"
 EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
 GROUPS = (*NEXT, "delivered", "recover", "review-needed")
 VERSION = "1.3.0"
-ALIASES = {"tasks": ["task", "list"], "morning": ["run", "morning"],
-           "check": ["run", "check"], "handoff": ["run", "handoff"],
-           "start": ["task", "start"], "blocked": ["task", "block"],
-           "done": ["task", "verify"]}
+ALIASES = {
+    "tasks": ["task", "list"],
+    "morning": ["run", "morning"],
+    "check": ["run", "check"],
+    "handoff": ["run", "handoff"],
+    "start": ["task", "start"],
+    "blocked": ["task", "block"],
+    "done": ["task", "verify"],
+}
 HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
@@ -63,15 +80,27 @@ Use a task ID such as P2-001 or OSRS-005. Quote titles and evidence containing s
 def usage():
     if CURRENT and CURRENT[0] not in COMMANDS:
         suggestion = difflib.get_close_matches(CURRENT[0], COMMANDS, n=1)
-        print("Unknown command." + (f" Try ws {suggestion[0]}." if suggestion else ""), file=sys.stderr)
-    print(help_text(CURRENT[0]) if CURRENT and CURRENT[0] in COMMANDS else HELP, file=sys.stderr)
+        print(
+            "Unknown command." + (f" Try ws {suggestion[0]}." if suggestion else ""),
+            file=sys.stderr,
+        )
+    print(
+        help_text(CURRENT[0]) if CURRENT and CURRENT[0] in COMMANDS else HELP,
+        file=sys.stderr,
+    )
     raise SystemExit(2)
 
 
 def execute(*args, capture=False):
-    result = subprocess.run(args, cwd=ROOT, check=True, text=True, encoding="utf8",
-                            stderr=subprocess.PIPE if JSON_MODE else None,
-                            stdout=subprocess.PIPE if capture or JSON_MODE else None)
+    result = subprocess.run(
+        args,
+        cwd=ROOT,
+        check=True,
+        text=True,
+        encoding="utf8",
+        stderr=subprocess.PIPE if JSON_MODE else None,
+        stdout=subprocess.PIPE if capture or JSON_MODE else None,
+    )
     if JSON_MODE and not capture:
         print(result.stdout, end="")
     return result.stdout.strip() if capture else None
@@ -83,14 +112,27 @@ def script(name, *args):
 
 def status():
     data = context()
-    print(data["branch"], data["revision"][:7], "dirty" if data["dirty"] else "clean", flush=True)
+    print(
+        data["branch"],
+        data["revision"][:7],
+        "dirty" if data["dirty"] else "clean",
+        flush=True,
+    )
     script("scripts/health_check.py")
     return {**data, "healthy": True}
 
 
 def checkpoint(task, event="status", evidence=""):
-    data = execute(sys.executable, "-B", "scripts/checkpoint.py", task, event, "--", evidence,
-                   capture=True)
+    data = execute(
+        sys.executable,
+        "-B",
+        "scripts/checkpoint.py",
+        task,
+        event,
+        "--",
+        evidence,
+        capture=True,
+    )
     return parse_checkpoint(TaskId(task), json.loads(data))
 
 
@@ -106,8 +148,18 @@ def record(task):
 def task_summary(task):
     result = guidance(record(task), checkpoint(task))
     result["title"] = result["record"].partition("\n")[0].lstrip("# ")
-    return {key: result[key] for key in ("id", "title", "stage", "group", "next", "outcome",
-                                          "checkpoint_present")}
+    return {
+        key: result[key]
+        for key in (
+            "id",
+            "title",
+            "stage",
+            "group",
+            "next",
+            "outcome",
+            "checkpoint_present",
+        )
+    }
 
 
 def task_rows(details=False):
@@ -116,12 +168,19 @@ def task_rows(details=False):
     for path in sorted(TASKS.glob("*.md")):
         task = path.stem
         if ID.fullmatch(task):
-            yield guidance(record(task), checkpoint(task)) if details else task_summary(task)
+            yield (
+                guidance(record(task), checkpoint(task))
+                if details
+                else task_summary(task)
+            )
 
 
 def list_tasks(include_all=False):
-    rows = [row for row in task_rows()
-            if include_all or row["group"] not in {"accepted", "delivered"}]
+    rows = [
+        row
+        for row in task_rows()
+        if include_all or row["group"] not in {"accepted", "delivered"}
+    ]
     for row in rows:
         print(row["id"], row["group"], row["title"])
     return rows
@@ -130,7 +189,11 @@ def list_tasks(include_all=False):
 def task_command(action, task, *values):
     path = record(task)
     if action == "create" or action in EVENTS:
-        if len(values) != 1 or not values[0].strip() or len(values[0].splitlines()) != 1:
+        if (
+            len(values) != 1
+            or not values[0].strip()
+            or len(values[0].splitlines()) != 1
+        ):
             usage()
     elif values or action not in {"show", "next", "handoff"}:
         usage()
@@ -144,7 +207,9 @@ def task_command(action, task, *values):
         return {"id": task, "stage": "ready", "path": path.relative_to(ROOT).as_posix()}
     if not path.is_file():
         raise ValueError("Missing task " + task)
-    state = checkpoint(task, action, values[0]) if action in EVENTS else checkpoint(task)
+    state = (
+        checkpoint(task, action, values[0]) if action in EVENTS else checkpoint(task)
+    )
     result = guidance(path, state)
     if action in {"show", "handoff"}:
         print(result["record"])
@@ -170,7 +235,11 @@ def add_task(title):
     reserved = set(re.findall(r"\bP0-[0-9]{3}\b", backlog))
     for number in range(1, 1000):
         task = short_id(str(number))
-        if task not in reserved and not record(task).exists() and not (ROOT / "scratch/runs" / task).exists():
+        if (
+            task not in reserved
+            and not record(task).exists()
+            and not (ROOT / "scratch/runs" / task).exists()
+        ):
             return task_command("create", task, title)
     raise ValueError("P0 queue full. Use ws task create with an unused full ID.")
 
@@ -182,47 +251,88 @@ def daily_plan(tasks):
     for task in tasks:
         row = task_summary(task)
         groups[row["group"]].append(f"- {task} {row['title']} — {row['next']}")
-    from datetime import date
-    print("# Daily plan", date.today())
+    from datetime import datetime
+
+    today = datetime.now().astimezone().date()
+    print("# Daily plan", today)
     for stage, lines in groups.items():
         if lines:
             print("##", stage)
             print(*lines, sep="\n")
-    return {"date": date.today().isoformat(), "groups": groups}
+    return {"date": today.isoformat(), "groups": groups}
 
 
 def workspace_dirty():
     # A shared Windows/WSL index can report a size change for identical normalized text.
     for flags in (("--cached",), ()):
-        result = subprocess.run(["git", "-c", "core.safecrlf=false", "diff", "--quiet",
-                                 "--no-ext-diff", "--no-textconv", *flags], cwd=ROOT,
-                                capture_output=True)
+        result = subprocess.run(
+            [
+                "git",
+                "-c",
+                "core.safecrlf=false",
+                "diff",
+                "--quiet",
+                "--no-ext-diff",
+                "--no-textconv",
+                *flags,
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            check=False,
+        )
         if result.returncode == 1:
             return True
         result.check_returncode()
-    return bool(execute("git", "ls-files", "-z", "--others", "--exclude-standard", capture=True))
+    return bool(
+        execute("git", "ls-files", "-z", "--others", "--exclude-standard", capture=True)
+    )
 
 
 def context():
     caller = Path(os.environ.get("WS_CALLER") or os.getcwd())
-    result = subprocess.run(["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
-                            capture_output=True, text=True, encoding="utf8")
+    result = subprocess.run(
+        ["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        encoding="utf8",
+        check=False,
+    )
     repo = Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
     registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
-    projects = re.findall(r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$", registry, re.M)
+    projects = re.findall(
+        r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$", registry, re.MULTILINE
+    )
     active = next((p for p in projects if repo == ROOT / p), None)
-    kind = "registered" if active else "workspace" if repo == ROOT else "unregistered" if repo else "outside"
-    return {"workspace": str(ROOT), "kind": kind, "project": active, "projects": projects,
-            "repository": str(repo) if repo else None,
-            "branch": execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True),
-            "revision": execute("git", "rev-parse", "HEAD", capture=True),
-            "dirty": workspace_dirty()}
+    kind = (
+        "registered"
+        if active
+        else "workspace"
+        if repo == ROOT
+        else "unregistered"
+        if repo
+        else "outside"
+    )
+    return {
+        "workspace": str(ROOT),
+        "kind": kind,
+        "project": active,
+        "projects": projects,
+        "repository": str(repo) if repo else None,
+        "branch": execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True),
+        "revision": execute("git", "rev-parse", "HEAD", capture=True),
+        "dirty": workspace_dirty(),
+    }
 
 
 def dashboard():
     data = context()
-    health = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/health_check.py")],
-                            cwd=ROOT, capture_output=True, text=True)
+    health = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "scripts/health_check.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     data["healthy"] = health.returncode == 0
     stages = [row["group"] for row in task_rows()]
     data["tasks"] = {stage: stages.count(stage) for stage in GROUPS}
@@ -231,20 +341,36 @@ def dashboard():
     label = "Passing" if data["healthy"] else "Needs attention (ws doctor)"
     if color:
         label = ("\033[32m" if data["healthy"] else "\033[31m") + label + "\033[0m"
-    print(f"Workspace  {ROOT.name}   {data['branch']}   {data['revision'][:7]}",
-          "dirty" if data["dirty"] else "clean")
+    print(
+        f"Workspace  {ROOT.name}   {data['branch']}   {data['revision'][:7]}",
+        "dirty" if data["dirty"] else "clean",
+    )
     print("Health    ", label)
-    print("Context   ", data["kind"], data["project"] or (data["repository"] if data["kind"] == "unregistered" else ""))
-    print(f"Projects   {len(data['projects'])} registered   Decisions   {data['decisions']}")
-    print("Tasks     ", "   ".join(f"{n} {stage}" for stage, n in data["tasks"].items() if n) or "none")
+    print(
+        "Context   ",
+        data["kind"],
+        data["project"]
+        or (data["repository"] if data["kind"] == "unregistered" else ""),
+    )
+    print(
+        f"Projects   {len(data['projects'])} registered   Decisions   {data['decisions']}"
+    )
+    print(
+        "Tasks     ",
+        "   ".join(f"{n} {stage}" for stage, n in data["tasks"].items() if n) or "none",
+    )
     print("Usage: ws morning | ws tasks | ws projects | ws recall QUERY | ws help")
     return data
 
 
 def maintenance_projects():
     registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
-    projects = re.findall(r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
-                          r"    default_branch: ([\w][-\w./]*)$", registry, re.M | re.ASCII)
+    projects = re.findall(
+        r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
+        r"    default_branch: ([\w][-\w./]*)$",
+        registry,
+        re.MULTILINE | re.ASCII,
+    )
     return [(".", "origin", "main"), *projects]
 
 
@@ -257,11 +383,17 @@ def main(args):
         return dashboard()
     if args[0] in ("map", "impact") or args[:2] == ["check", "--changed"]:
         from impact import inspect
+
         if context()["kind"] != "workspace":
             raise ValueError("Run workspace impact checks from the workspace checkout")
         options = args[2:] if args[0] == "check" else args[1:]
-        if options and not (args[0] == "map" and len(options) == 1
-                            or args[0] != "map" and len(options) == 2 and options[0] == "--base"):
+        if options and not (
+            args[0] == "map"
+            and len(options) == 1
+            or args[0] != "map"
+            and len(options) == 2
+            and options[0] == "--base"
+        ):
             usage()
         report = inspect(ROOT, args[0], options[-1] if options else None)
         for key, value in report.items():
@@ -269,9 +401,16 @@ def main(args):
         return report
     if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
         from native import native
+
         if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
             usage()
-        report = native(ROOT, context(), args[0], args[2] if len(args) == 3 else None)
+        report = native(
+            ROOT,
+            context(),
+            args[0],
+            args[2] if len(args) == 3 else None,
+            verbose=not JSON_MODE,
+        )
         print(report["target"], args[0], report["status"])
         for item in report["checks"]:
             print(item["status"], *item["command"])
@@ -288,9 +427,16 @@ def main(args):
         case ["commands"]:
             for key in COMMANDS:
                 print(key, *COMMANDS[key])
-            return {"commands": catalog(), "events": sorted(EVENTS), "stages": NEXT, "groups": GROUPS}
+            return {
+                "commands": catalog(),
+                "events": sorted(EVENTS),
+                "stages": NEXT,
+                "groups": GROUPS,
+            }
         case ["deliver"]:
-            skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(encoding="utf8")
+            skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(
+                encoding="utf8"
+            )
             print(skill)
             return {"skill": "deliver", "instructions": skill}
         case ["version" | "--version"]:
@@ -307,14 +453,28 @@ def main(args):
             return data
         case ["housekeeping"] | ["housekeeping", "--remote"]:
             from housekeeping import report
-            execute(sys.executable, "-B", str(ROOT / "scripts/health_check.py"), capture=True)
-            return report(ROOT, maintenance_projects(), accepted, "--remote" in args, task_rows(True))
+
+            execute(
+                sys.executable,
+                "-B",
+                str(ROOT / "scripts/health_check.py"),
+                capture=True,
+            )
+            return report(
+                ROOT,
+                maintenance_projects(),
+                accepted,
+                "--remote" in args,
+                task_rows(True),
+            )
         case ["debt"]:
             from debt import summary
+
             return summary(ROOT, context()["projects"])
         case ["doctor"]:
             from action_checks import warnings_for
             from maintenance import gh_status, git_warnings, record_warnings
+
             print("Python", sys.version.split()[0], flush=True)
             execute("git", "--version")
             print(gh_status(), flush=True)
@@ -334,21 +494,38 @@ def main(args):
                 execute(sys.executable, "-B", "-X", "utf8", __file__, *args)
                 return
             from combine import combine
+
             combine(ROOT, base, left, right)
         case ["plan", *tasks]:
             return daily_plan([short_id(task) for task in tasks])
         case ["recall", query]:
             if not query.strip() or len(query.splitlines()) != 1:
                 usage()
-            execute("git", "grep", "--untracked", "--no-color", "-n", "-i", "-F",
-                    "-e", query, "--", "knowledge/*.md")
+            execute(
+                "git",
+                "grep",
+                "--untracked",
+                "--no-color",
+                "-n",
+                "-i",
+                "-F",
+                "-e",
+                query,
+                "--",
+                "knowledge/*.md",
+            )
         case ["remote", task, revision]:
-            if not PHASE_ID.fullmatch(task) or not re.fullmatch("[a-f0-9]{40}", revision):
+            if not PHASE_ID.fullmatch(task) or not re.fullmatch(
+                "[a-f0-9]{40}", revision
+            ):
                 usage()
             if revision != execute("git", "rev-parse", "HEAD", capture=True):
                 raise ValueError("Revision changed. Review the current commit.")
-            raw = subprocess.check_output(["git", "show", f"{revision}:tasks/{task}.md"], cwd=ROOT,
-                                          stderr=subprocess.PIPE if JSON_MODE else None)
+            raw = subprocess.check_output(
+                ["git", "show", f"{revision}:tasks/{task}.md"],
+                cwd=ROOT,
+                stderr=subprocess.PIPE if JSON_MODE else None,
+            )
             title = raw.partition(b"\n")[0].decode("utf8").rstrip("\r")
             if not title.startswith("# ") or not title[2:].strip():
                 raise ValueError("Missing task heading")
@@ -385,12 +562,19 @@ def run():
         if JSON_MODE and error.stdout:
             print(error.stdout, file=sys.stderr)
         if error.stderr:
-            print(error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes)
-                  else error.stderr, file=sys.stderr)
+            print(
+                error.stderr.decode(errors="replace")
+                if isinstance(error.stderr, bytes)
+                else error.stderr,
+                file=sys.stderr,
+            )
         elif CURRENT[:1] == ["recall"]:
             print("No matching knowledge notes.", file=sys.stderr)
         elif CURRENT[:1] in (["doctor"], ["status"], ["housekeeping"]):
-            print("Check the registry and restore missing clones. See README.md.", file=sys.stderr)
+            print(
+                "Check the registry and restore missing clones. See README.md.",
+                file=sys.stderr,
+            )
     except (OSError, ValueError) as error:
         print(f"ws: {error}", file=sys.stderr)
     except SystemExit as error:
@@ -407,8 +591,19 @@ if __name__ == "__main__":
             code, data = run()
         if data is None and not code:
             data = {"output": out.getvalue().strip()}
-        print(json.dumps({"schema": 1, "ok": code == 0, "code": code, "data": data,
-                          "error": (out.getvalue() + err.getvalue()).strip() if code else None}))
+        print(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "ok": code == 0,
+                    "code": code,
+                    "data": data,
+                    "error": (out.getvalue() + err.getvalue()).strip()
+                    if code
+                    else None,
+                }
+            )
+        )
     else:
         code, _ = run()
     sys.exit(code)

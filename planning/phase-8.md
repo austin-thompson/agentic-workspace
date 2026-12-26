@@ -8,7 +8,7 @@ Proposed 2026-12-24. The planning task covers this design and extensible phase I
 
 A contributor entering an unfamiliar repository can locate a change, check it locally, correct a precise failure and reproduce the integration result without reading every file or loading the whole test log. Measure the first useful outcome with one workspace change and one deliberately broken fixture.
 
-Keep each repository independently runnable. Its maintainers own types, dependencies, tests and native verification commands. The workspace owns discovery, selection and reporting. Preserve the [workspace contract](../docs/workspace-contract.md), [existing checks](../docs/verification.md) and [shallow dependency guidance](../knowledge/preferences/2026-12-22-shallow-dependencies.md).
+Keep each repository independently runnable. Its maintainers own types, dependencies, tests and native verification commands. The workspace owns discovery, selection and reporting. Preserve the [workspace contract](../docs/workspace-contract.md), [existing checks](../docs/verification.md) and [shallow dependency guidance](../knowledge/preferences/PREF-002-shallow-dependencies.md).
 
 ## Verification tiers
 
@@ -70,7 +70,7 @@ Prefer native compilers and analyzers. Type public interfaces, model absence exp
 
 Use directories for domains and filenames for responsibilities. Follow native conventions such as Python `test_pricing.py` and Go `pricing_test.go`. Retain stable task IDs and use `ws tasks` for titles. Rename during relevant changes when the navigation benefit justifies migration. Enforce observable boundaries such as disallowed imports independently of filenames.
 
-Keep the [skill invocation policy](../knowledge/decisions/2026-12-24-skill-invocation.md). Keep maps on demand, omit private and generated trees and derive entries from paths, symbols, imports and existing documentation. Label inferred relationships. Preserve the distinction between source characters and measured model tokens.
+Keep the [skill invocation policy](../knowledge/decisions/DEC-003-skill-invocation.md). Keep maps on demand, omit private and generated trees and derive entries from paths, symbols, imports and existing documentation. Label inferred relationships. Preserve the distinction between source characters and measured model tokens.
 
 | Interface | Contract |
 | --- | --- |

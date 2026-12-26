@@ -1,9 +1,10 @@
 """Workspace-only impact estimates. Dynamic edges remain unknown."""
+
 import ast
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from native import execute
 
@@ -14,7 +15,11 @@ def git(root, *args):
 
 def changes(root, base=None):
     files = set()
-    commands = [["diff", "--cached"], ["diff"], ["ls-files", "--others", "--exclude-standard"]]
+    commands = [
+        ["diff", "--cached"],
+        ["diff"],
+        ["ls-files", "--others", "--exclude-standard"],
+    ]
     if base:
         if len(base) != 40 or any(c not in "0123456789abcdef" for c in base):
             raise ValueError("Expected full base SHA")
@@ -25,9 +30,27 @@ def changes(root, base=None):
     for cmd in commands:
         if cmd[0] == "diff":
             cmd.extend(["--no-renames", "--name-only", "--no-ext-diff"])
-        files.update(os.fsdecode(name) for name in git(root, *cmd, "-z", "--").split(b"\0") if name)
-    hidden = {"private", "scratch", "repo", "worktrees", "local", "generated", "build", "dist"}
-    return sorted({name if not hidden.intersection(name.split("/")) else "<excluded>" for name in files})
+        files.update(
+            os.fsdecode(name)
+            for name in git(root, *cmd, "-z", "--").split(b"\0")
+            if name
+        )
+    hidden = {
+        "private",
+        "scratch",
+        "repo",
+        "worktrees",
+        "local",
+        "generated",
+        "build",
+        "dist",
+    }
+    return sorted(
+        {
+            name if not hidden.intersection(name.split("/")) else "<excluded>"
+            for name in files
+        }
+    )
 
 
 def graph(root):
@@ -43,8 +66,10 @@ def graph(root):
                     imports.update(a.name for a in node.names)
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     imports.add(node.module)
-    return {key: sorted(other for other in result if Path(other).stem in names)
-            for key, names in result.items()}
+    return {
+        key: sorted(other for other in result if Path(other).stem in names)
+        for key, names in result.items()
+    }
 
 
 def consumers(edges, files):
@@ -69,7 +94,11 @@ def inspect(root, action, arg=None):
         if action == "map":
             raise ValueError("Map discovery failed") from error
         paths = []
-        report.update(files=[], consumers=[], uncertainty="Discovery failed or baseline unavailable")
+        report.update(
+            files=[],
+            consumers=[],
+            uncertainty="Discovery failed or baseline unavailable",
+        )
     report["selection"] = ["full"]
     report["reason"] = "Static imports omit dynamic calls and subprocesses"
     if paths == ["scripts/task_state.py"] and (root / paths[0]).is_file():
@@ -77,8 +106,11 @@ def inspect(root, action, arg=None):
     if action == "impact":
         return report
     for name in report["selection"]:
-        cmd = ([sys.executable, "-B", "tests/integration/verify.py", "full"] if name == "full"
-               else [sys.executable, "-B", "tests/phase_probe.py", paths[0]])
+        cmd = (
+            [sys.executable, "-B", "tests/integration/verify.py", "full"]
+            if name == "full"
+            else [sys.executable, "-B", "tests/phase_probe.py", paths[0]]
+        )
         result = execute(root, cmd)
         report["checks"].append(result)
         if result["status"] != "passed":

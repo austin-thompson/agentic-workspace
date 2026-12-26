@@ -1,4 +1,5 @@
 """Explicit native checks for trusted local checkouts. Never evaluate repository metadata."""
+
 import json
 import os
 import subprocess
@@ -18,8 +19,12 @@ def load_checks(root):
     if path.resolve() != path:
         raise ValueError("Unsafe checks configuration")
     data = json.loads(path.read_text(encoding="utf8"))
-    if (not isinstance(data, dict) or type(data.get("schema")) is not int
-            or data["schema"] != 1 or not isinstance(data.get("projects"), dict)):
+    if (
+        not isinstance(data, dict)
+        or type(data.get("schema")) is not int
+        or data["schema"] != 1
+        or not isinstance(data.get("projects"), dict)
+    ):
         raise ValueError("Invalid checks schema")
     return data["projects"]
 
@@ -28,16 +33,22 @@ def expand(cmd):
     return [TOKENS[part]() if part in TOKENS else part for part in cmd]
 
 
-def execute(cwd, cmd):
+def execute(cwd, cmd, verbose=False):
     result = {"command": [Path(cmd[0]).name, *cmd[1:]], "code": None}
     try:
         proc = subprocess.run(cmd, cwd=cwd, capture_output=True, check=False)
     except OSError:
         return dict(result, status="unavailable")
-    return dict(result, code=proc.returncode, status="failed" if proc.returncode else "passed")
+    if verbose and proc.returncode:
+        for stream in (proc.stdout, proc.stderr):
+            if stream:
+                sys.stderr.write(stream.decode(errors="replace"))
+    return dict(
+        result, code=proc.returncode, status="failed" if proc.returncode else "passed"
+    )
 
 
-def native(root, context, action, project=None):
+def native(root, context, action, project=None, verbose=False):
     if project is None:
         if context["kind"] == "workspace":
             project = "."
@@ -55,7 +66,11 @@ def native(root, context, action, project=None):
     base = root if project == "." else root / "repo" / project
     sub = specs.get("cwd")
     if sub:
-        if not isinstance(sub, str) or Path(sub).is_absolute() or ".." in Path(sub).parts:
+        if (
+            not isinstance(sub, str)
+            or Path(sub).is_absolute()
+            or ".." in Path(sub).parts
+        ):
             raise ValueError("Unsafe check working directory")
         cwd = base / sub
     else:
@@ -63,14 +78,17 @@ def native(root, context, action, project=None):
     if cwd.resolve() != cwd or not cwd.is_dir() or not (base / ".git").exists():
         return dict(report, status="unavailable", code=1)
     use_venv = bool(specs.get("venv"))
-    for name in (ACTIONS if action == "check" else (action,)):
+    for name in ACTIONS if action == "check" else (action,):
         for raw in specs.get(name, []):
             cmd = expand(raw)
             if use_venv and (cwd / ".venv").is_dir() and cmd[0] != "mypy":
                 folder = cwd / ".venv" / ("Scripts" if os.name == "nt" else "bin")
                 tool = "python" if cmd[0] == sys.executable else cmd[0]
-                cmd = [str(folder / (tool + (".exe" if os.name == "nt" else ""))), *cmd[1:]]
-            entry = execute(cwd, cmd)
+                cmd = [
+                    str(folder / (tool + (".exe" if os.name == "nt" else ""))),
+                    *cmd[1:],
+                ]
+            entry = execute(cwd, cmd, verbose=verbose)
             report["checks"].append(dict(entry, check=name))
             if entry["status"] != "passed":
                 return dict(report, code=entry["code"] or 127, status=entry["status"])

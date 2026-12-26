@@ -1,4 +1,5 @@
 """Offline advisory checks for the workspace's block-style YAML conventions."""
+
 import re
 
 USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*['"]?([^'"\s#]+)['"]?\s*(?:#(.*))?$""")
@@ -9,11 +10,18 @@ def weekly_updates(body):
     # Keep the directory and schedule scoped to the same update entry.
     entries = re.split(r"(?m)^\s*-\s+package-ecosystem:\s*", body)
     for entry in entries[1:]:
-        lines = [line.partition("#")[0].strip().replace('"', "").replace("'", "")
-                 for line in entry.splitlines()]
-        if (lines and lines[0] == "github-actions" and "directory: /" in lines
-                and "schedule:" in lines and "interval: weekly" in lines
-                and "open-pull-requests-limit: 0" not in lines):
+        lines = [
+            line.partition("#")[0].strip().replace('"', "").replace("'", "")
+            for line in entry.splitlines()
+        ]
+        if (
+            lines
+            and lines[0] == "github-actions"
+            and "directory: /" in lines
+            and "schedule:" in lines
+            and "interval: weekly" in lines
+            and "open-pull-requests-limit: 0" not in lines
+        ):
             return True
     return False
 
@@ -67,12 +75,21 @@ def missing_tag_trigger(body):
 def warnings_for(repo):
     repo = repo.resolve()  # Windows temporary directories can use short aliases.
     github = repo / ".github"
-    workflows = sorted(p for p in (github / "workflows").glob("*")
-                       if p.suffix in {".yaml", ".yml"} and p.is_file())
+    workflows = sorted(
+        p
+        for p in (github / "workflows").glob("*")
+        if p.suffix in {".yaml", ".yml"} and p.is_file()
+    )
     if not workflows:
         return
-    config = next((p for p in (github / "dependabot.yml", github / "dependabot.yaml")
-                   if p.is_file()), github / "dependabot.yml")
+    config = next(
+        (
+            p
+            for p in (github / "dependabot.yml", github / "dependabot.yaml")
+            if p.is_file()
+        ),
+        github / "dependabot.yml",
+    )
     for path in [config, *workflows]:
         label = path.relative_to(repo).as_posix()
         if not path.resolve().is_relative_to(repo):

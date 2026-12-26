@@ -1,9 +1,10 @@
 """Verify workspace layout, Git boundaries, ignore rules and registered clones."""
+
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -55,6 +56,7 @@ def git(cwd, *args):
         text=True,
         encoding="utf8",
         errors="replace",
+        check=False,
     )
 
 
@@ -95,23 +97,42 @@ def main():
         if not m_path:
             fail("Registry path")
         project = m_path.group(1)
-        m_remote = (re.fullmatch(r"    remote: ([a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i + 1])
-                    if i + 1 < len(rows) else None)
+        m_remote = (
+            re.fullmatch(r"    remote: ([a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i + 1])
+            if i + 1 < len(rows)
+            else None
+        )
         if not m_remote:
             fail("Registry remote")
         remote = m_remote.group(1)
-        m_branch = (re.fullmatch(r"    default_branch: ([a-zA-Z0-9_][-a-zA-Z0-9._/]*)", rows[i + 2])
-                    if i + 2 < len(rows) else None)
+        m_branch = (
+            re.fullmatch(
+                r"    default_branch: ([a-zA-Z0-9_][-a-zA-Z0-9._/]*)", rows[i + 2]
+            )
+            if i + 2 < len(rows)
+            else None
+        )
         if not m_branch:
             fail("Registry branch")
         branch = m_branch.group(1)
-        if git(ROOT, "check-ref-format", f"refs/remotes/{remote}/{branch}").returncode != 0:
+        if (
+            git(ROOT, "check-ref-format", f"refs/remotes/{remote}/{branch}").returncode
+            != 0
+        ):
             fail("Invalid tracking ref")
         check_root(project)
         if git(ROOT / project, "remote", "get-url", remote).returncode != 0:
             fail(f"{project} remote")
-        if git(ROOT / project, "show-ref", "--verify", "--quiet",
-               f"refs/remotes/{remote}/{branch}").returncode != 0:
+        if (
+            git(
+                ROOT / project,
+                "show-ref",
+                "--verify",
+                "--quiet",
+                f"refs/remotes/{remote}/{branch}",
+            ).returncode
+            != 0
+        ):
             fail(f"{project} missing {remote}/{branch}")
         print(f"OK {project} ({remote}/{branch})")
     print("OK workspace layout and Git boundaries")

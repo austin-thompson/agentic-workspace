@@ -11,4 +11,4 @@ Review the complete body of work across the target branch diff, local edits and 
 - Find and remove leftovers from previous attempts, such as unused scaffolds, stale comments, temporary fixtures or debug hooks.
 - Find shortcuts taken during implementation and replace them with proper, durable solutions.
 
-When closing a feature or PR, or when invoked directly to simplify local work, apply reversible in-scope simplifications directly, rerun relevant verification checks and report what was simplified, removed or deferred. When run as part of a read-only audit, report simplification findings with file, impact and minimal repairs without editing files.
+When closing a feature or PR, or when invoked directly to simplify local work, run deterministic lint/type checks (`ws lint`, `ws types`) first so mechanical formatting and import noise are already clear, then apply reversible in-scope simplifications directly, rerun relevant verification checks and report what was simplified, removed or deferred. When run as part of a read-only audit, report simplification findings with file, impact and minimal repairs without editing files.

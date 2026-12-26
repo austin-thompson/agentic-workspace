@@ -20,7 +20,7 @@ Group modules by domain and name files for their responsibility. Follow local
 test conventions such as test_pricing.py and pricing_test.go. Use stable IDs
 for task records and `ws tasks` for titles. For workspace skills, use lowercase
 letters, digits and single hyphens. Match the directory and front matter name.
-Run `ws doctor` for the inventory and follow the [invocation policy](../knowledge/decisions/2026-12-24-skill-invocation.md).
+Run `ws doctor` for the inventory and follow the [invocation policy](../knowledge/decisions/DEC-003-skill-invocation.md).
 
 ## Standalone checks
 
@@ -43,5 +43,8 @@ a lockfile, rustfmt and Clippy. Supply dependencies separately.
 Record the command in the project README and run it from a disposable copy
 without the workspace. Verify a failing control and recovery. Add an
 appropriate input contract, dependency check and regression record as the
-project grows. Keep tool configuration and CI in the project. Adding a
-registry entry alone does not enable workspace execution.
+project grows. Keep tool configuration and CI in the project. When enabling
+`ws lint`, `ws types` or `ws test` for the project, verify its entry in
+[config/checks.json](../config/checks.json) matches the repository's native CI
+lint, type and test commands. Adding a registry entry alone does not enable
+workspace execution.

@@ -1,10 +1,11 @@
 """Read-only maintenance hints based on local refs and explicit record fields."""
-from datetime import date
+
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+from datetime import date, datetime
 
 
 def _find_executable(name, path=None):
@@ -23,39 +24,69 @@ def gh_status(path=None):
     gh = _find_executable("gh", path=path)
     if not gh:
         return "gh not installed (optional, for hosted PR workflows)"
-    stripped = {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
-                "GITHUB_ENTERPRISE_TOKEN", "GH_HOST"}
+    stripped = {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "GH_ENTERPRISE_TOKEN",
+        "GITHUB_ENTERPRISE_TOKEN",
+        "GH_HOST",
+    }
     env = {k: v for k, v in os.environ.items() if k.upper() not in stripped}
     env.update(GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1")
     try:
         with tempfile.TemporaryDirectory(prefix="ws-gh-") as tmp:
             env["GH_CONFIG_DIR"] = os.path.join(tmp, "gh")
-            result = subprocess.run([gh, "--version"], capture_output=True, text=True,
-                                    encoding="utf8", errors="replace", env=env,
-                                    stdin=subprocess.DEVNULL, timeout=5)
+            result = subprocess.run(
+                [gh, "--version"],
+                capture_output=True,
+                text=True,
+                encoding="utf8",
+                errors="replace",
+                env=env,
+                stdin=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
     except (OSError, subprocess.SubprocessError):
         result = None
-    line = (next((s.strip() for s in result.stdout.splitlines() if s.strip()), "")
-            if result and result.returncode == 0 and result.stdout else "")
-    return line or "WARN gh on PATH failed --version (optional, for hosted PR workflows)"
+    line = (
+        next((s.strip() for s in result.stdout.splitlines() if s.strip()), "")
+        if result and result.returncode == 0 and result.stdout
+        else ""
+    )
+    return (
+        line or "WARN gh on PATH failed --version (optional, for hosted PR workflows)"
+    )
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "--no-optional-locks", *args], cwd=repo, check=True,
-                          capture_output=True).stdout.decode("utf8", "replace")
+    return subprocess.run(
+        ["git", "--no-optional-locks", *args], cwd=repo, check=True, capture_output=True
+    ).stdout.decode("utf8", "replace")
 
 
 def git_warnings(repo, target):
     try:
-        refs = git(repo, "for-each-ref", "--format=%(refname:short) %(upstream:trackshort)",
-                   "refs/heads")
+        refs = git(
+            repo,
+            "for-each-ref",
+            "--format=%(refname:short) %(upstream:trackshort)",
+            "refs/heads",
+        )
         for line in refs.splitlines():
             if line.endswith(" <>"):
                 yield f"branch {line[:-3]} diverged from its upstream"
 
         ref = "refs/remotes/" + target
-        merged = set(git(repo, "for-each-ref", "--merged=" + ref,
-                         "--format=%(refname)", "refs/heads").splitlines())
+        merged = set(
+            git(
+                repo,
+                "for-each-ref",
+                "--merged=" + ref,
+                "--format=%(refname)",
+                "refs/heads",
+            ).splitlines()
+        )
         try:
             listing = git(repo, "worktree", "list", "--porcelain", "-z")
         except subprocess.CalledProcessError as error:
@@ -67,13 +98,33 @@ def git_warnings(repo, target):
         for tree in trees[1:]:
             for field in tree.split("\0"):
                 branch = field.removeprefix("branch ")
-                if branch in merged and branch != "refs/heads/" + target.split("/", 1)[1]:
+                if (
+                    branch in merged
+                    and branch != "refs/heads/" + target.split("/", 1)[1]
+                ):
                     name = branch.removeprefix("refs/heads/")
                     yield f"linked worktree {name} is contained in {target}. Check local edits before cleanup"
 
         # Compare only paths that changed upstream relative to the checked-out commit.
-        diff = ("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "-z")
-        raw = git(repo, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", "HEAD", ref, "--")
+        diff = (
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+            "--name-only",
+            "-z",
+        )
+        raw = git(
+            repo,
+            "diff",
+            "--raw",
+            "--no-abbrev",
+            "--no-renames",
+            "-z",
+            "HEAD",
+            ref,
+            "--",
+        )
         fields = raw.split("\0")
         entries = {}
         for header, name in zip(fields[::2], fields[1::2]):
@@ -88,13 +139,20 @@ def git_warnings(repo, target):
         staged_diff = set(git(repo, *diff, "--cached", ref, "--").split("\0"))
         # Never suggest discarding a distinct staged version.
         matches = changed - different - (staged & staged_diff)
-        untracked = set(git(repo, "ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+        untracked = set(
+            git(repo, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
+        )
         matches -= untracked
         for name in (changed & untracked) - staged:
             mode, blob, status = entries[name]
             path = repo / name
-            if (status != "A" or mode != "100644" or path.resolve() != path
-                    or not path.is_file() or path.stat().st_size > 1048576):
+            if (
+                status != "A"
+                or mode != "100644"
+                or path.resolve() != path
+                or not path.is_file()
+                or path.stat().st_size > 1048576
+            ):
                 continue
             if git(repo, "hash-object", "--no-filters", "--", name).strip() == blob:
                 matches.add(name)
@@ -115,15 +173,23 @@ def record_warnings(root, accepted):
                 if path.resolve() != path:
                     continue
                 body = path.read_text(encoding="utf8")
-                complete = re.search(r"^Status: (complete|accepted|done)\s*$", body, re.I | re.M)
-                if folder == "tasks" and path.with_name(path.stem + "-handoff.md").is_file():
-                    if complete or accepted(path.stem):
-                        yield f"{label[:-3]}-handoff.md remains after completion. Retire or reassign it"
-                        continue
+                complete = re.search(
+                    r"^Status: (complete|accepted|done)\s*$",
+                    body,
+                    re.IGNORECASE | re.MULTILINE,
+                )
+                if (
+                    folder == "tasks"
+                    and path.with_name(path.stem + "-handoff.md").is_file()
+                    and (complete or accepted(path.stem))
+                ):
+                    yield f"{label[:-3]}-handoff.md remains after completion. Retire or reassign it"
+                    continue
                 if complete:
                     continue
-                for value in re.findall(r"^Review by: ([^\n]*)", body, re.M):
-                    if date.fromisoformat(value.strip()) < date.today():
+                today = datetime.now().astimezone().date()
+                for value in re.findall(r"^Review by: ([^\n]*)", body, re.MULTILINE):
+                    if date.fromisoformat(value.strip()) < today:
                         yield f"{label} overdue for review since {value.strip()}"
             except ValueError:
                 yield f"{label} check review date (YYYY-MM-DD) or task state"
