@@ -1,4 +1,4 @@
-"""Advisory P8-002 experiment. Run from a trusted workspace root under Linux."""
+"""Focused phase-grammar probe invoked by `ws check --changed` for `scripts/task_state.py`."""
 
 import json
 import subprocess
@@ -25,7 +25,7 @@ def probe(paths, python=sys.executable):
         "skipped": ["full"] if focused else ["phase probe"],
         "code": None,
     }
-    cmd = ["bash", "scripts/verify.sh", "full"]
+    cmd = [python, "-B", "tests/integration/verify.py", "full"]
     if focused:
         for path, marker in [(TEST, "def task_contract("), (PARSER, "_PHASE =")]:
             try:
@@ -45,7 +45,7 @@ def probe(paths, python=sys.executable):
         code=proc.returncode, status="failed" if proc.returncode else "passed"
     )
     if proc.returncode:
-        result["reproduce"] = "bash scripts/verify.sh full"
+        result["reproduce"] = "python -B tests/integration/verify.py full"
         result["reason"] = "Inspect native output locally"
         reasons = {b"P08-001": "accepted P08-001", b"P12345-987": "rejected P12345-987"}
         if focused and proc.stderr.strip() in reasons:
@@ -53,7 +53,7 @@ def probe(paths, python=sys.executable):
                 path=PARSER,
                 line=line,
                 reason=reasons[proc.stderr.strip()],
-                reproduce="python3 -B tests/phase_probe.py " + PARSER,
+                reproduce="python -B tests/phase_probe.py " + PARSER,
             )
     return result
 

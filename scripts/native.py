@@ -7,25 +7,23 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASH = os.environ.get("WORKSPACE_BASH", "bash")
+from ws_io import require_safe_path, require_schema_v1
+
 ACTIONS = ("lint", "types", "test")
-TOKENS = {"$BASH": lambda: BASH, "$PYTHON": lambda: sys.executable}
+TOKENS = {"$PYTHON": lambda: sys.executable}
 
 
 def load_checks(root):
     path = root / "config/checks.json"
     if not path.is_file():
         return {}
-    if path.resolve() != path:
-        raise ValueError("Unsafe checks configuration")
-    data = json.loads(path.read_text(encoding="utf8"))
-    if (
-        not isinstance(data, dict)
-        or type(data.get("schema")) is not int
-        or data["schema"] != 1
-        or not isinstance(data.get("projects"), dict)
-    ):
-        raise ValueError("Invalid checks schema")
+    require_safe_path(path, "Unsafe checks configuration")
+    data = require_schema_v1(
+        json.loads(path.read_text(encoding="utf8")),
+        "Invalid checks schema",
+        required_field="projects",
+        field_type=dict,
+    )
     return data["projects"]
 
 

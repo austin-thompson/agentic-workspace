@@ -1,6 +1,9 @@
 """Generate concise, human-friendly 1-screen PR Briefs for non-trivial PRs."""
 
+from pathlib import Path
 from typing import Any
+
+from ws_io import git_run
 
 _HIGH_RISK_PREFIXES = (
     ".github/",
@@ -48,7 +51,7 @@ def render_pr_brief(
     title: str,
     summary_bullets: list[str],
     changed_files: list[str],
-    checks: list[dict[str, Any]],
+    checks: list[dict[str, Any]] | None = None,
     risks: list[str] | None = None,
 ) -> str:
     """Render a compact 1-screen Markdown PR Brief with terminal-friendly table spacing."""
@@ -65,16 +68,53 @@ def render_pr_brief(
             lines.append("| | |")
         lines.append(f"| **{tier}** | `{path}` |")
 
-    lines.extend(["", "### Verification", "", "| Check | Status |", "| --- | --- |"])
-    for idx, item in enumerate(checks):
-        if idx > 0:
-            lines.append("| | |")
-        name = str(item.get("name") or item.get("check") or "check")
-        status = str(item.get("status") or "unknown")
-        lines.append(f"| `{name}` | {status} |")
+    if checks:
+        lines.extend(
+            ["", "### Verification", "", "| Check | Status |", "| --- | --- |"]
+        )
+        for idx, item in enumerate(checks):
+            if idx > 0:
+                lines.append("| | |")
+            name = str(item.get("name") or item.get("check") or "check")
+            status = str(item.get("status") or "unknown")
+            lines.append(f"| `{name}` | {status} |")
 
     if risks:
         lines.extend(["", "### Remaining risk"])
         for risk in risks:
             lines.append(f"- {risk.strip()}")
     return "\n".join(lines) + "\n"
+
+
+def build_branch_brief(
+    repo: Path,
+    base_ref: str = "origin/main",
+    checks: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Collect branch diff metadata and render a risk-ranked PR Brief."""
+    diff = git_run(repo, "diff", "--name-only", f"{base_ref}...HEAD")
+    if diff.returncode != 0:
+        raise ValueError(
+            (diff.stderr or diff.stdout).strip() or f"Unable to diff against {base_ref}"
+        )
+    changed = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
+    branch = git_run(
+        repo, "rev-parse", "--abbrev-ref", "HEAD", check=True
+    ).stdout.strip()
+    markdown = render_pr_brief(
+        title=branch,
+        summary_bullets=[
+            f"Branch `{branch}` against `{base_ref}` ({len(changed)} files)"
+        ],
+        changed_files=changed,
+        checks=checks,
+    )
+    return {
+        "base": base_ref,
+        "branch": branch,
+        "recommended": should_generate_brief(changed),
+        "ranked_files": [
+            {"path": path, "risk": risk} for path, risk in rank_files_by_risk(changed)
+        ],
+        "markdown": markdown,
+    }

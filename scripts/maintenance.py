@@ -7,6 +7,14 @@ import subprocess
 import tempfile
 from datetime import date, datetime
 
+from task_state import COMPLETE
+from ws_io import git_run
+
+_COMPLETE_RE = re.compile(
+    rf"^Status: ({'|'.join(sorted(COMPLETE))})\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 
 def _find_executable(name, path=None):
     raw = os.environ.get("PATH", "") if path is None else path
@@ -60,9 +68,7 @@ def gh_status(path=None):
 
 
 def git(repo, *args):
-    return subprocess.run(
-        ["git", "--no-optional-locks", *args], cwd=repo, check=True, capture_output=True
-    ).stdout.decode("utf8", "replace")
+    return git_run(repo, *args, check=True).stdout
 
 
 def git_warnings(repo, target):
@@ -173,11 +179,7 @@ def record_warnings(root, accepted):
                 if path.resolve() != path:
                     continue
                 body = path.read_text(encoding="utf8")
-                complete = re.search(
-                    r"^Status: (complete|accepted|done)\s*$",
-                    body,
-                    re.IGNORECASE | re.MULTILINE,
-                )
+                complete = _COMPLETE_RE.search(body)
                 if (
                     folder == "tasks"
                     and path.with_name(path.stem + "-handoff.md").is_file()

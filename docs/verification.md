@@ -60,3 +60,11 @@ owner, reason and review trigger. Compare identities, never totals. Remove an
 exception with its fix. A stale record or a new dependency fails the test.
 Changes to exceptions require human review. These records cover the selected
 import boundaries only. Unavailable and untracked targets have unknown debt.
+
+## Contract and library validators
+
+Phase 9 contract modules (`scripts/contracts.py`, `scripts/delegation.py`,
+`scripts/delivery.py`, `scripts/recovery.py`, `scripts/pool_routing.py`, and
+`refresh_handoff_preserving_gates` in `scripts/lifecycle.py`) are reusable
+library validators exercised by `tests/integration/*` rather than direct `ws`
+CLI subcommands.

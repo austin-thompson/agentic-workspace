@@ -1,12 +1,12 @@
 """Verify workspace layout, Git boundaries, ignore rules and registered clones."""
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 from typing import NoReturn
 
 from task_state import load_registry
+from ws_io import git_run
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -51,16 +51,7 @@ def fail(message) -> NoReturn:
 
 
 def git(cwd, *args):
-    return subprocess.run(
-        ["git", *args],
-        cwd=cwd,
-        env=ENV,
-        capture_output=True,
-        text=True,
-        encoding="utf8",
-        errors="replace",
-        check=False,
-    )
+    return git_run(cwd, *args, env=ENV, no_optional_locks=False)
 
 
 def check_root(rel):

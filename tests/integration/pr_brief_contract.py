@@ -52,6 +52,13 @@ def test_pr_brief_trigger_ranking_and_render() -> None:
     ):
         assert expected in brief, f"Missing expected section/line: {expected}"
 
+    no_checks = render_pr_brief(
+        title="No checks yet",
+        summary_bullets=["Draft branch"],
+        changed_files=files,
+    )
+    assert "### Verification" not in no_checks
+
 
 if __name__ == "__main__":
     test_pr_brief_trigger_ranking_and_render()

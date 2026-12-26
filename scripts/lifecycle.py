@@ -1,6 +1,5 @@
 """Phase 9.3 task lifecycle: verified evidence, stale handoff detection and gate preservation."""
 
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +11,7 @@ from task_state import (
     load_checkpoint,
     resolve_task,
 )
+from ws_io import git_run
 
 
 def evidence_from_results(
@@ -53,14 +53,7 @@ def evidence_from_results(
 def _live_dirty_paths(repo: Path) -> list[str]:
     if not (repo / ".git").exists():
         return []
-    proc = subprocess.run(
-        ["git", "status", "--porcelain=v1", "-uall"],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf8",
-        check=False,
-    )
+    proc = git_run(repo, "status", "--porcelain=v1", "-uall")
     if proc.returncode != 0:
         return []
     return [line[3:].strip() for line in proc.stdout.splitlines() if len(line) > 3]

@@ -18,6 +18,7 @@ from task_state import (
     TaskId,
     discover_tasks,
     guidance,
+    load_checkpoint,
     load_registry,
     parse_checkpoint,
     registered_repos,
@@ -137,6 +138,8 @@ def status():
 
 
 def checkpoint(task, event="status", evidence=""):
+    if event == "status":
+        return load_checkpoint(ROOT, task)
     data = execute(
         sys.executable,
         "-B",
@@ -160,10 +163,6 @@ def record_with_repo(task):
     if TASKS.resolve() != TASKS or path.is_symlink() or path.resolve() != path:
         raise ValueError("Unsafe task path")
     return path, "."
-
-
-def record(task):
-    return record_with_repo(task)[0]
 
 
 def task_summary(task, path=None, owner_repo=None):
@@ -259,7 +258,7 @@ def add_task(title):
         task = short_id(str(number))
         if (
             task not in reserved
-            and not record(task).exists()
+            and not record_with_repo(task)[0].exists()
             and not (ROOT / "scratch/runs" / task).exists()
         ):
             return task_command("create", task, title)
@@ -456,11 +455,7 @@ def main(args):
                 print("-", blocker)
             return view
         case ["brief"] | ["brief", "--base", _]:
-            from pr_brief import (
-                rank_files_by_risk,
-                render_pr_brief,
-                should_generate_brief,
-            )
+            from pr_brief import build_branch_brief
 
             ctx = context()
             if ctx["kind"] == "registered":
@@ -472,50 +467,9 @@ def main(args):
                     "Run ws brief from the workspace or a registered project checkout"
                 )
             base_ref = args[2] if len(args) == 3 else "origin/main"
-            diff = subprocess.run(
-                ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
-                cwd=target_repo,
-                capture_output=True,
-                text=True,
-                encoding="utf8",
-                check=False,
-            )
-            if diff.returncode != 0:
-                raise ValueError(
-                    (diff.stderr or diff.stdout).strip()
-                    or f"Unable to diff against {base_ref}"
-                )
-            changed = [
-                line.strip() for line in diff.stdout.splitlines() if line.strip()
-            ]
-            branch_proc = subprocess.run(
-                ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-                cwd=target_repo,
-                capture_output=True,
-                text=True,
-                encoding="utf8",
-                check=True,
-            )
-            branch = branch_proc.stdout.strip()
-            brief_text = render_pr_brief(
-                title=branch,
-                summary_bullets=[
-                    f"Branch `{branch}` against `{base_ref}` ({len(changed)} files)"
-                ],
-                changed_files=changed,
-                checks=[{"name": "local checks", "status": "run ws lint / ws types"}],
-            )
-            print(brief_text, end="")
-            return {
-                "base": base_ref,
-                "branch": branch,
-                "recommended": should_generate_brief(changed),
-                "ranked_files": [
-                    {"path": path, "risk": risk}
-                    for path, risk in rank_files_by_risk(changed)
-                ],
-                "markdown": brief_text,
-            }
+            result = build_branch_brief(target_repo, base_ref)
+            print(result["markdown"], end="")
+            return result
         case ["deliver"]:
             skill = (ROOT / ".agents/skills/deliver/SKILL.md").read_text(
                 encoding="utf8"

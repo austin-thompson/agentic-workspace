@@ -2,11 +2,11 @@
 
 import argparse
 import json
-import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from task_state import guidance, load_checkpoint, resolve_task
+from ws_io import atomic_write_json
 
 
 def marked_bytes(raw, marker):
@@ -105,26 +105,31 @@ def main(argv: list[str] | None = None) -> None:
                 marker = "pending" if args.event == "review" else "recorded"
         state["stage"] = target
         state["history"].append([args.event, args.evidence])
-        folder.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=folder, delete=False) as out:
-            tmp = Path(out.name)
-        try:
-            with tmp.open("w", encoding="utf8") as fh:
-                json.dump(state, fh, indent=2)
-                fh.flush()
-                os.fsync(fh.fileno())
+        original: bytes | None = None
+        updated: bytes | None = None
+
+        def _mark_record() -> None:
+            nonlocal original, updated
             if marker:
                 original = record.read_bytes()
                 updated = marked_bytes(original, marker)
                 replace_record(record, updated)
-            try:
-                tmp.replace(path)
-            except OSError:
-                if marker and record.read_bytes() == updated:
-                    replace_record(record, original)
-                raise
-        finally:
-            tmp.unlink(missing_ok=True)
+
+        def _rollback_record() -> None:
+            if (
+                marker
+                and original is not None
+                and updated is not None
+                and record.read_bytes() == updated
+            ):
+                replace_record(record, original)
+
+        atomic_write_json(
+            path,
+            state,
+            before_replace=_mark_record,
+            on_replace_error=_rollback_record,
+        )
     print(json.dumps(state))
 
 

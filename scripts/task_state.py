@@ -2,9 +2,10 @@
 
 import json
 import re
-import subprocess
 from pathlib import Path
 from typing import NewType, TypedDict
+
+from ws_io import git_run, require_safe_path
 
 NEXT = {
     "ready": "Check the baseline and start the task.",
@@ -118,11 +119,8 @@ def revision_warning(root, task, repository, revision, snapshot):
         return "Repository unavailable. Restore the registered checkout."
 
     def git(*args):
-        return subprocess.run(
-            ["git", "--no-replace-objects", *args],
-            cwd=repo,
-            capture_output=True,
-            check=False,
+        return git_run(
+            repo, "--no-replace-objects", *args, no_optional_locks=False, text=False
         )
 
     head = git("rev-parse", "--verify", "HEAD")
@@ -240,8 +238,7 @@ def discover_tasks(root: Path) -> list[tuple[str, Path, str]]:
             task = path.stem
             if not TASK_ID.fullmatch(task):
                 continue
-            if path.is_symlink() or path.resolve() != path:
-                raise ValueError("Unsafe task path")
+            require_safe_path(path, "Unsafe task path")
             if task in found:
                 prev_repo = found[task][1]
                 raise ValueError(
@@ -259,8 +256,7 @@ def resolve_task(root: Path, task: str) -> tuple[Path, str] | None:
         path = tasks_dir / (task + ".md")
         if not path.exists() and not path.is_symlink():
             continue
-        if path.is_symlink() or path.resolve() != path:
-            raise ValueError("Unsafe task path")
+        require_safe_path(path, "Unsafe task path")
         if path.is_file():
             matches.append((path, owner_repo))
     if len(matches) > 1:
@@ -272,12 +268,11 @@ def resolve_task(root: Path, task: str) -> tuple[Path, str] | None:
 def guidance(path, state, root=None, default_repo=None):
     task = path.stem
     workspace_root = Path(root).resolve() if root is not None else path.parent.parent
-    if path.is_symlink() or path.resolve() != path:
-        raise ValueError("Unsafe task path")
+    require_safe_path(path, "Unsafe task path")
     body = path.read_text(encoding="utf8")
-    note = path.with_name(task + "-handoff.md")
-    if note.is_symlink() or note.resolve() != note:
-        raise ValueError("Unsafe handoff path")
+    note = require_safe_path(
+        path.with_name(task + "-handoff.md"), "Unsafe handoff path"
+    )
     handoff = note.read_text(encoding="utf8") if note.exists() else None
     warnings: list[str] = []
     record = fields(body, warnings)

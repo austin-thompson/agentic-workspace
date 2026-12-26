@@ -8,10 +8,11 @@ from pathlib import Path
 
 from native import execute
 from task_state import SHA40
+from ws_io import git_run, require_safe_path
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.PIPE)
+    return git_run(root, *args, text=False, check=True).stdout
 
 
 def changes(root, base=None):
@@ -58,8 +59,7 @@ def graph(root):
     result: dict[str, set[str]] = {}
     for folder in ("scripts", "tests/integration"):
         for path in sorted((root / folder).glob("*.py")):
-            if path.resolve() != path:
-                raise ValueError("Unexpected source link")
+            require_safe_path(path, "Unexpected source link")
             key = path.relative_to(root).as_posix()
             imports = result[key] = set()
             for node in ast.walk(ast.parse(path.read_text(encoding="utf8"))):

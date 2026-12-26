@@ -77,6 +77,18 @@ COMMANDS = {
 
 TASK_ACTIONS = "list create show next start fail block resume verify review accept"
 
+SUBCOMMAND_COMPLETIONS: dict[tuple[str, ...], str] = {
+    ("task",): TASK_ACTIONS,
+    ("tasks",): "--all",
+    ("run",): "morning check handoff",
+    ("completion",): "bash powershell",
+    ("check",): "--project --changed --base",
+    ("impact",): "--base",
+    ("brief",): "--base",
+    ("lint", "types", "test"): "--project",
+    ("housekeeping",): "--remote",
+}
+
 
 def catalog():
     return [
@@ -101,41 +113,39 @@ def help_text(topic):
 def completion(shell):
     names = " ".join(COMMANDS)
     if shell == "bash":
-        return """_workspace_complete() {
-    local choices='NAMES'
-    if [[ $COMP_CWORD -gt 1 ]]; then
-        case "${COMP_WORDS[1]}" in
-            task) choices='ACTIONS' ;;
-            tasks) choices='--all' ;;
-            run) choices='morning check handoff' ;;
-            completion) choices='bash powershell' ;;
-            check) choices='--project --changed --base' ;;
-            impact) choices='--base' ;;
-            brief) choices='--base' ;;
-            lint|types|test) choices='--project' ;;
-            housekeeping) choices='--remote' ;;
-            help|--json) ;;
-            *) return 0 ;;
-        esac
-    fi
-    COMPREPLY=( $(compgen -W "$choices" -- "${COMP_WORDS[COMP_CWORD]}") )
-}
-complete -F _workspace_complete ws""".replace("NAMES", names).replace(
-            "ACTIONS", TASK_ACTIONS
+        cases = "\n".join(
+            f"            {'|'.join(keys)}) choices='{choices}' ;;"
+            for keys, choices in SUBCOMMAND_COMPLETIONS.items()
         )
-    return """Register-ArgumentCompleter -Native -CommandName ws -ScriptBlock {
-    param($wordToComplete, $commandAst, $cursorPosition)
-    $choices = 'NAMES'
-    switch ($commandAst.CommandElements[1].Value) {
-        'task' { $choices = 'ACTIONS' }
-        'tasks' { $choices = '--all' }
-        'run' { $choices = 'morning check handoff' }
-        'completion' { $choices = 'bash powershell' }
-        'check' { $choices = '--project --changed --base' }
-        'impact' { $choices = '--base' }
-        'brief' { $choices = '--base' }
-        { $_ -in 'lint','types','test' } { $choices = '--project' }
-        'housekeeping' { $choices = '--remote' }
-    }
-    $choices.Split(' ') | Where-Object { $_.StartsWith($wordToComplete) }
-}""".replace("NAMES", names).replace("ACTIONS", TASK_ACTIONS)
+        return (
+            "_workspace_complete() {\n"
+            f"    local choices='{names}'\n"
+            "    if [[ $COMP_CWORD -gt 1 ]]; then\n"
+            '        case "${COMP_WORDS[1]}" in\n'
+            f"{cases}\n"
+            "            help|--json) ;;\n"
+            "            *) return 0 ;;\n"
+            "        esac\n"
+            "    fi\n"
+            '    COMPREPLY=( $(compgen -W "$choices" -- "${COMP_WORDS[COMP_CWORD]}") )\n'
+            "}\n"
+            "complete -F _workspace_complete ws"
+        )
+    switches = "\n".join(
+        (
+            f"        '{keys[0]}' {{ $choices = '{choices}' }}"
+            if len(keys) == 1
+            else f"        {{ $_ -in {','.join(repr(k) for k in keys)} }} {{ $choices = '{choices}' }}"
+        )
+        for keys, choices in SUBCOMMAND_COMPLETIONS.items()
+    )
+    return (
+        "Register-ArgumentCompleter -Native -CommandName ws -ScriptBlock {\n"
+        "    param($wordToComplete, $commandAst, $cursorPosition)\n"
+        f"    $choices = '{names}'\n"
+        "    switch ($commandAst.CommandElements[1].Value) {\n"
+        f"{switches}\n"
+        "    }\n"
+        "    $choices.Split(' ') | Where-Object { $_.StartsWith($wordToComplete) }\n"
+        "}"
+    )
