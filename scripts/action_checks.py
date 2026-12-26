@@ -38,16 +38,21 @@ def has_cooldown(body):
     )
 
 
-def uses_pull_request_target(body):
-    on_indent = block = None
-    for line in body.splitlines():
+def _iter_yaml_lines(body):
+    block = None
+    for number, line in enumerate(body.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         indent = len(line) - len(line.lstrip())
         if block is not None and indent > block:
             continue
         block = indent if re.search(r":\s*[>|][-+]?\s*(?:#.*)?$", line) else None
-        text = line.partition("#")[0].strip()
+        yield number, indent, line, line.partition("#")[0].strip()
+
+
+def uses_pull_request_target(body):
+    on_indent = None
+    for _, indent, _, text in _iter_yaml_lines(body):
         if on_indent is not None and indent <= on_indent:
             on_indent = None
         if on_indent is None:
@@ -64,16 +69,9 @@ def uses_pull_request_target(body):
 
 
 def missing_tag_trigger(body):
-    on_indent = push_indent = block = None
+    on_indent = push_indent = None
     saw_push = saw_tags = saw_paths = False
-    for line in body.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip())
-        if block is not None and indent > block:
-            continue
-        block = indent if re.search(r":\s*[>|][-+]?\s*(?:#.*)?$", line) else None
-        text = line.partition("#")[0].strip()
+    for _, indent, _, text in _iter_yaml_lines(body):
         if on_indent is not None and indent <= on_indent:
             if push_indent is not None and not saw_tags and not saw_paths:
                 return True
@@ -154,14 +152,7 @@ def warnings_for(repo):
         if missing_tag_trigger(body):
             yield f"{label} add a tags trigger under on.push (e.g. tags: ['*'])"
         pr_target = uses_pull_request_target(body)
-        block = None
-        for number, line in enumerate(body.splitlines(), 1):
-            if not line.strip() or line.lstrip().startswith("#"):
-                continue
-            indent = len(line) - len(line.lstrip())
-            if block is not None and indent > block:
-                continue
-            block = indent if re.search(r":\s*[>|][-+]?\s*(?:#.*)?$", line) else None
+        for number, _, line, _ in _iter_yaml_lines(body):
             match = USES.match(line)
             if not match or match[1].startswith(("./", "docker://")):
                 continue

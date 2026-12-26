@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 BASH = os.environ.get("WORKSPACE_BASH", "bash")
-CHECKS: dict[str, dict] = {}
 ACTIONS = ("lint", "types", "test")
 TOKENS = {"$BASH": lambda: BASH, "$PYTHON": lambda: sys.executable}
 
@@ -66,7 +65,7 @@ def resolve_tool(cmd, cwd, use_venv):
     return cmd
 
 
-def native(root, context, action, project=None, verbose=False):
+def native(root, context, action, project=None, verbose=False, checks_override=None):
     if project is None:
         if context["kind"] == "workspace":
             project = "."
@@ -77,7 +76,7 @@ def native(root, context, action, project=None, verbose=False):
     if project != "." and "repo/" + project not in context["projects"]:
         raise ValueError("Unregistered project")
     report = {"target": project, "checks": []}
-    catalog = {**load_checks(root), **CHECKS}
+    catalog = {**load_checks(root), **(checks_override or {})}
     if project not in catalog:
         return dict(report, status="unsupported", code=2)
     specs = catalog[project]

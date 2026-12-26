@@ -9,7 +9,7 @@ from delegation import DelegationGrant, evaluate_action
 from lifecycle import evidence_from_results
 
 
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def git_run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
         cwd=repo,
@@ -20,11 +20,27 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _git_ok(repo: Path, *args: str) -> str:
-    proc = _git(repo, *args)
+def git_ok(repo: Path, *args: str) -> str:
+    proc = git_run(repo, *args)
     if proc.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {proc.stderr or proc.stdout}")
     return proc.stdout.strip()
+
+
+def prune_merged_branch(
+    repo: Path, branch: str, remote_name: str, base_branch: str
+) -> bool:
+    anc = git_run(
+        repo,
+        "merge-base",
+        "--is-ancestor",
+        f"refs/heads/{branch}",
+        f"refs/remotes/{remote_name}/{base_branch}",
+    )
+    if anc.returncode != 0:
+        return False
+    git_ok(repo, "branch", "-d", "--", branch)
+    return True
 
 
 def merge_verified_pr(
@@ -94,23 +110,12 @@ def merge_verified_pr(
             "evidence": evidence,
         }
 
-    _git_ok(repo, "checkout", base_branch)
-    _git_ok(repo, "merge", "--no-ff", "-m", f"Merge {branch}", branch)
-    merged_sha = _git_ok(repo, "rev-parse", "HEAD")
-    _git_ok(repo, "push", remote_name, base_branch)
-    _git_ok(repo, "fetch", remote_name)
-
-    anc = _git(
-        repo,
-        "merge-base",
-        "--is-ancestor",
-        f"refs/heads/{branch}",
-        f"refs/remotes/{remote_name}/{base_branch}",
-    )
-    pruned = False
-    if anc.returncode == 0:
-        _git_ok(repo, "branch", "-d", "--", branch)
-        pruned = True
+    git_ok(repo, "checkout", base_branch)
+    git_ok(repo, "merge", "--no-ff", "-m", f"Merge {branch}", branch)
+    merged_sha = git_ok(repo, "rev-parse", "HEAD")
+    git_ok(repo, "push", remote_name, base_branch)
+    git_ok(repo, "fetch", remote_name)
+    pruned = prune_merged_branch(repo, branch, remote_name, base_branch)
 
     return {
         "status": "completed",
@@ -189,7 +194,7 @@ def deliver_flow(
             "merged": False,
         }
 
-    current_branch = _git_ok(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    current_branch = git_ok(repo, "rev-parse", "--abbrev-ref", "HEAD")
     if current_branch != branch:
         return {
             "status": "stopped",
@@ -199,9 +204,9 @@ def deliver_flow(
             "merged": False,
         }
 
-    _git_ok(repo, "add", "--", *paths)
-    _git_ok(repo, "commit", "-m", commit_message)
-    head_sha = _git_ok(repo, "rev-parse", "HEAD")
+    git_ok(repo, "add", "--", *paths)
+    git_ok(repo, "commit", "-m", commit_message)
+    head_sha = git_ok(repo, "rev-parse", "HEAD")
     evidence = evidence_from_results(
         check_results, revision=head_sha, repository=repository
     )
@@ -233,7 +238,7 @@ def deliver_flow(
             "evidence": evidence,
         }
 
-    _git_ok(repo, "push", "-u", remote_name, branch)
+    git_ok(repo, "push", "-u", remote_name, branch)
     if grant.stop_point in ("push", "pr"):
         return {
             "status": "completed",

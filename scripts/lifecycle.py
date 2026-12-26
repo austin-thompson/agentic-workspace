@@ -1,21 +1,17 @@
 """Phase 9.3 task lifecycle: verified evidence, stale handoff detection and gate preservation."""
 
-import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from task_state import (
+    SHA40,
     TASK_ID,
-    Checkpoint,
-    TaskId,
     fields,
     guidance,
-    parse_checkpoint,
+    load_checkpoint,
     resolve_task,
 )
-
-SHA40 = re.compile(r"[0-9a-f]{40}")
 
 
 def evidence_from_results(
@@ -70,18 +66,6 @@ def _live_dirty_paths(repo: Path) -> list[str]:
     return [line[3:].strip() for line in proc.stdout.splitlines() if len(line) > 3]
 
 
-def _load_checkpoint(root: Path, task: str) -> Checkpoint:
-    state_path = root / "scratch/runs" / task / "state.json"
-    if not state_path.is_file():
-        return Checkpoint(
-            schema=1, task=TaskId(task), stage="ready", failures=0, history=[]
-        )
-    import json
-
-    raw = json.loads(state_path.read_text(encoding="utf8"))
-    return parse_checkpoint(TaskId(task), raw)
-
-
 def inspect_handoff(root: Path, task: str) -> dict[str, Any]:
     """Read-only inspection of handoff staleness, unpublished material and active gates."""
     if not TASK_ID.fullmatch(task):
@@ -90,7 +74,7 @@ def inspect_handoff(root: Path, task: str) -> dict[str, Any]:
     if resolved is None:
         raise ValueError(f"Missing task record: {task}")
     record, owner_repo = resolved
-    state = _load_checkpoint(root, task)
+    state = load_checkpoint(root, task)
     view = guidance(record, state, root=root, default_repo=owner_repo)
 
     handoff_text = view["handoff"]

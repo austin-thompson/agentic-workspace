@@ -10,16 +10,31 @@ from pathlib import Path
 ENTRY = Path(__file__).resolve().with_name("ws.py").as_posix()
 
 
+_GIT_ENV_VARS = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_PREFIX",
+)
+
+
 def wrappers():
+    unset_sh = "unset " + " ".join(_GIT_ENV_VARS) + "\n"
     files = {
         "ws": (
             "#!/usr/bin/env bash\nset -eu\n"
-            "exec python3 -B -X utf8 " + shlex.quote(ENTRY) + ' "$@"\n'
+            + unset_sh
+            + "exec python3 -B -X utf8 "
+            + shlex.quote(ENTRY)
+            + ' "$@"\n'
         ),
     }
     if os.name == "nt":
         files["ws"] = (
-            "#!/usr/bin/env bash\nset -eu\nentry="
+            "#!/usr/bin/env bash\nset -eu\n"
+            + unset_sh
+            + "entry="
             + shlex.quote(ENTRY)
             + "\nif [[ -n ${WSL_DISTRO_NAME:-} ]]; then\n"
             '  entry=$(wslpath -u "$entry")\n'
@@ -30,11 +45,19 @@ def wrappers():
         py = Path(sys.executable).resolve()
         if "%" in ENTRY or "%" in str(py):
             raise SystemExit("Choose a checkout and Python path without percent signs")
+        unset_cmd = "".join(f"@set {var}=\r\n" for var in _GIT_ENV_VARS)
         files["ws.cmd"] = (
-            f'@echo off\r\n@setlocal DisableDelayedExpansion\r\n@"{py}" -B -X utf8 "{ENTRY}" %*\r\n'
+            "@echo off\r\n@setlocal DisableDelayedExpansion\r\n"
+            + unset_cmd
+            + f'@"{py}" -B -X utf8 "{ENTRY}" %*\r\n'
+        )
+        unset_ps1 = "".join(
+            f"Remove-Item Env:{var} -ErrorAction SilentlyContinue\n"
+            for var in _GIT_ENV_VARS
         )
         files["ws.ps1"] = (
-            "& '"
+            unset_ps1
+            + "& '"
             + str(py).replace("'", "''")
             + "' -B -X utf8 '"
             + ENTRY.replace("'", "''")

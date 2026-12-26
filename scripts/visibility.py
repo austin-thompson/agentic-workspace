@@ -1,9 +1,11 @@
 """Phase 9.5 visibility: redacted progress/blockers and idempotent event replay."""
 
 import json
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from lifecycle import inspect_handoff
@@ -62,7 +64,11 @@ class EventReplayLedger:
         self._processed: dict[str, str] = {}
         if path.is_file():
             raw = json.loads(path.read_text(encoding="utf8"))
-            if not isinstance(raw, dict) or raw.get("schema") != SUPPORTED_SCHEMA:
+            if (
+                not isinstance(raw, dict)
+                or type(raw.get("schema")) is not int
+                or raw["schema"] != SUPPORTED_SCHEMA
+            ):
                 raise ValueError("Unsupported event ledger schema")
             entries = raw.get("events")
             if not isinstance(entries, dict):
@@ -72,7 +78,16 @@ class EventReplayLedger:
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"schema": SUPPORTED_SCHEMA, "events": self._processed}
-        self.path.write_text(json.dumps(payload, indent=2), encoding="utf8")
+        with NamedTemporaryFile(dir=self.path.parent, delete=False) as out:
+            tmp = Path(out.name)
+        try:
+            with tmp.open("w", encoding="utf8") as fh:
+                json.dump(payload, fh, indent=2)
+                fh.flush()
+                os.fsync(fh.fileno())
+            tmp.replace(self.path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
     def dispatch(
         self,

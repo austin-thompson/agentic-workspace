@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from native import execute
+from task_state import SHA40
 
 
 def git(root, *args):
@@ -21,7 +22,7 @@ def changes(root, base=None):
         ["ls-files", "--others", "--exclude-standard"],
     ]
     if base:
-        if len(base) != 40 or any(c not in "0123456789abcdef" for c in base):
+        if not SHA40.fullmatch(base):
             raise ValueError("Expected full base SHA")
         merge = git(root, "merge-base", "--all", base, "HEAD").splitlines()
         if len(merge) != 1:
