@@ -29,7 +29,7 @@ COMMANDS = {
     "context": ("", "Identify the workspace and caller repository."),
     "commands": ("", "Discover available commands and arguments."),
     "completion": ("bash | powershell", "Print a shell completion script for this session."),
-    "deliver": ("", "Read the Codex delivery skill without executing it."),
+    "deliver": ("", "Read the delivery skill without executing it."),
 }
 
 TASK_ACTIONS = "list create show next start fail block resume verify review accept"

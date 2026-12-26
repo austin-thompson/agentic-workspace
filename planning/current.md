@@ -8,3 +8,8 @@ The [Phase 9.0 replay](../tasks/P9-001.md) is recorded locally. Review the basel
 - [P7-002](../tasks/P7-002.md) hosted checks are confirmed. The owner accepted [P8-002](../tasks/P8-002.md) after retrospective review.
 - [P2-013](../tasks/P2-013.md) covers offline behavior. Complete the [client walkthroughs](../tests/scenarios/acceptance.md#cross-client-acceptance) before claiming live compatibility.
 - Rebuilt both local Switchboard executables at `adeb09f` with frozen dependencies (local Rust toolchain in `scratch/rust-m1` was later removed; Windows CI verified `554e6dd`). The [live inference gate](../tasks/SWB-004-handoff.md) remains in effect.
+
+## Housekeeping on 2026-12-25
+
+- Pure-Python workspace CLI ([PR #31](https://github.com/austin-thompson/agentic-workspace/pull/31)), `/simplify` skill ([PR #32](https://github.com/austin-thompson/agentic-workspace/pull/32)), and Pass 1 cross-repo doc/housekeeping fixes ([PR #33](https://github.com/austin-thompson/agentic-workspace/pull/33)) merged.
+- Go stale/obsolete binary detection and refresh are now part of workspace housekeeping; `repo/agentdash` local binary refreshed and obsolete `bin/agentdash-hooks.exe` removed.

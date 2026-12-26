@@ -62,13 +62,13 @@ Agents can inspect `ws --json commands`, then `ws --json context`, `ws --json ta
 Choose an unused ID. Replace the example title and evidence with your own. These commands create a Markdown file and local progress.
 
 ```bash
-bash scripts/ws run morning
-bash scripts/ws task create P2-101 "Check workspace links"
-bash scripts/ws task start P2-101 "Reviewed baseline and scoped the change"
-bash scripts/ws task next P2-101
+python scripts/ws.py run morning
+python scripts/ws.py task create P2-101 "Check workspace links"
+python scripts/ws.py task start P2-101 "Reviewed baseline and scoped the change"
+python scripts/ws.py task next P2-101
 ```
 
-Edit the task with actual next actions and checks. After an interruption, run `bash scripts/ws run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `bash scripts/ws run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. Only after approval, use `task accept ID EVIDENCE` to close the local checkpoint. It cannot grant authorization or reopen a task.
+Edit the task with actual next actions and checks. After an interruption, run `python scripts/ws.py run handoff P2-101`. Inspect Git status and the recorded evidence. After completing the work, run `python scripts/ws.py run check`. Record a passing result with `task verify` and obtain independent review before recording `task review`. Stop for human acceptance. Record the owner's decision in planning. Only after approval, use `task accept ID EVIDENCE` to close the local checkpoint. It cannot grant authorization or reopen a task.
 
 If a check fails, record `task fail` with a diagnosis. Three failures block progress. Use `task block` for an external dependency. Record the resolution with `task resume` only when authorized. The failure count persists.
 
