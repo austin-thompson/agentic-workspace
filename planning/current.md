@@ -1,6 +1,6 @@
 # Workspace integration
 
-The [Phase 9.0 replay](../tasks/P9-001.md) is recorded locally. Review the baseline before starting [9.1](phase-9.md). Phase 8 merged across all four repositories. See the [delivery history](history.md).
+[Phase 9.0](../tasks/P9-001.md) (baseline), [Phase 9.1](../tasks/P9-002.md) (schema 1 JSON contracts and client version safety), and [Phase 9.2](../tasks/P9-003.md) (scoped delegation, stop points and Switchboard SWB-004/SWB-005 split) are complete. Next up: [Phase 9.3 Task lifecycle](phase-9.md). Phase 8 merged across all four repositories. See the [delivery history](history.md).
 
 ## Housekeeping on 2026-12-24
 
