@@ -26,6 +26,9 @@ Start with `ws housekeeping` for the workspace and every clone in the
 [registry](../config/repos.yaml). Use `ws --json housekeeping` for automation.
 Add `--remote` only when you want Git to contact the configured remotes.
 See the [command contract](../docs/commands.md#housekeeping) for partial results.
+Include a read-only [simplify](../.agents/skills/simplify/SKILL.md) pass across
+the audited scope to surface dead code, duplication, leftovers and shortcuts
+without editing files.
 
 For a closer look, run these commands from the workspace root in Git Bash.
 This example uses Switchboard.

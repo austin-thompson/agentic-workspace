@@ -4,7 +4,7 @@ Use one approved phase and one task at a time. The orchestrator owns progress an
 
 1. Read [current](../planning/current.md) and [backlog](../planning/backlog.md). Pick the first eligible task. Record owner, scope, acceptance check and stop condition in a [task](../templates/task.md). Inspect Git status and run preflight. Capture known failures before editing.
 2. Start or inspect the task checkpoint. Add a failing scenario, implement the smallest change, run targeted and acceptance checks. Record evidence. Recheck all affected repositories.
-3. Record verify only after passing. Obtain independent review. For any failure or actionable finding record fail and repeat verification after repair. Stop after three failures, on missing authorization, unexpected edits, scope change or exhausted budget. Record block if needed.
+3. Run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and rerun checks, then record verify only after passing. Obtain independent review. For any failure or actionable finding record fail and repeat verification after repair. Stop after three failures, on missing authorization, unexpected edits, scope change or exhausted budget. Record block if needed.
 4. Record review after clearance. Update durable progress and link evidence. Continue only within approved scope. Stop at the phase checkpoint for human acceptance. No automatic commits, pushes, merges or scheduling.
 
 ## Local checkpoint commands

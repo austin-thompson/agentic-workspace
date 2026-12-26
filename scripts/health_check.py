@@ -20,6 +20,7 @@ REQUIRED_FILES = (
     ".agents/skills/session-handoff/SKILL.md",
     ".agents/skills/workspace-audit/SKILL.md",
     ".agents/skills/deliver/SKILL.md",
+    ".agents/skills/simplify/SKILL.md",
 )
 REQUIRED_DIRS = (
     "tasks",
