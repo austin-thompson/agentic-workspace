@@ -1,13 +1,13 @@
 # Verification guide
 
-Use Git, Bash and Python 3.10+ (python on Windows, python3 on Linux). Run from the root.
+Use Git and Python 3.10+ (`python` on Windows, `python3` on Linux). Run from the root. Optional `bash scripts/verify.sh` shims invoke the same Python harness.
 
 | Command | Scope |
 | --- | --- |
-| `bash scripts/verify.sh preflight` | Live Git boundaries and health, requires local projects |
-| `bash scripts/verify.sh targeted` | Clean fixture, bootstrap twice, scripts, registry, skill metadata, client imports, preferences and links |
-| `bash scripts/verify.sh full` | Targeted plus synthetic projects, worktrees, staging, task IDs, delivery evidence and health failure paths |
-| `bash scripts/verify.sh acceptance` | Full plus negative controls, checkpoint recovery and [cross-process transfer](../tests/integration/interoperability.py) with and without scratch state |
+| `python -B tests/integration/verify.py preflight` | Live Git boundaries and health, requires local projects |
+| `python -B tests/integration/verify.py targeted` | Clean fixture, bootstrap twice, scripts, registry, skill metadata, client imports, preferences and links |
+| `python -B tests/integration/verify.py full` | Targeted plus synthetic projects, worktrees, staging, task IDs, delivery evidence and health failure paths |
+| `python -B tests/integration/verify.py acceptance` | Full plus negative controls, checkpoint recovery and [cross-process transfer](../tests/integration/interoperability.py) with and without scratch state |
 
 Run the [client walkthrough](../tests/scenarios/acceptance.md#cross-client-acceptance) separately. Offline checks exercise files and CLI behavior. Only the live client can demonstrate that it applied the communication preferences.
 
@@ -35,7 +35,7 @@ inside a checkout. Use `ws --json check --project agentdash` from elsewhere.
 Other targets are osrs-market-suite, switchboard and a dot for the workspace.
 Bare `ws check` retains live preflight and acceptance.
 
-The [command list](../scripts/native.py) is explicit. Schema 1 includes the target,
+The [command catalog](../config/checks.json) loaded by [native.py](../scripts/native.py) is explicit. Schema 1 includes the target,
 attempted commands and native exit codes. Execution stops at the first failure.
 Unavailable executables return 127 with a null native code. Run the printed command
 in the target root (market/ for Market) to inspect raw diagnostics locally.

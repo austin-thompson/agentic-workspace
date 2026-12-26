@@ -20,9 +20,12 @@ with tempfile.TemporaryDirectory() as tmp:
     starter = [sys.executable, "-B", str(Path("scripts/project_bootstrap.py").resolve()), str(repo)]
     run(*starter, "python", success=False)
     run("git", "init", "-q")
+    bash_probe = subprocess.run([bash, "-c", "exit 0"], capture_output=True)
+    has_bash = bash_probe.returncode == 0
     for profile in ("go", "rust", "python"):
         run(*starter, profile)
-        run(bash, "-n", "verify.sh")
+        if has_bash:
+            run(bash, "-n", "verify.sh")
         target = repo / "verify.sh"
         before = target.read_bytes()
         run(*starter, profile)
@@ -30,13 +33,16 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit("Repeat changed the generated file")
         if profile != "python":
             target.unlink()
-    run(bash, "verify.sh", success=False)
-    sample = repo / "test_sample.py"
-    sample.write_text("import unittest\nclass Demo(unittest.TestCase):\n"
-                      "    def test_answer(self): self.assertEqual(6 * 7, 41)\n")
-    run(bash, "verify.sh", success=False)
-    sample.write_text(sample.read_text().replace("41", "42"))
-    run(bash, "verify.sh")
+    if has_bash:
+        run(bash, "verify.sh", success=False)
+        sample = repo / "test_sample.py"
+        sample.write_text("import unittest\nclass Demo(unittest.TestCase):\n"
+                          "    def test_answer(self): self.assertEqual(6 * 7, 41)\n")
+        run(bash, "verify.sh", success=False)
+        sample.write_text(sample.read_text().replace("41", "42"))
+        run(bash, "verify.sh")
+    else:
+        print("SKIP verify.sh execution (bash unavailable)", flush=True)
     local = before + b"# local edit\n"
     target.write_bytes(local)
     run(*starter, "python", success=False)

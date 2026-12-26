@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ -d .git && -f config/repos.yaml ]] || { echo "Expected workspace clone" >&2; exit 1; }
-mkdir -p repo worktrees scratch private tasks research automations knowledge/{preferences,decisions,lessons,references}
-echo "Local directories ready."
+case "$(uname -s)" in
+  MINGW*|MSYS*) exec python -B scripts/bootstrap.py "$@" ;;
+  *) exec python3 -B scripts/bootstrap.py "$@" ;;
+esac

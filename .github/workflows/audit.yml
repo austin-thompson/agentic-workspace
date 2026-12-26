@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Check portable workspace
         id: verify
-        run: bash scripts/verify.sh targeted
+        run: python3 -B tests/integration/verify.py targeted
       - name: Record evidence
         if: always()
         env:

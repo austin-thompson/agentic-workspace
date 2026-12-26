@@ -2,10 +2,11 @@
 import json
 from itertools import count
 import subprocess
+import sys
 
 
 def invoke(root, env, *args, code=0):
-    proc = subprocess.run([env.get("WORKSPACE_BASH", "bash"), str(root / "scripts/ws"), *args],
+    proc = subprocess.run([sys.executable, "-B", "-X", "utf8", str(root / "scripts/ws.py"), *args],
                           cwd=root / "tasks", env=env, capture_output=True, encoding="utf8")
     if proc.returncode != code:
         raise SystemExit(f"FAIL ws {args} expected {code}, got {proc.returncode}: {proc.stdout}{proc.stderr}")
@@ -47,7 +48,7 @@ def command_contract(root, env, snapshot):
     audit = (root / ".github/workflows/audit.yml").read_text(encoding="utf8")
     check(all(value in audit for value in ("timeout-minutes: 5", "contents: read",
           "persist-credentials: false", "vars.WS_WEEKLY_AUDIT == 'enabled'",
-          "bash scripts/verify.sh targeted", "GITHUB_STEP_SUMMARY")), "bounded audit")
+          "python3 -B tests/integration/verify.py targeted", "GITHUB_STEP_SUMMARY")), "bounded audit")
     print("PASS ws usage, failure codes and read-only status", flush=True)
 
 
