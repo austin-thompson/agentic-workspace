@@ -26,9 +26,9 @@ Scale the structure to the task. Answer simple questions directly. For a minor c
 For substantial implementation reports, start with a short **TL;DR** covering the outcome and anything urgent. Then use these headings in order.
 
 1. **Was the task successful?** Say yes, partially or no. Give one sentence of explanation or verification when useful.
-2. **Suggested next steps**. Label each recommendation High, Medium or Low priority and put the highest first. Favor simple changes with a clear product benefit relative to effort. Say when nothing warrants more work.
-3. **What you need to do**. Lead with any required action or decision, or say none. Include essential links, deadlines and caveats here for quick scanning.
-4. **What went wrong and why**. Allow a little more detail for material failures, causes, fixes and remaining risk. Distinguish confirmed causes from guesses. If nothing went wrong, say so briefly.
+2. **What went wrong and why**. Allow a little more detail for material failures, causes, fixes and remaining risk. Distinguish confirmed causes from guesses. If nothing went wrong, say so briefly.
+3. **Suggested next steps**. Label each recommendation High, Medium or Low priority and put the highest first. Favor simple changes with a clear product benefit relative to effort. Say when nothing warrants more work.
+4. **What you need to do**. Lead with any required action or decision, or say none. Include essential links, deadlines and caveats here for quick scanning.
 
 Put optional technical detail after the digest. Keep routine answers short and avoid repeating the summary.
 
