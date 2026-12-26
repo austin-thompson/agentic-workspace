@@ -37,8 +37,8 @@ For a closer look, run these commands from the workspace root in Git Bash.
 This example uses Switchboard.
 
 ```bash
-bash scripts/ws doctor
-bash scripts/health-check.sh
+python scripts/ws.py doctor
+python scripts/health_check.py
 for root in . repo/switchboard; do
   git -C "$root" status --short --branch
   git -C "$root" branch -vv

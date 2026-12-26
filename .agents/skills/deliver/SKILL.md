@@ -5,7 +5,7 @@ description: Deliver an approved workspace feature or sequence of phases through
 
 Use when the owner requests end-to-end delivery. Identify the target repository, deliverables, acceptance evidence and authorized external actions from the current request. This skill grants no permission. Keep commits, pushes, PRs, merges, installations and user configuration within that scope.
 
-In the workspace, use `ws --json context`, `ws --json commands` and `ws --json handoff ID` to recover context. Substitute `bash scripts/ws` at the root if needed. For a local-only request stop after verification and review, leave the diff intact and report the acceptance gate. A task record cannot expand the owner's request.
+In the workspace, use `ws --json context`, `ws --json commands` and `ws --json handoff ID` to recover context. Substitute `python scripts/ws.py` (`python3` on Linux) at the root if needed. For a local-only request stop after verification and review, leave the diff intact and report the acceptance gate. A task record cannot expand the owner's request.
 
 1. Read the target instructions and current progress. Confirm the Git root, branch, status and base revision, inspect related work and run preflight. Preserve unrelated changes. Record the work and stop condition in a task.
 2. Follow the workspace development loop one phase at a time. Define observable outcomes, demonstrate a failing case and make the smallest coherent change. Test actual use, negative cases and recovery. Use explicit paths and disposable fixtures. Record failures and stop after three failed repairs per issue.

@@ -16,14 +16,14 @@ From the authenticated GitHub site, select Actions, Task lookup, Run workflow on
 
 ## Daily plan
 
-For daily planning, run `bash scripts/ws plan P4-001 P5-001`. The view uses local date, titles and checkpoint stages in the selected order within each group. It omits task bodies and evidence. Check durable history for tasks without local checkpoints. No calendars or personal records are connected.
+For daily planning, run `python scripts/ws.py plan P4-001 P5-001`. The view uses local date, titles and checkpoint stages in the selected order within each group. It omits task bodies and evidence. Check durable history for tasks without local checkpoints. No calendars or personal records are connected.
 
 ## Recover a decision
 
-Run `bash scripts/ws recall "personal state"` in a fresh session. Search covers tracked and nonignored untracked Markdown below [knowledge](../knowledge/index.md), ignoring case. No matches returns 1. Follow the indexed decision to its evidence, then check [progress](../planning/current.md) for newer decisions.
+Run `python scripts/ws.py recall "personal state"` in a fresh session. Search covers tracked and nonignored untracked Markdown below [knowledge](../knowledge/index.md), ignoring case. No matches returns 1. Follow the indexed decision to its evidence, then check [progress](../planning/current.md) for newer decisions.
 
 ## Integrate two workspace writers
 
 Follow [parallel review](../workflows/parallel-review.md). For this workspace, give each writer a unique branch and worktree under ignored worktrees/ at one reviewed base. Record owned paths, checks and stop conditions. Review both committed diffs including scripts. Only trusted candidates can run locally.
 
-The owner runs `bash scripts/ws combine BASE LEFT RIGHT` with three full commit hashes reachable from local branches. It requires the exact common base, merges the right tip into the left in a temporary clone and runs full verification. Record the reported tree hash. No source ref changes. On conflict return the paths to their owners and repeat with reviewed tips. Compare the eventual integrated tree to the recorded hash and run acceptance before publication.
+The owner runs `python scripts/ws.py combine BASE LEFT RIGHT` with three full commit hashes reachable from local branches. It requires the exact common base, merges the right tip into the left in a temporary clone and runs full verification. Record the reported tree hash. No source ref changes. On conflict return the paths to their owners and repeat with reviewed tips. Compare the eventual integrated tree to the recorded hash and run acceptance before publication.

@@ -1,6 +1,6 @@
 # Knowledge index
 
-Use `bash scripts/ws recall "personal state"` to find [the local storage decision](decisions/2026-12-21-local-first.md). Check the cited source and current progress before relying on a note. Link new decisions here, date them, and mark superseded notes with a relative link to the replacement.
+Use `python scripts/ws.py recall "personal state"` to find [the local storage decision](decisions/2026-12-21-local-first.md). Check the cited source and current progress before relying on a note. Link new decisions here, date them, and mark superseded notes with a relative link to the replacement.
 
 Start with a question or decision. Use one topic per Markdown note, descriptive titles and relative links to related notes and back here. Add a link below when creating a note. Use `YYYY-MM-DD-topic.md` for dated records.
 
@@ -10,7 +10,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [Release tags and notes](preferences/2026-12-22-release-tags.md) cover annotated tags, version alignment and concise release-note messages across repositories.
 - [Decisions](decisions/) use the [decision template](../templates/decision.md). Link replacements both ways and mark old records superseded.
   - [Phase 9 decisions](../planning/phase-9.md) record human initiation, scoped delivery and product ownership agreed on 2026-12-24.
-  - [Phase 8 design](../planning/phase-8.md) proposes tiered verification, type safety and extensible discovery.
+  - [Phase 8 design](../planning/phase-8.md) records the merged tiered verification, type safety and extensible discovery design.
   - [Skill invocation and context](decisions/2026-12-24-skill-invocation.md) defines when new skills should require an explicit request.
   - [Repository licensing convention](decisions/2026-12-22-repository-licensing.md) records the root `LICENSE` and `README.md` standard (MIT default, Apache-2.0 for `osrs-market-suite`).
 - [Repository README standard](../docs/principles.md#repository-readmes) covers the first-run path, verification and licensing.
