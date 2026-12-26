@@ -55,7 +55,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 
 Checkpoints are machine-local. A ready stage means no local progress was recorded. Compare the task with [durable progress](../planning/current.md) and the actual diff before acting. Use one writer. Never repeat an external effect based solely on a checkpoint.
 
-Agents can inspect `ws --json commands`, then `ws --json context`, `ws --json tasks` and `ws --json handoff P2-011`. The schema 1 envelope contains `schema`, `ok`, `code`, `data` and `error`. The exit status matches `code`. Text-oriented commands return `data.output`. Handoff includes the local record, stage, failure count, history and next step. Keep local paths, titles and evidence private. JSON is an output mode and still executes requested mutations.
+Agents can inspect `ws --json commands`, then `ws --json context`, `ws --json tasks` and `ws --json handoff P2-011`. The schema 1 envelope contains `schema`, `ok`, `code`, `data` and `error` (see [JSON contracts and field ownership](json-contracts.md)). The exit status matches `code`. Text-oriented commands return `data.output`. Handoff includes the local record, stage, failure count, history and next step. Keep local paths, titles and evidence private. JSON is an output mode and still executes requested mutations.
 
 ## Example working day
 
