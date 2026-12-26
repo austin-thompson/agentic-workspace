@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from delegation import DelegationGrant
-from delivery import _git, _git_ok, merge_verified_pr
+from delivery import git_ok, git_run, merge_verified_pr, prune_merged_branch
 from visibility import EventReplayLedger
 
 
@@ -17,15 +17,15 @@ def reconcile_merge_state(
     remote_name: str = "origin",
 ) -> dict[str, Any]:
     """Fetch remote and compare expected_head against actual remote/local revisions."""
-    _git_ok(repo, "fetch", remote_name)
+    git_ok(repo, "fetch", remote_name)
     remote_base_ref = f"refs/remotes/{remote_name}/{base_branch}"
-    remote_base_sha = _git_ok(repo, "rev-parse", remote_base_ref)
-    local_base_sha = _git_ok(repo, "rev-parse", f"refs/heads/{base_branch}")
-    branch_ref = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
+    remote_base_sha = git_ok(repo, "rev-parse", remote_base_ref)
+    local_base_sha = git_ok(repo, "rev-parse", f"refs/heads/{base_branch}")
+    branch_ref = git_run(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
     local_branch_exists = branch_ref.returncode == 0
     local_branch_sha = branch_ref.stdout.strip() if local_branch_exists else None
 
-    merged_check = _git(
+    merged_check = git_run(
         repo, "merge-base", "--is-ancestor", expected_head, remote_base_ref
     )
     if merged_check.returncode == 0:
@@ -82,21 +82,14 @@ def recover_after_interruption(
         remote_name=remote_name,
     )
     if state["state"] == "already-merged":
-        _git_ok(repo, "checkout", base_branch)
+        git_ok(repo, "checkout", base_branch)
         if state["should_fast_forward_local"]:
-            _git_ok(repo, "merge", "--ff-only", f"{remote_name}/{base_branch}")
-        pruned = False
-        if state["should_prune_branch"]:
-            anc = _git(
-                repo,
-                "merge-base",
-                "--is-ancestor",
-                f"refs/heads/{branch}",
-                f"refs/remotes/{remote_name}/{base_branch}",
-            )
-            if anc.returncode == 0:
-                _git_ok(repo, "branch", "-d", "--", branch)
-                pruned = True
+            git_ok(repo, "merge", "--ff-only", f"{remote_name}/{base_branch}")
+        pruned = (
+            prune_merged_branch(repo, branch, remote_name, base_branch)
+            if state["should_prune_branch"]
+            else False
+        )
         return {
             "recovered": True,
             "action": "reconciled-post-merge",

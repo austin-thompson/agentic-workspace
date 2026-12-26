@@ -1,11 +1,12 @@
 """Verify workspace layout, Git boundaries, ignore rules and registered clones."""
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import NoReturn
+
+from task_state import load_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -90,32 +91,11 @@ def main():
     if tracked.returncode != 0 or tracked.stdout.strip():
         fail("Local files already tracked")
 
-    rows = (ROOT / "config/repos.yaml").read_text(encoding="utf8").splitlines()
-    if not rows or rows[0] != "repositories:" or len(rows) <= 1:
-        fail("Registry header or entries")
-    for i in range(1, len(rows), 3):
-        m_path = re.fullmatch(r"  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i])
-        if not m_path:
-            fail("Registry path")
-        project = m_path.group(1)
-        m_remote = (
-            re.fullmatch(r"    remote: ([a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i + 1])
-            if i + 1 < len(rows)
-            else None
-        )
-        if not m_remote:
-            fail("Registry remote")
-        remote = m_remote.group(1)
-        m_branch = (
-            re.fullmatch(
-                r"    default_branch: ([a-zA-Z0-9_][-a-zA-Z0-9._/]*)", rows[i + 2]
-            )
-            if i + 2 < len(rows)
-            else None
-        )
-        if not m_branch:
-            fail("Registry branch")
-        branch = m_branch.group(1)
+    try:
+        entries = load_registry(ROOT, strict=True)
+    except ValueError as error:
+        fail(str(error))
+    for project, remote, branch in entries:
         if (
             git(ROOT, "check-ref-format", f"refs/remotes/{remote}/{branch}").returncode
             != 0

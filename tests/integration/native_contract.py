@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from native import CHECKS, native, resolve_tool
+from native import native, resolve_tool
 
 
 def contract():
@@ -35,17 +35,15 @@ def contract():
         caller = {"kind": "workspace", "projects": ["repo/unknown", "repo/custom"]}
         assert native(root, caller, "test", "unknown")["status"] == "unsupported"
         assert native(root, caller, "check", "custom")["status"] == "passed"
-        try:
-            for cmd, status, code in [
-                ([sys.executable, "-c", "pass"], "passed", 0),
-                ([sys.executable, "-c", "raise SystemExit(9)"], "failed", 9),
-                ([str(root / "absent")], "unavailable", 127),
-            ]:
-                CHECKS["."] = {"test": [cmd]}
-                result = native(root, caller, "test")
-                assert (result["status"], result["code"]) == (status, code), result
-        finally:
-            CHECKS.clear()
+        for cmd, status, code in [
+            ([sys.executable, "-c", "pass"], "passed", 0),
+            ([sys.executable, "-c", "raise SystemExit(9)"], "failed", 9),
+            ([str(root / "absent")], "unavailable", 127),
+        ]:
+            result = native(
+                root, caller, "test", checks_override={".": {"test": [cmd]}}
+            )
+            assert (result["status"], result["code"]) == (status, code), result
 
         # Verify venv resolution uses present binaries and falls back cleanly when absent.
         venv_bin = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")

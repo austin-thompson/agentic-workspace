@@ -1,5 +1,6 @@
 """Merge portable task evidence with a local checkpoint for read-only guidance."""
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -19,6 +20,7 @@ _PHASE = r"P(?:0|[1-9][0-9]*)"
 _NUMBER = r"[0-9]{3}"
 PHASE_ID = re.compile(rf"{_PHASE}-{_NUMBER}")
 TASK_ID = re.compile(rf"(?:{_PHASE}|[A-Z]+)-{_NUMBER}")
+SHA40 = re.compile(r"[0-9a-f]{40}")
 FIELDS = (
     "Status",
     "Repository",
@@ -71,6 +73,30 @@ def parse_checkpoint(task: TaskId, raw: object) -> Checkpoint:
     return Checkpoint(schema=1, task=task, stage=stage, failures=count, history=history)
 
 
+def load_checkpoint(root: Path, task: str) -> Checkpoint:
+    if not TASK_ID.fullmatch(task):
+        raise ValueError(
+            "Expected a phase or project task ID such as P0-001 or OSRS-005"
+        )
+    folder = root / "scratch" / "runs" / task
+    if folder.resolve() != folder or any(
+        p.is_symlink() for p in (folder, *list(folder.parents)[:2])
+    ):
+        raise ValueError("Unsafe checkpoint path")
+    path = folder / "state.json"
+    if path.is_symlink():
+        raise ValueError("Unsafe checkpoint file")
+    try:
+        raw: object = (
+            json.loads(path.read_text(encoding="utf8"))
+            if path.exists()
+            else {"task": task, "stage": "ready", "failures": 0, "history": []}
+        )
+    except ValueError as error:
+        raise ValueError("Invalid checkpoint JSON") from error
+    return parse_checkpoint(TaskId(task), raw)
+
+
 def fields(text: str, warnings: list[str]) -> dict[str, str]:
     result = {}
     for line in text.splitlines():
@@ -83,14 +109,10 @@ def fields(text: str, warnings: list[str]) -> dict[str, str]:
 
 
 def revision_warning(root, task, repository, revision, snapshot):
-    if not re.fullmatch("[0-9a-f]{40}", revision):
+    if not SHA40.fullmatch(revision):
         return "Cannot verify revision. Supply a full commit SHA."
-    if repository != ".":
-        registry = (root / "config/repos.yaml").read_text(encoding="utf8")
-        if repository not in re.findall(
-            r"^  - path: (repo/[\w][-\w.]*)$", registry, re.ASCII | re.MULTILINE
-        ):
-            return "Repository is not registered."
+    if repository != "." and repository not in registered_repos(root):
+        return "Repository is not registered."
     repo = root / repository
     if repo.resolve() != repo or not (repo / ".git").exists():
         return "Repository unavailable. Restore the registered checkout."
@@ -130,16 +152,56 @@ def revision_warning(root, task, repository, revision, snapshot):
     return None
 
 
-def registered_repos(root: Path) -> list[str]:
+def load_registry(root: Path, *, strict: bool = False) -> list[tuple[str, str, str]]:
     registry = root / "config/repos.yaml"
     if not registry.is_file():
+        if strict:
+            raise ValueError("Registry header or entries")
         return []
-    text = registry.read_text(encoding="utf8")
-    return re.findall(
-        r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$",
-        text,
-        re.MULTILINE | re.ASCII,
-    )
+    rows = registry.read_text(encoding="utf8").splitlines()
+    if not rows or rows[0] != "repositories:" or len(rows) <= 1:
+        if strict:
+            raise ValueError("Registry header or entries")
+        return []
+    entries: list[tuple[str, str, str]] = []
+    for i in range(1, len(rows), 3):
+        m_path = re.fullmatch(
+            r"  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i], re.ASCII
+        )
+        if not m_path:
+            if strict:
+                raise ValueError("Registry path")
+            continue
+        m_remote = (
+            re.fullmatch(
+                r"    remote: ([a-zA-Z0-9_][-a-zA-Z0-9._]*)", rows[i + 1], re.ASCII
+            )
+            if i + 1 < len(rows)
+            else None
+        )
+        if not m_remote:
+            if strict:
+                raise ValueError("Registry remote")
+            continue
+        m_branch = (
+            re.fullmatch(
+                r"    default_branch: ([a-zA-Z0-9_][-a-zA-Z0-9._/]*)",
+                rows[i + 2],
+                re.ASCII,
+            )
+            if i + 2 < len(rows)
+            else None
+        )
+        if not m_branch:
+            if strict:
+                raise ValueError("Registry branch")
+            continue
+        entries.append((m_path.group(1), m_remote.group(1), m_branch.group(1)))
+    return entries
+
+
+def registered_repos(root: Path) -> list[str]:
+    return [path for path, _, _ in load_registry(root)]
 
 
 def task_roots(root: Path) -> list[tuple[str, Path]]:

@@ -14,15 +14,20 @@ from cli_help import COMMANDS, catalog, completion, help_text
 from task_state import (
     NEXT,
     PHASE_ID,
+    SHA40,
     TaskId,
     discover_tasks,
     guidance,
+    load_registry,
     parse_checkpoint,
+    registered_repos,
     resolve_task,
 )
 from task_state import TASK_ID as ID
 
 ROOT = Path(__file__).resolve().parents[1]
+JSON_MODE = False
+CURRENT: list[str] = []
 
 
 def skill_inventory(root):
@@ -315,10 +320,7 @@ def context():
         check=False,
     )
     repo = Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
-    registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
-    projects = re.findall(
-        r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$", registry, re.MULTILINE
-    )
+    projects = registered_repos(ROOT)
     active = next((p for p in projects if repo == ROOT / p), None)
     kind = (
         "registered"
@@ -381,14 +383,7 @@ def dashboard():
 
 
 def maintenance_projects():
-    registry = (ROOT / "config/repos.yaml").read_text(encoding="utf8")
-    projects = re.findall(
-        r"^  - path: (repo/[\w][-\w.]*)\n    remote: ([\w][-\w.]*)\n"
-        r"    default_branch: ([\w][-\w./]*)$",
-        registry,
-        re.MULTILINE | re.ASCII,
-    )
-    return [(".", "origin", "main"), *projects]
+    return [(".", "origin", "main"), *load_registry(ROOT)]
 
 
 def accepted(task):
@@ -467,10 +462,19 @@ def main(args):
                 should_generate_brief,
             )
 
+            ctx = context()
+            if ctx["kind"] == "registered":
+                target_repo = ROOT / ctx["project"]
+            elif ctx["kind"] == "workspace":
+                target_repo = ROOT
+            else:
+                raise ValueError(
+                    "Run ws brief from the workspace or a registered project checkout"
+                )
             base_ref = args[2] if len(args) == 3 else "origin/main"
             diff = subprocess.run(
                 ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
-                cwd=ROOT,
+                cwd=target_repo,
                 capture_output=True,
                 text=True,
                 encoding="utf8",
@@ -484,7 +488,15 @@ def main(args):
             changed = [
                 line.strip() for line in diff.stdout.splitlines() if line.strip()
             ]
-            branch = execute("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True)
+            branch_proc = subprocess.run(
+                ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+                cwd=target_repo,
+                capture_output=True,
+                text=True,
+                encoding="utf8",
+                check=True,
+            )
+            branch = branch_proc.stdout.strip()
             brief_text = render_pr_brief(
                 title=branch,
                 summary_bullets=[
@@ -561,12 +573,9 @@ def main(args):
                 print(f"WARN {warning}", flush=True)
             script("tests/integration/verify.py", "preflight")
         case ["combine", base, left, right]:
-            if JSON_MODE:
-                execute(sys.executable, "-B", "-X", "utf8", __file__, *args)
-                return
             from combine import combine
 
-            combine(ROOT, base, left, right)
+            return combine(ROOT, base, left, right)
         case ["plan", *tasks]:
             return daily_plan([short_id(task) for task in tasks])
         case ["recall", query]:
@@ -586,9 +595,7 @@ def main(args):
                 "knowledge/*.md",
             )
         case ["remote", task, revision]:
-            if not PHASE_ID.fullmatch(task) or not re.fullmatch(
-                "[a-f0-9]{40}", revision
-            ):
+            if not PHASE_ID.fullmatch(task) or not SHA40.fullmatch(revision):
                 usage()
             if revision != execute("git", "rev-parse", "HEAD", capture=True):
                 raise ValueError("Revision changed. Review the current commit.")

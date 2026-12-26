@@ -1,16 +1,17 @@
 """Verify two trusted workspace branch tips without modifying either source."""
 
 import os
-import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from task_state import SHA40
+
 
 def combine(root, base, left, right):
     revisions = (base, left, right)
-    if not all(re.fullmatch("[0-9a-f]{40}", rev) for rev in revisions):
+    if not all(SHA40.fullmatch(rev) for rev in revisions):
         raise ValueError("Supply three full commit hashes")
     if len(set(revisions)) != 3:
         raise ValueError("Expected independent writer commits")
@@ -67,10 +68,22 @@ def combine(root, base, left, right):
             print(error.stdout)
             raise
         tree = git("write-tree")
-        subprocess.run(
+        verify = subprocess.run(
             [sys.executable, "-B", "tests/integration/verify.py", "full"],
             cwd=clone,
             env=env,
-            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf8",
+            check=False,
         )
+        if verify.stdout:
+            print(verify.stdout, end="")
+        if verify.stderr:
+            print(verify.stderr, end="", file=sys.stderr)
+        if verify.returncode != 0:
+            raise subprocess.CalledProcessError(
+                verify.returncode, verify.args, verify.stdout, verify.stderr
+            )
         print("PASS combined tree", tree, "from", left, right)
+        return {"tree": tree, "base": base, "left": left, "right": right}

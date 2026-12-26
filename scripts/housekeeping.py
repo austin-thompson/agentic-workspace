@@ -64,6 +64,21 @@ def remote_check(repo, remote, default):
         return {"error": "Remote comparison unavailable. Check access and retry."}
 
 
+def _binary_predates_sources(repo, binary, tracked, suffixes):
+    built = binary.stat().st_mtime_ns
+    for name in tracked:
+        if not name.endswith(suffixes):
+            continue
+        source = repo / name
+        if (
+            source.resolve() == source
+            and source.is_file()
+            and source.stat().st_mtime_ns > built
+        ):
+            return True
+    return False
+
+
 def build_warnings(repo):
     tracked = git(repo, "ls-files", "-z").split("\0")
     count = sum(name.lower().endswith(".exe") for name in tracked)
@@ -78,18 +93,10 @@ def build_warnings(repo):
             for binary in sorted(folder.glob("*.exe")):
                 if binary.resolve() != binary or not binary.is_file():
                     continue
-                built = binary.stat().st_mtime_ns
-                for name in tracked:
-                    if not name.endswith((".rs", ".py", "Cargo.lock", "Cargo.toml")):
-                        continue
-                    source = repo / name
-                    if (
-                        source.resolve() == source
-                        and source.is_file()
-                        and source.stat().st_mtime_ns > built
-                    ):
-                        yield f"{binary.relative_to(repo).as_posix()!r} predates a tracked build input. Verify before use."
-                        break
+                if _binary_predates_sources(
+                    repo, binary, tracked, (".rs", ".py", "Cargo.lock", "Cargo.toml")
+                ):
+                    yield f"{binary.relative_to(repo).as_posix()!r} predates a tracked build input. Verify before use."
     if "go.mod" in tracked:
         folder = repo / "bin"
         if not folder.is_dir() or folder.resolve() != folder:
@@ -108,18 +115,10 @@ def build_warnings(repo):
             if cmds and binary.stem not in cmds:
                 yield f"{rel!r} has no matching cmd/ package. Verify whether it is obsolete."
                 continue
-            built = binary.stat().st_mtime_ns
-            for name in tracked:
-                if not name.endswith((".go", "go.mod", "go.sum")):
-                    continue
-                source = repo / name
-                if (
-                    source.resolve() == source
-                    and source.is_file()
-                    and source.stat().st_mtime_ns > built
-                ):
-                    yield f"{rel!r} predates a tracked build input. Verify before use."
-                    break
+            if _binary_predates_sources(
+                repo, binary, tracked, (".go", "go.mod", "go.sum")
+            ):
+                yield f"{rel!r} predates a tracked build input. Verify before use."
 
 
 def inventory(repo, remote, default, online):
