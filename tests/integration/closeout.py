@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     git("update-ref", "refs/remotes/origin/gone", "HEAD")
     merged = merged_prs(repo, "origin", "main")
-    task = {
+    task: dict[str, object] = {
         "id": "P7-999",
         "warnings": [],
         "stage": "ready",
@@ -41,7 +41,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "evidence": "https://github.com/example/demo/pull/12",
     }
     assert any("merged PR #12" in s for s in task_findings(task, merged))
-    assert not list(task_findings(dict(task, evidence=task["evidence"] + "3"), merged))
+    assert not list(
+        task_findings(dict(task, evidence=str(task["evidence"]) + "3"), merged)
+    )
     assert not list(task_findings(dict(task, pending_approval="wait"), merged))
     assert list(
         task_findings(dict(task, stage="verified", outcome="delivered"), merged)

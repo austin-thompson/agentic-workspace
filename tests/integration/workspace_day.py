@@ -117,13 +117,14 @@ def working_day(root, env, snapshot, project):
     check(legacy.pop("schema") == 1, "checkpoint schema")
     state.write_text(json.dumps(legacy))
     ws("task", "show", task)
-    for bad in (
+    bad_cases: tuple[dict[str, object], ...] = (
         {"schema": 2},
         {"schema": True},
         {"history": [["start"]]},
         {"stage": []},
         {"failures": True},
-    ):
+    )
+    for bad in bad_cases:
         state.write_text(json.dumps(dict(json.loads(valid), **bad)), encoding="utf8")
         ws("task", "show", task, code=1)
     misplaced = dict(json.loads(valid), task="P2-987")

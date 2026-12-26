@@ -11,7 +11,7 @@ def run(*cmd, success=True):
     proc = subprocess.run(cmd, cwd=repo, capture_output=True, check=False)
     if (proc.returncode == 0) != success:
         raise SystemExit(
-            f"Unexpected exit {proc.returncode} for {cmd[0]}: {proc.stderr}"
+            f"Unexpected exit {proc.returncode} for {cmd[0]}: {proc.stderr!r}"
         )
     return proc.stdout
 

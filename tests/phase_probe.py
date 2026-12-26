@@ -20,7 +20,7 @@ for value, expected in [('P12345-987', True), ('P08-001', False)]:
 
 def probe(paths, python=sys.executable):
     focused = paths == [PARSER]
-    result = {
+    result: dict[str, object] = {
         "check": "phase grammar" if focused else "full",
         "skipped": ["full"] if focused else ["phase probe"],
         "code": None,

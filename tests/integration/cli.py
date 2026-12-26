@@ -15,6 +15,7 @@ def launcher_contract(root, env):
     spec = importlib.util.spec_from_file_location(
         "setup_ws", root / "scripts/setup_ws.py"
     )
+    assert spec is not None and spec.loader is not None
     setup_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(setup_module)
     marker = root.parent / "ownership"

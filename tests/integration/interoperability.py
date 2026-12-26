@@ -161,7 +161,9 @@ def transfer(temp, source, env, git, snapshot):
     first, fresh = temp / "first agent", temp / "fresh agent"
     git(temp, "clone", "-q", "--no-local", str(source), str(first))
     registry = (first / "config/repos.yaml").read_text(encoding="utf8")
-    rel = re.search(r"^  - path: (repo/.+)$", registry, re.MULTILINE).group(1)
+    match = re.search(r"^  - path: (repo/.+)$", registry, re.MULTILINE)
+    assert match is not None
+    rel = match.group(1)
     project = first / rel
     project.mkdir(parents=True)
     author = ("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid")
