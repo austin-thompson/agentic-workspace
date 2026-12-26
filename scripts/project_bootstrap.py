@@ -45,6 +45,19 @@ def main():
     )
     if Path(actual.strip()).resolve() != root:
         parser.error("Wrong Git root")
+    current = subprocess.run(
+        ["git", "config", "--local", "--get", "fetch.prune"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if current.returncode != 0 or current.stdout.strip().lower() != "true":
+        subprocess.run(
+            ["git", "config", "--local", "fetch.prune", "true"],
+            cwd=root,
+            check=True,
+        )
     target = root / "verify.sh"
     if target.is_symlink():
         parser.error("Refusing linked verify.sh")
