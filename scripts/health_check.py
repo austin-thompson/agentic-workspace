@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -42,7 +43,7 @@ REQUIRED_DIRS = (
 IGNORED_PATHS = ("repo", "worktrees", "scratch", "private", ".env", "config/local.yaml")
 
 
-def fail(message):
+def fail(message) -> NoReturn:
     print(f"FAIL {message}", file=sys.stderr)
     raise SystemExit(1)
 

@@ -85,6 +85,7 @@ if args.event != "status":
         ("awaiting-acceptance", "accept"): "accepted",
         ("blocked", "resume"): "working",
     }
+    target: str | None
     if stage in ("working", "verified") and args.event == "fail":
         state["failures"] += 1
         target = "blocked" if state["failures"] >= 3 else "working"
@@ -115,10 +116,10 @@ if args.event != "status":
     with NamedTemporaryFile(dir=folder, delete=False) as out:
         tmp = Path(out.name)
     try:
-        with tmp.open("w", encoding="utf8") as out:
-            json.dump(state, out, indent=2)
-            out.flush()
-            os.fsync(out.fileno())
+        with tmp.open("w", encoding="utf8") as fh:
+            json.dump(state, fh, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
         if marker:
             original = record.read_bytes()
             updated = marked_bytes(original, marker)

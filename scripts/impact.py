@@ -14,7 +14,7 @@ def git(root, *args):
 
 
 def changes(root, base=None):
-    files = set()
+    files: set[str] = set()
     commands = [
         ["diff", "--cached"],
         ["diff"],
@@ -54,7 +54,7 @@ def changes(root, base=None):
 
 
 def graph(root):
-    result = {}
+    result: dict[str, set[str]] = {}
     for folder in ("scripts", "tests/integration"):
         for path in sorted((root / folder).glob("*.py")):
             if path.resolve() != path:
@@ -80,7 +80,13 @@ def consumers(edges, files):
 
 
 def inspect(root, action, arg=None):
-    report = {"target": ".", "inferred": True, "checks": [], "code": 0}
+    checks: list[dict[str, object]] = []
+    report: dict[str, object] = {
+        "target": ".",
+        "inferred": True,
+        "checks": checks,
+        "code": 0,
+    }
     try:
         edges = graph(root)
         if action == "map":
@@ -99,20 +105,21 @@ def inspect(root, action, arg=None):
             consumers=[],
             uncertainty="Discovery failed or baseline unavailable",
         )
-    report["selection"] = ["full"]
+    selection = ["full"]
+    report["selection"] = selection
     report["reason"] = "Static imports omit dynamic calls and subprocesses"
     if paths == ["scripts/task_state.py"] and (root / paths[0]).is_file():
-        report["selection"].insert(0, "phase probe")
+        selection.insert(0, "phase probe")
     if action == "impact":
         return report
-    for name in report["selection"]:
+    for name in selection:
         cmd = (
             [sys.executable, "-B", "tests/integration/verify.py", "full"]
             if name == "full"
             else [sys.executable, "-B", "tests/phase_probe.py", paths[0]]
         )
         result = execute(root, cmd)
-        report["checks"].append(result)
+        checks.append(result)
         if result["status"] != "passed":
             report["code"] = result["code"] or 127
             break

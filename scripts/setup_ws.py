@@ -57,6 +57,8 @@ def update_path(parts, folder, remove, marker):
 
 
 def user_path(folder, remove):
+    if sys.platform != "win32":
+        return
     import ctypes
     import winreg
 

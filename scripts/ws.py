@@ -247,7 +247,7 @@ def add_task(title):
 def daily_plan(tasks):
     if not tasks or len(tasks) != len(set(tasks)):
         usage()
-    groups = {stage: [] for stage in GROUPS}
+    groups: dict[str, list[str]] = {stage: [] for stage in GROUPS}
     for task in tasks:
         row = task_summary(task)
         groups[row["group"]].append(f"- {task} {row['title']} — {row['next']}")
