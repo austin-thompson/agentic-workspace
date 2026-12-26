@@ -76,10 +76,11 @@ actual unpublished work. Preserve local commits and unrelated worktrees.
   and known trial folders. Check exact paths, links, contents, ownership and
   retained copies. Keep active toolchains, user data and unpublished evidence.
   Remove only approved targets. Avoid blanket cleanup of ignored files or Temp.
-- **Tasks** — Compare active statuses with shipped work. Consolidate evidence,
+- **Tasks** — Compare active statuses with shipped work across root `tasks/` and
+  each registered repository's optional `tasks/` directory. Consolidate evidence,
   send unresolved checks to the next owner and search for inbound links with
   `git grep -n 'TASK-ID-handoff'`. Keep one current handoff per workstream.
-  Delete closed product tasks from `tasks/` (Git history is the archive) after
+  Delete closed tasks from `tasks/` (Git history is the archive) after
   preserving any durable notes in the owning repository.
 
 ## Verify

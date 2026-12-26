@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from task_state import TASK_ID, TaskId, guidance, parse_checkpoint
+from task_state import TASK_ID, TaskId, guidance, parse_checkpoint, resolve_task
 
 
 def marked_bytes(raw, marker):
@@ -95,11 +95,19 @@ if args.event != "status":
         target = transitions.get((stage, args.event))
     if not target:
         parser.error("Invalid transition")
-    record = root / "tasks" / (args.task + ".md")
+    try:
+        resolved = resolve_task(root, args.task)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    record, owner_repo = (
+        resolved
+        if resolved is not None
+        else (root / "tasks" / (args.task + ".md"), ".")
+    )
     marker = None
     if record.exists() or record.is_symlink():
         try:
-            view = guidance(record, state)
+            view = guidance(record, state, root=root, default_repo=owner_repo)
         except (OSError, ValueError) as error:
             parser.error(str(error))
         gated = view["warnings"] or view["pending_approval"]

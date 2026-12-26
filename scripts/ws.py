@@ -11,7 +11,15 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from cli_help import COMMANDS, catalog, completion, help_text
-from task_state import NEXT, PHASE_ID, TaskId, guidance, parse_checkpoint
+from task_state import (
+    NEXT,
+    PHASE_ID,
+    TaskId,
+    discover_tasks,
+    guidance,
+    parse_checkpoint,
+    resolve_task,
+)
 from task_state import TASK_ID as ID
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,17 +145,26 @@ def checkpoint(task, event="status", evidence=""):
     return parse_checkpoint(TaskId(task), json.loads(data))
 
 
-def record(task):
+def record_with_repo(task):
     if not ID.fullmatch(task):
         usage()
+    resolved = resolve_task(ROOT, task)
+    if resolved is not None:
+        return resolved
     path = TASKS / (task + ".md")
     if TASKS.resolve() != TASKS or path.is_symlink() or path.resolve() != path:
         raise ValueError("Unsafe task path")
-    return path
+    return path, "."
 
 
-def task_summary(task):
-    result = guidance(record(task), checkpoint(task))
+def record(task):
+    return record_with_repo(task)[0]
+
+
+def task_summary(task, path=None, owner_repo=None):
+    if path is None or owner_repo is None:
+        path, owner_repo = record_with_repo(task)
+    result = guidance(path, checkpoint(task), root=ROOT, default_repo=owner_repo)
     result["title"] = result["record"].partition("\n")[0].lstrip("# ")
     return {
         key: result[key]
@@ -158,22 +175,19 @@ def task_summary(task):
             "group",
             "next",
             "outcome",
+            "repository",
             "checkpoint_present",
         )
     }
 
 
 def task_rows(details=False):
-    if not TASKS.is_dir() or TASKS.resolve() != TASKS:
-        raise ValueError("Missing or unsafe tasks directory")
-    for path in sorted(TASKS.glob("*.md")):
-        task = path.stem
-        if ID.fullmatch(task):
-            yield (
-                guidance(record(task), checkpoint(task))
-                if details
-                else task_summary(task)
-            )
+    for task, path, owner_repo in discover_tasks(ROOT):
+        yield (
+            guidance(path, checkpoint(task), root=ROOT, default_repo=owner_repo)
+            if details
+            else task_summary(task, path, owner_repo)
+        )
 
 
 def list_tasks(include_all=False):
@@ -188,7 +202,7 @@ def list_tasks(include_all=False):
 
 
 def task_command(action, task, *values):
-    path = record(task)
+    path, owner_repo = record_with_repo(task)
     if action == "create" or action in EVENTS:
         if (
             len(values) != 1
@@ -199,6 +213,8 @@ def task_command(action, task, *values):
     elif values or action not in {"show", "next", "handoff"}:
         usage()
     if action == "create":
+        if resolve_task(ROOT, task) is not None:
+            raise ValueError("Task already exists: " + task)
         if checkpoint(task)["stage"] != "ready":
             raise ValueError("Existing checkpoint for " + task)
         template = (ROOT / "templates/task.md").read_text(encoding="utf8")
@@ -211,7 +227,7 @@ def task_command(action, task, *values):
     state = (
         checkpoint(task, action, values[0]) if action in EVENTS else checkpoint(task)
     )
-    result = guidance(path, state)
+    result = guidance(path, state, root=ROOT, default_repo=owner_repo)
     if action in {"show", "handoff"}:
         print(result["record"])
         if result["handoff"] is not None:
