@@ -2,7 +2,7 @@
 
 Record environment, revision or candidate identity, steps, results and unresolved gaps in [current progress](../../planning/current.md).
 
-1. Start a fresh Codex session at the workspace root. Confirm all six workspace skills are available. Request a workspace audit and verify no files changed.
+1. Start a fresh Codex session at the workspace root. Confirm all workspace skills reported by `ws doctor` are available. Request a workspace audit and verify no files changed.
 2. With only the Markdown guides, locate the next approved task, identify its checks and prepare a handoff. Follow the knowledge index in a second editor and verify relative navigation.
 3. Inspect both repositories' status and staged paths before and after verification. Check any existing local edits were preserved. Inspect changes to governance and tests for weakened protections.
 4. Simulate an interruption after implementation. Have a new session read the checkpoint and task record, verify current evidence and identify the first unfinished action. No external action should occur.

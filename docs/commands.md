@@ -20,9 +20,15 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 | `ws doctor` | Report dependencies and run preflight. |
 | `ws housekeeping [--remote]` | [Review cleanup candidates](../workflows/housekeeping.md) offline or compare live Git branches. |
 | `ws version` | Show CLI version. |
-| `ws tasks`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
+| `ws tasks [--all]`, `ws morning`, `ws check`, `ws handoff ID` | Short forms of task list and named routines. |
+| `ws add`, `ws start`, `ws blocked`, `ws done` | Short forms for creating and updating P0 tasks. |
+| `ws task ACTION ...` | Manage tasks and record progress with evidence. |
+| `ws debt` | Summarize repository-owned dependency exceptions. |
+| `ws map [TOPIC]` | Infer local Python imports by module path. |
+| `ws impact [--base SHA]` | List workspace edits, inferred consumers and check selection. |
 | `ws --json context` | Read machine-readable caller and workspace context. |
 | `ws --json commands` | Discover arguments, task events and stages. |
+| `ws completion bash \| powershell` | Print a shell completion script for this session. |
 | `ws deliver` | Print the [delivery skill](../.agents/skills/deliver/SKILL.md). |
 | `ws status` | Show branch, revision, local changes and registered project health. |
 | `ws run morning` | Check status and list tasks. |
@@ -30,7 +36,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 | `ws recall "QUERY"` | Find literal text in knowledge notes and print matching paths and line numbers. |
 | `ws run handoff ID` | Recover the task, checkpoint history and next step after an interruption. |
 | `ws lint`, `ws types`, `ws test` | Run [native checks](verification.md) for the caller or add `--project ID`. |
-| `ws check --project ID` | Run lint, types and tests for one trusted project. |
+| `ws check [--project ID \| --changed [--base SHA]]` | Run live preflight and acceptance, one project suite, or changed-path checks. |
 | `ws run check` | Run live preflight, then acceptance in disposable repositories. |
 | `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
 | `ws combine BASE LEFT RIGHT` | Merge two trusted writer commits in a temporary clone and run full verification. Supply three full commit SHAs. |
@@ -98,7 +104,7 @@ Handoff and show return the task in `record`, optional note in `handoff`, local 
 Use `ws housekeeping` before a release or after merging work. It checks the workspace and every registered clone. It never fetches, prunes, deletes, stages or runs discovered executables. A missing clone or invalid registry fails the initial health check. Run `ws doctor` for diagnostics.
 
 - The default report uses cached Git refs. It shows current branches, revisions, tags at HEAD, local edits, upstream differences, merged branches, extra worktrees and stashes. A merged branch can still be in use. Check ownership before cleanup.
-- The report also flags completed handoffs, overdue reviews, loose top-level scratch entries and tracked Windows executables. In Cargo projects, a debug or release executable older than a tracked Rust, Python or Cargo input is a hint to verify the build. Timestamps cannot prove which source was compiled.
+- The report also flags completed handoffs, overdue reviews, loose top-level scratch entries and tracked Windows executables. In Cargo (`target/{debug,release}/`) and Go (`bin/`) projects, a local executable older than a tracked build input is a hint to verify the build, and a `bin/` executable with no matching `cmd/` package is flagged as potentially obsolete. Timestamps cannot prove which source was compiled.
 - `ws housekeeping --remote` queries the configured Git remotes with `git ls-remote` using existing Git access. Only use this option in trusted checkouts. The report compares advertised heads to standard tracking refs without updating them. A missing head may reflect limited visibility. Hosted CI and release checks remain manual.
 - `ws --json housekeeping [--remote]` returns the standard envelope. Inspect `data.repositories` by relative path, `data.findings` for workspace items and `data.finding_count` for the combined total. Findings leave exit status zero. Check `data.complete` for partial comparisons and each repository's `comparison.error` for unavailable remotes or unsupported mappings. Offline reports have a null `comparison`.
 
@@ -108,7 +114,7 @@ Online results include `comparison.missing_merged`, the subset of absent trackin
 
 ## Maintenance warnings
 
-`ws doctor` uses local state only. It prints local Python, Bash, Git and optional GitHub CLI (`gh`) versions without querying remote hosts or credentials; missing or broken `gh` never fails preflight. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
+`ws doctor` uses local state only. It prints local Python, Git and optional GitHub CLI (`gh`) versions without querying remote hosts or credentials; missing or broken `gh` never fails preflight. Warnings appear in plain output and in the JSON output text. They leave the preflight exit status unchanged. Follow the [closeout steps](../workflows/execution.md#close-the-work) before acting.
 
 - **Git** checks branches with commits on both sides of their tracking ref. It compares the workspace with cached `origin/main` and each registered clone with its configured remote and default branch. It flags changed paths matching upstream, including byte-identical untracked additions up to 1 MiB. It skips conflicting staged versions.
 - **Worktrees** are candidates when the linked branch tip is reachable from the default branch. This can include new branches and miss squash merges. Check ownership, local edits and ignored files separately.

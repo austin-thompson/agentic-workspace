@@ -18,7 +18,10 @@ The delivering agent owns these steps. Run them as part of each delivery without
 
 ### Approved local refresh
 
-For a trusted, clean Switchboard checkout at the reviewed revision, use the existing approved Rust toolchain and cached dependencies. Check the project instructions and verify the output paths are ordinary files inside the ignored target directory. From the project root, run `cargo build --frozen` for stale debug builds and `cargo build --release --frozen` for stale release builds. Run the project checks offline and smoke-test the rebuilt executables with `--help`. Skip live provider calls. If the toolchain, dependency cache, revision or path cannot be verified, report the blocker. Other projects need their own approved recipe. The inventory command never executes build commands.
+- **Switchboard (Rust):** For a trusted, clean Switchboard checkout at the reviewed revision, use the existing approved Rust toolchain and cached dependencies. Check the project instructions and verify the output paths are ordinary files inside the ignored `target/` directory. From the project root, run `cargo build --frozen` for stale debug builds and `cargo build --release --frozen` for stale release builds. Run the project checks offline and smoke-test the rebuilt executables with `--help`. Skip live provider calls.
+- **AgentDash (Go):** For a trusted, clean AgentDash checkout at the reviewed revision, verify output paths are ordinary files inside the ignored `bin/` directory. From the project root, run `CGO_ENABLED=0 go build -trimpath -o bin/agentdash.exe ./cmd/agentdash` (`bin/agentdash` on macOS/Linux), run `go vet ./...` and `go test ./...`, and smoke-test with `bin/agentdash.exe --demo --once`. Remove any obsolete `bin/` executable that has no matching `cmd/` package only with explicit authorization.
+
+If the toolchain, dependency cache, revision or path cannot be verified, report the blocker. Other projects need their own approved recipe. The inventory command never executes build commands.
 
 ## Inspect
 

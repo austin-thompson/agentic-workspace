@@ -46,23 +46,45 @@ def build_warnings(repo):
     count = sum(name.lower().endswith(".exe") for name in tracked)
     if count:
         yield f"{count} tracked .exe file(s). Verify whether these belong in source control."
-    if "Cargo.toml" not in tracked:
-        return
     # A timestamp is a hint only. Never run discovered binaries or build scripts.
-    for profile in ("debug", "release"):
-        folder = repo / "target" / profile
+    if "Cargo.toml" in tracked:
+        for profile in ("debug", "release"):
+            folder = repo / "target" / profile
+            if not folder.is_dir() or folder.resolve() != folder:
+                continue
+            for binary in sorted(folder.glob("*.exe")):
+                if binary.resolve() != binary or not binary.is_file():
+                    continue
+                built = binary.stat().st_mtime_ns
+                for name in tracked:
+                    if not name.endswith((".rs", ".py", "Cargo.lock", "Cargo.toml")):
+                        continue
+                    source = repo / name
+                    if source.resolve() == source and source.is_file() and source.stat().st_mtime_ns > built:
+                        yield f"{binary.relative_to(repo).as_posix()!r} predates a tracked build input. Verify before use."
+                        break
+    if "go.mod" in tracked:
+        folder = repo / "bin"
         if not folder.is_dir() or folder.resolve() != folder:
-            continue
-        for binary in sorted(folder.glob("*.exe")):
+            return
+        cmds = {parts[1] for name in tracked
+                if len(parts := name.split("/")) >= 3 and parts[0] == "cmd"}
+        for binary in sorted(folder.iterdir()):
             if binary.resolve() != binary or not binary.is_file():
+                continue
+            if binary.suffix.lower() != ".exe" and binary.name not in cmds:
+                continue
+            rel = binary.relative_to(repo).as_posix()
+            if cmds and binary.stem not in cmds:
+                yield f"{rel!r} has no matching cmd/ package. Verify whether it is obsolete."
                 continue
             built = binary.stat().st_mtime_ns
             for name in tracked:
-                if not name.endswith((".rs", ".py", "Cargo.lock", "Cargo.toml")):
+                if not name.endswith((".go", "go.mod", "go.sum")):
                     continue
                 source = repo / name
                 if source.resolve() == source and source.is_file() and source.stat().st_mtime_ns > built:
-                    yield f"{binary.relative_to(repo).as_posix()!r} predates a tracked build input. Verify before use."
+                    yield f"{rel!r} predates a tracked build input. Verify before use."
                     break
 
 

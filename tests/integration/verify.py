@@ -93,6 +93,18 @@ def validate(root):
             dest = path.parent / link.split("#")[0]
             require(not Path(link).is_absolute() and dest.resolve().is_relative_to(root)
                     and dest.exists(), "broken link in " + path.name + " " + link)
+    sys.path.insert(0, str(root / "scripts"))
+    from cli_help import COMMANDS
+    commands_doc = (root / "docs/commands.md").read_text(encoding="utf8")
+    section = commands_doc.split("## Commands and agent interface", 1)[1].split("\n## ", 1)[0]
+    table_lines = "\n".join(line for line in section.splitlines() if line.startswith("|"))
+    for name in COMMANDS:
+        require(re.search(rf"`ws (?:--json )?{re.escape(name)}\b", table_lines),
+                f"docs/commands.md table missing command: ws {name}")
+    acceptance_doc = (root / "tests/scenarios/acceptance.md").read_text(encoding="utf8")
+    require("ws doctor" in acceptance_doc
+            and not re.search(r"all (?:five|six|seven|eight|nine|\d+) workspace skills", acceptance_doc, re.I),
+            "acceptance.md should defer skill count to ws doctor")
 
 
 def seed(path):
@@ -229,6 +241,18 @@ def housekeeping_contract(root, project, target):
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"never run")
     os.utime(binary, (1000000000, 1000000000))
+    gomod = project / "go.mod"
+    gomod.write_text("module example\n")
+    gocmd = project / "cmd/demo/main.go"
+    gocmd.parent.mkdir(parents=True)
+    gocmd.write_text("package main\n")
+    git(project, "add", "go.mod", "cmd/demo/main.go")
+    gobin = project / "bin/demo.exe"
+    gobin.parent.mkdir(parents=True)
+    gobin.write_bytes(b"never run")
+    os.utime(gobin, (1000000000, 1000000000))
+    goold = project / "bin/old-demo.exe"
+    goold.write_bytes(b"never run")
     experiment = root / "scratch/P7-999"
     experiment.mkdir()
     before = snapshot(root)
@@ -238,7 +262,9 @@ def housekeeping_contract(root, project, target):
             "housekeeping must default to offline")
     require(row["ahead"] and row["behind"] and row["linked_worktrees"] == 1
             and row["staged"] and row["unstaged"] and row["untracked"], "Git inventory")
-    require(any("predates" in note for note in row["findings"]), "stale build")
+    require(any("target/debug/example.exe" in note and "predates" in note for note in row["findings"]), "stale Cargo build")
+    require(any("bin/demo.exe" in note and "predates" in note for note in row["findings"]), "stale Go build")
+    require(any("bin/old-demo.exe" in note and "obsolete" in note for note in row["findings"]), "obsolete Go binary")
     require(any("retention notes" in note for note in offline["findings"]), "scratch ownership")
     require(any("P7-999-handoff" in note for note in offline["findings"])
             and offline["scratch_entries"], "handoff and scratch inventory")
@@ -258,8 +284,15 @@ def housekeeping_contract(root, project, target):
     git(project, "update-ref", "-d", f"refs/remotes/{remote}/fixture-updated")
     git(project, "branch", "-d", "fixture-updated")
     git(project, "config", "--unset", "status.showUntrackedFiles")
-    git(project, "restore", "--staged", "Cargo.toml")
+    git(project, "restore", "--staged", "Cargo.toml", "go.mod", "cmd/demo/main.go")
     manifest.unlink()
+    gomod.unlink()
+    gocmd.unlink()
+    gocmd.parent.rmdir()
+    gocmd.parent.parent.rmdir()
+    gobin.unlink()
+    goold.unlink()
+    gobin.parent.rmdir()
     binary.unlink()
     binary.parent.rmdir()
     binary.parent.parent.rmdir()

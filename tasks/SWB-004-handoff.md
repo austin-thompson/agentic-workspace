@@ -1,11 +1,11 @@
 # SWB-004 handoff
 
 Repository: repo/switchboard
-Revision: adeb09f9e5f6d5eac3c814c4972693b723849f40
+Revision: 554e6ddbbdacddb69e8e7254b1e0eff2cc2c14e7
 Local edits: none
 Next: Test project selection, shared context and standalone fallback in synthetic directories. Keep live provider calls disabled.
 Reviewed scope: Windows single-turn preview, embedded Python standard library worker, Rust process supervision, fixtures and docs. See [PR #1](https://github.com/austin-thompson/switchboard/pull/1).
-Evidence: [PR #2](https://github.com/austin-thompson/switchboard/pull/2) added request ownership tests and bridge validation. Windows CI passed. For M0 findings see `repo/switchboard/docs/research-2026-12-23-providers.md`.
+Evidence: [PR #2](https://github.com/austin-thompson/switchboard/pull/2) added request ownership tests and bridge validation; [PR #5](https://github.com/austin-thompson/switchboard/pull/5) accepted uppercase `D` for permission denial and ignored Python bytecode. Windows CI passed. For M0 findings see `repo/switchboard/docs/research-2026-12-23-providers.md`.
 Pending approval: Additional M2 inference requires explicit owner approval and fresh confirmation of the same account and spending settings. M0 permission covered completed trials only.
 
 Open checks from M0 and M2 before expanding live execution
