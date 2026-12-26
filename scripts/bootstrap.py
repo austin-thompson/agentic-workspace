@@ -20,18 +20,6 @@ DIRS = (
 )
 
 
-def registered_repo_paths() -> list[Path]:
-    config = ROOT / "config/repos.yaml"
-    paths: list[Path] = []
-    for raw in config.read_text(encoding="utf8").splitlines():
-        line = raw.strip()
-        if line.startswith("- path:"):
-            rel = line.split(":", 1)[1].strip().strip("\"'")
-            if rel:
-                paths.append(ROOT / rel)
-    return paths
-
-
 def enable_fetch_prune(repo_root: Path) -> None:
     if not (repo_root / ".git").exists():
         return
@@ -58,8 +46,6 @@ def main():
     for rel in DIRS:
         (ROOT / rel).mkdir(parents=True, exist_ok=True)
     enable_fetch_prune(ROOT)
-    for repo_path in registered_repo_paths():
-        enable_fetch_prune(repo_path)
     print("Local directories ready.")
 
 
