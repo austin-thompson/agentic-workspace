@@ -40,7 +40,7 @@ ws handoff P2-001
 
 ## `ws` command reference
 
-Without setup, replace `ws` with `bash scripts/ws` at the root. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
+Without setup, replace `ws` with `python scripts/ws.py` (`python3` on Linux) or the optional `bash scripts/ws` shim at the root. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
 
 | Command | What it does |
 | --- | --- |
@@ -58,7 +58,7 @@ See [workspace operations](docs/operations.md) for GitHub mobile lookup and para
 
 Use `ws add "Review docs"` for a fresh shareable task. If the result is `P0-014`, use `ws start 14 "Baseline checked"`, `ws blocked 14 "Waiting for access"` or `ws done 14 "Tests passed"` as appropriate. Resume blocked tasks first. Done records verification and leaves the review and owner gates in place.
 
-Use an unused phase ID from `P0-000` through `P7-999` or a project ID such as `OSRS-005`. Task files in `tasks/` are shareable. Keep personal tasks in `private/`. Checkpoint history stays local in `scratch/`. Check [handoff evidence](docs/commands.md#portable-handoffs) before acting on another machine.
+Use an unused phase ID (`P` followed by a nonnegative phase number and three digits, such as `P0-001` or `P8-001`) or a project ID such as `OSRS-005`. Task files in `tasks/` are shareable. Keep personal tasks in `private/`. Checkpoint history stays local in `scratch/`. Check [handoff evidence](docs/commands.md#portable-handoffs) before acting on another machine.
 
 | Command | What it does |
 | --- | --- |
