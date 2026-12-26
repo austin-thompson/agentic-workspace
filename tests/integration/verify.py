@@ -125,6 +125,31 @@ def validate(root):
                 in entry.read_text(encoding="utf8"),
                 "Claude invocation " + name,
             )
+    dec003 = (root / "knowledge/decisions/DEC-003-skill-invocation.md").read_text(
+        encoding="utf8"
+    )
+    auto_line = next(
+        (
+            line
+            for line in dec003.splitlines()
+            if line.startswith("- Automatic where discovered — ")
+        ),
+        "",
+    )
+    explicit_line = next(
+        (line for line in dec003.splitlines() if line.startswith("- Explicit — ")),
+        "",
+    )
+    for name in sorted(automatic):
+        require(
+            re.search(rf"\b{re.escape(name)}\b", auto_line),
+            "DEC-003 automatic list missing " + name,
+        )
+    for name in sorted(manual):
+        require(
+            re.search(rf"\b{re.escape(name)}\b", explicit_line),
+            "DEC-003 explicit list missing " + name,
+        )
     for path in root.rglob("*.md"):
         if path.relative_to(root).parts[0] in (
             ".git",

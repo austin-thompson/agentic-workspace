@@ -25,6 +25,7 @@ from task_state import (
     resolve_task,
 )
 from task_state import TASK_ID as ID
+from ws_io import git_run
 
 ROOT = Path(__file__).resolve().parents[1]
 JSON_MODE = False
@@ -286,20 +287,16 @@ def daily_plan(tasks):
 def workspace_dirty():
     # A shared Windows/WSL index can report a size change for identical normalized text.
     for flags in (("--cached",), ()):
-        result = subprocess.run(
-            [
-                "git",
-                "-c",
-                "core.safecrlf=false",
-                "diff",
-                "--quiet",
-                "--no-ext-diff",
-                "--no-textconv",
-                *flags,
-            ],
-            cwd=ROOT,
-            capture_output=True,
-            check=False,
+        result = git_run(
+            ROOT,
+            "-c",
+            "core.safecrlf=false",
+            "diff",
+            "--quiet",
+            "--no-ext-diff",
+            "--no-textconv",
+            *flags,
+            text=False,
         )
         if result.returncode == 1:
             return True
@@ -311,13 +308,7 @@ def workspace_dirty():
 
 def context():
     caller = Path(os.environ.get("WS_CALLER") or os.getcwd())
-    result = subprocess.run(
-        ["git", "-C", str(caller), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-        encoding="utf8",
-        check=False,
-    )
+    result = git_run(ROOT, "-C", str(caller), "rev-parse", "--show-toplevel")
     repo = Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
     projects = registered_repos(ROOT)
     active = next((p for p in projects if repo == ROOT / p), None)
