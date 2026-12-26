@@ -1,6 +1,6 @@
 # Phase 9 - Human-initiated engineering workflows
 
-[Roadmap](roadmap.md) / [First task](../tasks/P9-001.md) / [Knowledge index](../knowledge/index.md)
+[Roadmap](roadmap.md) / First task / [Knowledge index](../knowledge/index.md)
 
 ## Direction confirmed on 2026-12-24
 
@@ -56,10 +56,10 @@ expand coverage in 9.8. Retain the manual CLI path if the prototype fails.
 
 ### Switchboard approval example
 
-[SWB-004](../tasks/SWB-004.md) covers offline workspace discovery. In 9.2,
+SWB-004 covers offline workspace discovery. In 9.2,
 model live provider validation as a separate proposed SWB-005. Verify that
 synthetic discovery can proceed while live calls remain blocked. Preserve
-the [existing approval conditions](../tasks/SWB-004-handoff.md) through any
+the existing approval conditions through any
 migration. Live inference requires explicit owner approval and fresh account
 and spending confirmation.
 

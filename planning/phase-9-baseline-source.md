@@ -1,6 +1,6 @@
 # Phase 9 planning snapshot
 
-Archived 2026-12-24 after the owner requested the audit follow-ups. The historical approval and resume instructions below are superseded by the [completed replay](../tasks/P9-001.md). Live inference remains gated.
+Archived 2026-12-24 after the owner requested the audit follow-ups. The historical approval and resume instructions below are superseded by the completed replay. Live inference remains gated.
 
 ## Original handoff for P9-001
 
@@ -13,7 +13,7 @@ Next: Compare the Windows CI repair with the handoff deletion decision. Use exis
 
 ## Resume
 
-The [plan](../planning/phase-9.md) records confirmed direction. The [baseline](../tasks/P9-001.md) has not started. The revision above identifies the planning commit immediately before this handoff.
+The [plan](../planning/phase-9.md) records confirmed direction. The baseline has not started. The revision above identifies the planning commit immediately before this handoff.
 
 Run `ws --json context` and `ws --json handoff P9-001`. Verify roots, revisions and working trees. Reproduce `bash scripts/verify.sh targeted` before starting.
 
@@ -21,7 +21,7 @@ Once authorized, inspect `git show e6f73b3 -- tests/integration/native_contract.
 
 ## Boundaries
 
-Human initiation remains mandatory. Scoped local commits and explicitly delegated delivery are future workflow designs. AgentDash primarily observes. Switchboard is the long-term interactive interface. Defer unattended backlog execution. Keep the [live-call gate](../tasks/SWB-004-handoff.md) intact during the proposed offline and live task split.
+Human initiation remains mandatory. Scoped local commits and explicitly delegated delivery are future workflow designs. AgentDash primarily observes. Switchboard is the long-term interactive interface. Defer unattended backlog execution. Keep the live-call gate intact during the proposed offline and live task split.
 
 Project checkouts were clean on main with no planning edits.
 

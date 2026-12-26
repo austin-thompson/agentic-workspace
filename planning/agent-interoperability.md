@@ -1,6 +1,6 @@
 # Agent interoperability
 
-[P2-013](../tasks/P2-013.md) · Proposed for one workspace PR · 2026-12-22
+P2-013 · Proposed for one workspace PR · 2026-12-22
 
 ## Proposed design principle
 
