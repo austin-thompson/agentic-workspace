@@ -1,30 +1,11 @@
 """Phase 9.8 recovery: reconcile actual Git revisions before retrying around merge boundaries."""
 
-import subprocess
 from pathlib import Path
 from typing import Any
 
 from delegation import DelegationGrant
-from delivery import merge_verified_pr
+from delivery import _git, _git_ok, merge_verified_pr
 from visibility import EventReplayLedger
-
-
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf8",
-        check=False,
-    )
-
-
-def _git_ok(repo: Path, *args: str) -> str:
-    proc = _git(repo, *args)
-    if proc.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: {proc.stderr or proc.stdout}")
-    return proc.stdout.strip()
 
 
 def reconcile_merge_state(
