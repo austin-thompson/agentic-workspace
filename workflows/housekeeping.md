@@ -18,10 +18,14 @@ The delivering agent owns these steps. Run them as part of each delivery without
 
 ### Approved local refresh
 
-- **Switchboard (Rust):** For a trusted, clean Switchboard checkout at the reviewed revision, use the existing approved Rust toolchain and cached dependencies. Check the project instructions and verify the output paths are ordinary files inside the ignored `target/` directory. From the project root, run `cargo build --frozen` for stale debug builds and `cargo build --release --frozen` for stale release builds. Run the project checks offline and smoke-test the rebuilt executables with `--help`. Skip live provider calls.
-- **AgentDash (Go):** For a trusted, clean AgentDash checkout at the reviewed revision, verify output paths are ordinary files inside the ignored `bin/` directory. From the project root, run `CGO_ENABLED=0 go build -trimpath -o bin/agentdash.exe ./cmd/agentdash` (`bin/agentdash` on macOS/Linux), run `go vet ./...` and `go test ./...`, and smoke-test with `bin/agentdash.exe --demo --once`. Remove any obsolete `bin/` executable that has no matching `cmd/` package only with explicit authorization.
+Keep build and install recipes in each owning repository (`README.md` or project instructions) rather than hardcoding project commands here. For a trusted, clean checkout at the reviewed revision:
 
-If the toolchain, dependency cache, revision or path cannot be verified, report the blocker. Other projects need their own approved recipe. The inventory command never executes build commands.
+- Verify output paths are ordinary files inside the repository's ignored build directories (or the documented PATH install directory when refreshing an installed CLI).
+- Run the owning repository's documented build/install refresh recipe, refreshing both local build outputs and any PATH-installed executable you actually launch.
+- Run the repository's offline checks (`ws lint`, `ws types`, `ws test`) and documented smoke test. Skip live provider calls.
+- Remove obsolete executables that no longer match an active target only with explicit authorization.
+
+If the toolchain, dependency cache, revision or path cannot be verified, report the blocker. The inventory command never executes build commands.
 
 ## Inspect
 

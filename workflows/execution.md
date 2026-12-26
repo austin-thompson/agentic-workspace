@@ -23,7 +23,7 @@ Before an authorized merge, check the live rules for the PR's target branch, inc
 
 ## After an authorized merge
 
-1. Fetch the target branch and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
+1. Fetch the target branch with pruning (`git fetch --prune origin`, or enable `git config fetch.prune true` via `scripts/bootstrap.py` / `scripts/project_bootstrap.py`) and confirm the merge revision and hosted checks. Inspect status and worktrees in each affected repository.
 2. Fast-forward a clean local default branch when safe. Preserve divergent commits, staged edits and untracked files. If the checkout is dirty, compare individual paths against the merge before proposing reconciliation.
 3. Run [doctor](../docs/commands.md#maintenance-warnings). Verify each temporary worktree's owner, ancestry, tracked, untracked and ignored contents. Remove finished worktrees only with authorization. Never force removal.
 4. [Prune merged branches](#prune-merged-branches). Report removed branches, remaining local changes, skipped checks and any cleanup needing consent.
