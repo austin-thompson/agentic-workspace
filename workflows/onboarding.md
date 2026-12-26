@@ -12,6 +12,7 @@
    - Local branch pruning still follows [task execution](execution.md#prune-merged-branches).
 
 7. Review the root README against the [README standard](../docs/principles.md#repository-readmes). Follow the first-run instructions from the standalone clone, confirm the expected result and locate the canonical verification command. Record prerequisites or environment limits that prevented verification.
+8. Add an optional `tasks/` directory (with a short `tasks/README.md` when no tasks are active) if the project tracks active work in Markdown alongside code so `ws tasks`, `ws morning` and `ws handoff` discover repo tasks automatically via `config/repos.yaml`. Omit `Repository:` or set `Repository: .` in repo task files so they stay standalone-friendly, and delete closed task files once merged.
 
 ## Find the first change
 

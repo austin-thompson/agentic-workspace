@@ -5,7 +5,15 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from task_state import TASK_ID, Checkpoint, TaskId, fields, guidance, parse_checkpoint
+from task_state import (
+    TASK_ID,
+    Checkpoint,
+    TaskId,
+    fields,
+    guidance,
+    parse_checkpoint,
+    resolve_task,
+)
 
 SHA40 = re.compile(r"[0-9a-f]{40}")
 
@@ -78,11 +86,12 @@ def inspect_handoff(root: Path, task: str) -> dict[str, Any]:
     """Read-only inspection of handoff staleness, unpublished material and active gates."""
     if not TASK_ID.fullmatch(task):
         raise ValueError(f"Invalid task ID: {task!r}")
-    record = root / "tasks" / f"{task}.md"
-    if not record.is_file():
+    resolved = resolve_task(root, task)
+    if resolved is None:
         raise ValueError(f"Missing task record: {task}")
+    record, owner_repo = resolved
     state = _load_checkpoint(root, task)
-    view = guidance(record, state)
+    view = guidance(record, state, root=root, default_repo=owner_repo)
 
     handoff_text = view["handoff"]
     handoff_fields = fields(handoff_text or "", []) if handoff_text else {}

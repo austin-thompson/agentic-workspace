@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from pathlib import Path
 from typing import NewType, TypedDict
 
 NEXT = {
@@ -129,9 +130,86 @@ def revision_warning(root, task, repository, revision, snapshot):
     return None
 
 
-def guidance(path, state):
+def registered_repos(root: Path) -> list[str]:
+    registry = root / "config/repos.yaml"
+    if not registry.is_file():
+        return []
+    text = registry.read_text(encoding="utf8")
+    return re.findall(
+        r"^  - path: (repo/[a-zA-Z0-9_][-a-zA-Z0-9._]*)$",
+        text,
+        re.MULTILINE | re.ASCII,
+    )
+
+
+def task_roots(root: Path) -> list[tuple[str, Path]]:
+    root = root.resolve()
+    tasks_dir = root / "tasks"
+    if (
+        not tasks_dir.is_dir()
+        or tasks_dir.is_symlink()
+        or tasks_dir.resolve() != tasks_dir
+    ):
+        raise ValueError("Missing or unsafe tasks directory")
+    roots: list[tuple[str, Path]] = [(".", tasks_dir)]
+    for rel in registered_repos(root):
+        repo_dir = root / rel
+        if not repo_dir.is_dir():
+            continue
+        if repo_dir.is_symlink() or repo_dir.resolve() != repo_dir:
+            raise ValueError(f"Unsafe repository path: {rel}")
+        repo_tasks = repo_dir / "tasks"
+        if not repo_tasks.exists() and not repo_tasks.is_symlink():
+            continue
+        if (
+            not repo_tasks.is_dir()
+            or repo_tasks.is_symlink()
+            or repo_tasks.resolve() != repo_tasks
+        ):
+            raise ValueError(f"Unsafe task directory: {rel}/tasks")
+        roots.append((rel, repo_tasks))
+    return roots
+
+
+def discover_tasks(root: Path) -> list[tuple[str, Path, str]]:
+    found: dict[str, tuple[Path, str]] = {}
+    for owner_repo, tasks_dir in task_roots(root):
+        for path in sorted(tasks_dir.glob("*.md")):
+            task = path.stem
+            if not TASK_ID.fullmatch(task):
+                continue
+            if path.is_symlink() or path.resolve() != path:
+                raise ValueError("Unsafe task path")
+            if task in found:
+                prev_repo = found[task][1]
+                raise ValueError(
+                    f"Duplicate task ID {task} in {prev_repo} and {owner_repo}"
+                )
+            found[task] = (path, owner_repo)
+    return [(task, *found[task]) for task in sorted(found)]
+
+
+def resolve_task(root: Path, task: str) -> tuple[Path, str] | None:
+    if not TASK_ID.fullmatch(task):
+        raise ValueError(f"Invalid task ID: {task!r}")
+    matches: list[tuple[Path, str]] = []
+    for owner_repo, tasks_dir in task_roots(root):
+        path = tasks_dir / (task + ".md")
+        if not path.exists() and not path.is_symlink():
+            continue
+        if path.is_symlink() or path.resolve() != path:
+            raise ValueError("Unsafe task path")
+        if path.is_file():
+            matches.append((path, owner_repo))
+    if len(matches) > 1:
+        repos = " and ".join(owner for _, owner in matches)
+        raise ValueError(f"Duplicate task ID {task} in {repos}")
+    return matches[0] if matches else None
+
+
+def guidance(path, state, root=None, default_repo=None):
     task = path.stem
-    root = path.parent.parent
+    workspace_root = Path(root).resolve() if root is not None else path.parent.parent
     if path.is_symlink() or path.resolve() != path:
         raise ValueError("Unsafe task path")
     body = path.read_text(encoding="utf8")
@@ -158,7 +236,7 @@ def guidance(path, state):
         warnings.append("Pending acceptance conflicts with the local checkpoint.")
     if acceptance == "recorded" and stage not in ("ready", "accepted"):
         warnings.append("Recorded acceptance conflicts with the local checkpoint.")
-    present = (root / "scratch/runs" / task / "state.json").is_file()
+    present = (workspace_root / "scratch/runs" / task / "state.json").is_file()
     status = info.get("Status", "").lower()
     delivered = status in COMPLETE
     evidence = "\n".join(
@@ -169,6 +247,8 @@ def guidance(path, state):
         )
     )
     repo = info.get("Repository", "")
+    if default_repo and default_repo != "." and repo in ("", "."):
+        repo = default_repo
     revision = info.get("Revision", "")
     pending = info.get("Pending approval", "")
     if pending.lower() == "none":
@@ -199,7 +279,9 @@ def guidance(path, state):
         if transfer.get("Local edits", "none").lower() != "none":
             warnings.append("Verify unpublished edits in the original checkout.")
     if revision or "Revision" in info:
-        issue = revision_warning(root, task, repo, revision, handoff is not None)
+        issue = revision_warning(
+            workspace_root, task, repo, revision, handoff is not None
+        )
         if issue:
             warnings.append(issue)
 

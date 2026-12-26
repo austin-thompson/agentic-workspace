@@ -150,6 +150,60 @@ def task_contract(root, env, git, snapshot):
             )
         finally:
             link.unlink()
+
+    # Repo-scoped task discovery via config/repos.yaml
+    registry = (root / "config/repos.yaml").read_text(encoding="utf8")
+    repo_match = re.search(r"^  - path: (repo/.+)$", registry, re.MULTILINE)
+    assert repo_match is not None
+    repo_rel = repo_match.group(1)
+    repo_tasks = root / repo_rel / "tasks"
+    repo_tasks.mkdir(parents=True, exist_ok=True)
+    (repo_tasks / "README.md").write_text("# Repo tasks\n", encoding="utf8")
+    repo_task = repo_tasks / "REPO-101.md"
+    repo_task.write_text(
+        "# REPO-101 Standalone repo task\n\n"
+        "Status: planned\n"
+        "Repository: .\n"
+        "Pending approval: owner confirmation\n",
+        encoding="utf8",
+    )
+    dup_root_task = root / "tasks/REPO-101.md"
+    try:
+        listed_repo = {row["id"]: row for row in data(root, env, "tasks")}
+        check(
+            "REPO-101" in listed_repo
+            and listed_repo["REPO-101"]["repository"] == repo_rel,
+            "repo task discovery missing or wrong repository",
+        )
+        repo_handoff = data(root, env, "handoff", "REPO-101")
+        check(
+            repo_handoff["repository"] == repo_rel
+            and repo_handoff["group"] == "review-needed"
+            and not repo_handoff["checkpoint_present"],
+            "repo task handoff failed",
+        )
+        repo_vis = data(root, env, "visibility", "REPO-101")
+        check(
+            repo_vis["repository"] == repo_rel and repo_vis["blocked"] is True,
+            "repo task visibility failed",
+        )
+        invoke(root, env, "task", "create", "REPO-101", "Collide", code=1)
+        dup_root_task.write_text("# REPO-101 Duplicate\n", encoding="utf8")
+        check(
+            "Duplicate task ID" in invoke(root, env, "tasks", code=1),
+            "duplicate task ID not rejected in tasks",
+        )
+        check(
+            "Duplicate task ID" in invoke(root, env, "handoff", "REPO-101", code=1),
+            "duplicate task ID not rejected in handoff",
+        )
+    finally:
+        dup_root_task.unlink(missing_ok=True)
+        repo_task.unlink(missing_ok=True)
+        (repo_tasks / "README.md").unlink(missing_ok=True)
+        if repo_tasks.exists():
+            repo_tasks.rmdir()
+
     print(
         "PASS project IDs, portable delivery evidence and hosted lookup boundary",
         flush=True,
