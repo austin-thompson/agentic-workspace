@@ -1,12 +1,13 @@
 """Compare subprocess outcomes without requiring installed project tools."""
 
 import json
+import os
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from native import CHECKS, native
+from native import CHECKS, native, resolve_tool
 
 
 def contract():
@@ -45,6 +46,17 @@ def contract():
                 assert (result["status"], result["code"]) == (status, code), result
         finally:
             CHECKS.clear()
+
+        # Verify venv resolution uses present binaries and falls back cleanly when absent.
+        venv_bin = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        venv_bin.mkdir(parents=True)
+        suffix = ".exe" if os.name == "nt" else ""
+        fake_mypy = venv_bin / ("mypy" + suffix)
+        fake_mypy.write_text("", encoding="utf8")
+        resolved = resolve_tool(["mypy", "scripts"], root, use_venv=True)
+        assert resolved[0] == str(fake_mypy), resolved
+        fallback = resolve_tool(["absent_tool", "--version"], root, use_venv=True)
+        assert fallback == ["absent_tool", "--version"], fallback
 
 
 if __name__ == "__main__":

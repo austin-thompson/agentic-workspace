@@ -38,6 +38,14 @@ COMMANDS = {
         "ID",
         "Read the task, portable handoff, local history and safe next step.",
     ),
+    "visibility": (
+        "ID",
+        "Show a read-only, redacted task progress and blocker summary.",
+    ),
+    "brief": (
+        "[--base REF]",
+        "Generate a 1-screen risk-ranked PR Brief for the current branch diff.",
+    ),
     "tasks": (
         "[--all]",
         "List active phase and project tasks (add --all for closed tasks).",
@@ -103,6 +111,7 @@ def completion(shell):
             completion) choices='bash powershell' ;;
             check) choices='--project --changed --base' ;;
             impact) choices='--base' ;;
+            brief) choices='--base' ;;
             lint|types|test) choices='--project' ;;
             housekeeping) choices='--remote' ;;
             help|--json) ;;
@@ -124,6 +133,7 @@ complete -F _workspace_complete ws""".replace("NAMES", names).replace(
         'completion' { $choices = 'bash powershell' }
         'check' { $choices = '--project --changed --base' }
         'impact' { $choices = '--base' }
+        'brief' { $choices = '--base' }
         { $_ -in 'lint','types','test' } { $choices = '--project' }
         'housekeeping' { $choices = '--remote' }
     }

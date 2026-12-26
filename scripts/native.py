@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,23 @@ def execute(cwd, cmd, verbose=False):
     )
 
 
+def resolve_tool(cmd, cwd, use_venv):
+    """Prefer project .venv executables when present, and fall back to ~/.cargo/bin for cargo."""
+    exe = cmd[0]
+    suffix = ".exe" if os.name == "nt" else ""
+    if use_venv and (cwd / ".venv").is_dir():
+        folder = cwd / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        tool = "python" if exe == sys.executable else exe
+        candidate = folder / (tool + ("" if tool.endswith(suffix) else suffix))
+        if candidate.is_file():
+            return [str(candidate), *cmd[1:]]
+    if exe == "cargo" and shutil.which("cargo") is None:
+        cargo_bin = Path.home() / ".cargo" / "bin" / ("cargo" + suffix)
+        if cargo_bin.is_file():
+            return [str(cargo_bin), *cmd[1:]]
+    return cmd
+
+
 def native(root, context, action, project=None, verbose=False):
     if project is None:
         if context["kind"] == "workspace":
@@ -80,14 +98,7 @@ def native(root, context, action, project=None, verbose=False):
     use_venv = bool(specs.get("venv"))
     for name in ACTIONS if action == "check" else (action,):
         for raw in specs.get(name, []):
-            cmd = expand(raw)
-            if use_venv and (cwd / ".venv").is_dir() and cmd[0] != "mypy":
-                folder = cwd / ".venv" / ("Scripts" if os.name == "nt" else "bin")
-                tool = "python" if cmd[0] == sys.executable else cmd[0]
-                cmd = [
-                    str(folder / (tool + (".exe" if os.name == "nt" else ""))),
-                    *cmd[1:],
-                ]
+            cmd = resolve_tool(expand(raw), cwd, use_venv)
             entry = execute(cwd, cmd, verbose=verbose)
             report["checks"].append(dict(entry, check=name))
             if entry["status"] != "passed":

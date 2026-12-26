@@ -2,6 +2,7 @@
   "schema": 1,
   "projects": {
     ".": {
+      "venv": true,
       "lint": [
         ["ruff", "check", "--isolated", "scripts", "tests"],
         ["ruff", "format", "--isolated", "--check", "scripts", "tests"],
