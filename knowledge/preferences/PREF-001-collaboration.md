@@ -1,6 +1,6 @@
 # Collaboration preferences
 
-Confirmed 2026-12-22 · Updated 2026-12-25 · [Knowledge index](../index.md) · [Engineering preferences](PREF-002-shallow-dependencies.md)
+Confirmed 2026-12-22 · Updated 2026-12-26 · [Knowledge index](../index.md) · [Engineering preferences](PREF-002-shallow-dependencies.md)
 
 For consequential design choices, explain the trade-offs and recommend a direction. Challenge your own recommendation before investing in it. Revisit decisions when evidence changes, link replacements both ways and preserve the reason for the change.
 
@@ -31,5 +31,7 @@ For substantial implementation reports, start with a short **TL;DR** covering th
 4. **What you need to do**. Lead with any required action or decision, or say none. Include essential links, deadlines and caveats here for quick scanning.
 
 Put optional technical detail after the digest. Keep routine answers short and avoid repeating the summary.
+
+When using Markdown tables in chat replies (especially for multi-terminal or narrow-width views), keep cells concise and add clear visual row breaks between multi-line rows (for example, an empty spacer row `| | ... |` between data rows, or switch to compact bullet blocks when cells would wrap heavily) so wrapped text never runs directly into the next row.
 
 When giving the user commands to run, use copy-ready Bash for Git Bash on Windows or Bash on macOS and Linux. Identify the working directory when it matters. Label native shell exceptions. Agents can choose their own execution shell.
