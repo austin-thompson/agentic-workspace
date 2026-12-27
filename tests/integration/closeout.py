@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from housekeeping import merged_prs, remote_check, task_findings
+from housekeeping import merged_prs, remote_check, tag_warnings, task_findings
 
 with tempfile.TemporaryDirectory() as tmp:
     repo = Path(tmp)
@@ -55,3 +55,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert remote_check(repo, "origin", "main")["missing_merged"] == ["gone"]
     git("commit", "-qm", "new default tip", "--allow-empty")
     assert remote_check(repo, "origin", "main")["missing_merged"] == []
+    git("tag", "-a", "v1.0.0", "-m", "annotated release")
+    assert list(tag_warnings(repo, ["v1.0.0"])) == []
+    git("tag", "v1.0.1")
+    assert any(
+        "Lightweight release tag(s) at HEAD: v1.0.1" in s
+        for s in tag_warnings(repo, ["v1.0.0", "v1.0.1"])
+    )
