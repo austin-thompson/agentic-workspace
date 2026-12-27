@@ -26,6 +26,7 @@ REQUIRED_FILES = (
     ".agents/skills/deliver/SKILL.md",
     ".agents/skills/simplify/SKILL.md",
     ".agents/skills/autopsy/SKILL.md",
+    ".agents/skills/recall/SKILL.md",
 )
 REQUIRED_DIRS = (
     "tasks",

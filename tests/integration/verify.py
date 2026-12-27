@@ -91,6 +91,7 @@ def validate(root):
         "deliver",
         "simplify",
         "autopsy",
+        "recall",
     }
     automatic = {"code-review", "session-handoff", "research"}
     discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
