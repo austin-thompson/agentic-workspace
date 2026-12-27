@@ -39,6 +39,13 @@ def launcher_contract(root, env):
     ]
     for _ in range(2):
         subprocess.run(setup, cwd=root.parent, env=env, check=True, capture_output=True)
+    version_match = re.search(
+        r'^VERSION = "(\d+\.\d+\.\d+)"',
+        (root / "scripts/ws.py").read_text(encoding="utf8"),
+        re.MULTILINE,
+    )
+    assert version_match is not None
+    expected_version = version_match.group(1)
     if sys.platform == "win32":
         out = subprocess.check_output(
             ["cmd.exe", "/c", str(folder / "ws.cmd"), "version"],
@@ -46,7 +53,7 @@ def launcher_contract(root, env):
             env=env,
             text=True,
         )
-        check("1.3" in out, "installed cmd wrapper")
+        check(expected_version in out, "installed cmd wrapper")
         out = subprocess.check_output(
             [
                 "powershell.exe",
@@ -66,7 +73,7 @@ def launcher_contract(root, env):
         out = subprocess.check_output(
             [str(folder / "ws"), "version"], cwd=root.parent, env=env, text=True
         )
-        check("1.3" in out, "installed wrapper")
+        check(expected_version in out, "installed wrapper")
     subprocess.run(
         setup + ["--remove"], cwd=root.parent, env=env, check=True, capture_output=True
     )
@@ -84,7 +91,7 @@ def launcher_contract(root, env):
     check(
         "Usage" in result and "Workspace" in result and "Health" in result, "dashboard"
     )
-    check("1.3" in invoke(root, env, "version"), "version")
+    check(expected_version in invoke(root, env, "version"), "version")
     readme = root / "README.md"
     original_bytes = readme.read_bytes()
     try:
