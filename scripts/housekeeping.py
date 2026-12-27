@@ -79,6 +79,21 @@ def _binary_predates_sources(repo, binary, tracked, suffixes):
     return False
 
 
+def tag_warnings(repo, tags):
+    lightweight = [
+        tag
+        for tag in tags
+        if re.fullmatch(r"v\d+\.\d+\.\d+(?:[-+].+)?", tag)
+        and git(repo, "cat-file", "-t", f"refs/tags/{tag}").strip() != "tag"
+    ]
+    if lightweight:
+        yield (
+            "Lightweight release tag(s) at HEAD: "
+            + ", ".join(lightweight)
+            + ". Prefer annotated tags per PREF-003."
+        )
+
+
 def build_warnings(repo):
     tracked = git(repo, "ls-files", "-z").split("\0")
     count = sum(name.lower().endswith(".exe") for name in tracked)
@@ -180,6 +195,7 @@ def inventory(repo, remote, default, online):
         )
     notes.extend(git_warnings(repo, target))
     notes.extend(build_warnings(repo))
+    notes.extend(tag_warnings(repo, tags))
     comparison = remote_check(repo, remote, default) if online else None
     if comparison:
         if "error" in comparison:
