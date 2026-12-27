@@ -23,7 +23,7 @@ Keep planning conversational. Open substantial discussions with a short **TL;DR*
 
 Scale the structure to the task. Default to concise, bullet-first replies: answer simple questions directly and keep routine updates to 3–5 lines. Put deep detail in files or artifacts rather than chat. Enforce strict line/schema caps on read-only subagents (for example, <=15 lines of structured findings), and avoid hard `max_output_tokens` caps on primary coding or planning agents so diffs and tool calls are never truncated. Always surface a material risk or blocker. Never invent recommendations or questions to fill a section.
 
-For substantial implementation reports, start with a short **TL;DR** covering the outcome and anything urgent. Then use these headings in order.
+For completed implementations, multi-file changes or merged PR closeouts, start with a short **TL;DR** covering the outcome and anything urgent. Then use these headings in order.
 
 1. **Was the task successful?** Say yes, partially or no. Give one sentence of explanation or verification when useful.
 2. **What went wrong and why**. Allow a little more detail for material failures, causes, fixes and remaining risk. Distinguish confirmed causes from guesses. If nothing went wrong, say so briefly.
