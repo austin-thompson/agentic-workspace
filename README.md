@@ -4,47 +4,48 @@ Coordinate engineering, tasks and verification across standalone project clones.
 
 ## Getting started
 
-From the workspace root, use Git and Python 3.10+ (`python` on Windows, `python3` on Linux). Optional Bash shims (`bash scripts/ws`) wrap the same Python entry points.
+Core workspace operations require only Git and Python 3.10+ (`python` on Windows, `python3` on Linux/WSL). Optional Bash shims (`bash scripts/ws`) wrap the same Python entry points.
+
+**Setting up a new machine?** Follow the ordered [fresh-machine setup guide](docs/setup.md) — or launch your coding agent at this root and ask it to `Follow docs/setup.md`.
+
+### Quick new-machine checklist
+
+From a fresh clone of this repository in Git Bash on Windows or Bash on macOS and Linux (`python3` on Linux/WSL):
 
 ```bash
-python scripts/ws.py
+# 1. Create local directories, enable fetch.prune and clone missing repos in config/repos.yaml
+python scripts/bootstrap.py --clone
+
+# 2. (Optional) Install global `ws` launcher on user PATH, then restart your terminal
+python scripts/setup_ws.py
+
+# 3. Verify layout, Git boundaries and registered clones
+ws doctor
+ws morning
 ```
 
-The dashboard shows the current branch, workspace health, active project and task counts. Use `python scripts/ws.py projects` to see registered clones. The launcher is optional.
+- Bare `python scripts/bootstrap.py` stays strictly offline (local directories + root `fetch.prune` only) when you prefer to clone registered projects manually.
+- Without `setup_ws.py`, replace `ws` with `python scripts/ws.py` (`python3` on Linux) or `bash scripts/ws` from the workspace root. Run `python scripts/health_check.py` directly if `ws` is not installed.
+- Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests (or when using `gh-dash`).
+- Optional per-repo toolchains for native checks (`.venv` with `requirements-checks.txt`, Go, Rust/Cargo) are cataloged in [config/checks.json](config/checks.json) and covered in [docs/setup.md](docs/setup.md).
+- On Windows, `setup_ws.py` installs PowerShell (`ws.ps1`), Command Prompt (`ws.cmd`) and Bash (`ws`) launchers under `%LOCALAPPDATA%\agentic-workspace\bin`. Linux/WSL installs `~/.local/bin/ws` (must be on PATH; install WSL separately from Windows). See [setup and removal](docs/commands.md#setup-and-removal) before moving the checkout.
 
-Start with the [current milestone](planning/current.md), [roadmap](planning/roadmap.md). Use the [development loop](workflows/development-loop.md) to resume approved work.
+### Launching agents and resuming work
+
+Start with the [current milestone](planning/current.md) and [roadmap](planning/roadmap.md). Use the [development loop](workflows/development-loop.md) to resume approved work.
 
 Launch Codex, Gemini CLI or Claude Code from the workspace root. [GEMINI.md](GEMINI.md) and [CLAUDE.md](CLAUDE.md) import [AGENTS.md](AGENTS.md). If automatic discovery is unavailable, read AGENTS.md and its linked preferences directly. For a separate clone, also read its project instructions. A session launched inside that clone may miss the workspace rules.
 
 Run `ws --json context`, `ws --json commands` and `ws --json handoff ID` to resume. Without automatic skill discovery, read the relevant Markdown under `.agents/skills/` and [task execution](workflows/execution.md). Each client uses its own sign-in and permissions. See the [walkthrough](tests/scenarios/acceptance.md) before claiming client compatibility.
 
-## Optional launcher setup
-
-From this checkout, run `python scripts/ws.py` (`python3` on Linux) with Git and Python 3.10+. Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests. Offline workspace commands, restores and verification do not require `gh` or Git Bash. To use `ws` from any directory, run the setup command for each environment once.
-
-| Environment | Command from the workspace root |
-| --- | --- |
-| Windows PowerShell or Git Bash | `python scripts/setup_ws.py` |
-| Ubuntu WSL or Linux | `python3 scripts/setup_ws.py` |
-
-Start a new login shell after setup. Windows uses a dedicated user PATH entry. Linux uses `~/.local/bin`, which must be on PATH. The launchers follow this checkout, including branch changes. Remove the old session shortcut with `unset -f ws` in Bash if needed. See [setup and removal](docs/commands.md) before moving the checkout.
-
-```bash
-ws
-ws help tasks
-ws morning
-ws plan P4-001 P5-001
-ws recall "personal state"
-ws handoff P2-001
-```
-
 ## `ws` command reference
 
-Without setup, replace `ws` with `python scripts/ws.py` (`python3` on Linux) or the optional `bash scripts/ws` shim at the root. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
+Running `ws` (or `python scripts/ws.py`) with no arguments shows the dashboard with branch, workspace health, active project and task counts. Use `ws projects` to list registered clones. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
 
 | Command | What it does |
 | --- | --- |
 | `ws morning` | Check workspace status and list tasks. |
+| `ws status` | Show workspace branch, revision and registered clone health. |
 | `ws tasks` | List tasks and their current stages. |
 | `ws handoff ID` | Recover progress and the next step for a task. |
 | `ws doctor` | Check dependencies and run preflight. |
@@ -94,7 +95,7 @@ See the [command guide](docs/commands.md) for recovery and the [development loop
 
 In a fresh Codex session at this root, request `$deliver` with the goal and boundaries. For example, “Use $deliver to implement the approved phases, review, push a PR and merge after checks pass. Ask about material architecture decisions.” The skill uses the permissions in the current request. Running `ws deliver` only displays its instructions.
 
-- Check the workspace with [workspace-audit](.agents/skills/workspace-audit/SKILL.md) or run the health command below.
+- Check the workspace with [workspace-audit](.agents/skills/workspace-audit/SKILL.md) or run `python scripts/health_check.py`.
 - Check a single registered child repository with [repo-audit](.agents/skills/repo-audit/SKILL.md) (`/repo-audit` in Claude Code or `$repo-audit` in Codex).
 - Run [simplify](.agents/skills/simplify/SKILL.md) (`/simplify` in Claude Code or `$simplify` in Codex) before closing new features or PRs and read-only during audits.
 - Run [autopsy](.agents/skills/autopsy/SKILL.md) (`/autopsy` in Claude Code or `$autopsy` in Codex) for a read-only retrospective on a completed task, delivery or incident.
@@ -104,27 +105,9 @@ In a fresh Codex session at this root, request `$deliver` with the goal and boun
 - Use [research](.agents/skills/research/SKILL.md) for a sourced report. Link reusable conclusions in the [knowledge index](knowledge/index.md). The knowledge folder can later serve as an Obsidian vault. Links outside it may require opening the workspace root.
 - Keep repeatable commands in scripts and describe triggers in [automations](automations/README.md). Nothing runs on a schedule by default.
 
-## Restore on another machine
-
-With Git and Python 3.10+ available, clone the reviewed workspace revision into a new location using your trusted remote. From that clone run
-
-```bash
-python scripts/bootstrap.py
-```
-
-This creates missing local directories, including empty note categories. Restore each [registered project](config/repos.yaml) independently at its listed path using your own trusted clone URL. Restore local-only files separately from secure backups. Never clone over an existing directory. Then run
-
-```bash
-python scripts/health_check.py
-git status --short
-git -C repo/osrs-market-suite status --short
-```
-
-The offline check requires each registered clone and its remote-tracking default branch. Install optional `gh` authentication only before hosted PR delivery. Keep the registry in the exact three-line entry format shown, with simple names and no URLs, comments or blank lines. Repeat checks after moving projects or changing defaults.
-
 ## Maintenance
 
-Review open tasks and stale knowledge when resuming work. Inspect staged paths and diffs separately in each repository before committing. The workspace excludes projects, worktrees, scratch output and private data from its history. Ignore rules provide no encryption and cannot protect already tracked files. Keep credentials outside the workspace and machine overrides in `config/local.yaml`.
+Review open tasks and stale knowledge when resuming work. Inspect staged paths and diffs separately in each repository before committing. The workspace excludes projects, worktrees, scratch output and private data from its history. Ignore rules provide no encryption and cannot protect already tracked files. Keep credentials outside the workspace and machine overrides in `config/local.yaml`. Keep [config/repos.yaml](config/repos.yaml) in the exact three-line entry format with simple names and no URLs, comments or blank lines.
 
 ## Verify
 

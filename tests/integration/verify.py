@@ -707,6 +707,7 @@ def suite(temp, level, files):
     run(root, sys.executable, "-B", "tests/integration/boundaries.py")
     run(root, sys.executable, "-B", "tests/integration/impact_contract.py")
     run(root, sys.executable, "-B", "tests/integration/project_bootstrap.py")
+    run(root, sys.executable, "-B", "tests/integration/bootstrap_clone_contract.py")
     run(root, sys.executable, "-B", "tests/integration/closeout.py")
     run(root, sys.executable, "-B", "tests/integration/json_contract.py")
     run(root, sys.executable, "-B", "tests/integration/delegation_contract.py")
