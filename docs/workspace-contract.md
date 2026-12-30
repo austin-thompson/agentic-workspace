@@ -9,7 +9,7 @@ Approved for the Milestone 1 baseline. Changes to these rules, principles, AGENT
 | 003 | Staging excludes projects, worktrees and local data | Full synthetic index |
 | 004 | Repeated bootstrap preserves files and directories | Targeted and full |
 | 005 | A clean clone can bootstrap and validate restored projects | Full |
-| 006 | Five named skill files have matching names, descriptions and instructions | Targeted plus manual discovery |
+| 006 | Workspace skill files have matching names, descriptions and instructions | Targeted plus manual discovery |
 | 007 | Relative inline Markdown links resolve | Targeted and acceptance fault |
 | 008 | Knowledge stays portable and linked | Targeted plus manual review |
 | 009 | Health preserves file contents and directory layout even on failure | Full snapshots |

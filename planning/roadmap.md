@@ -13,4 +13,4 @@
 | 8 | [Self-governing repositories](phase-8.md) | Reproduce a seeded failure through native and workspace checks, verify recovery and preserve full integration gates |
 | 9 | [Human-initiated workflows](phase-9.md) | Resume scoped work without duplicate actions and stop at the agreed boundary |
 
-Use the forecaster as the first real project only within approved scope. Keep deployment, automatic merging and scheduling deferred. See [backlog](backlog.md) and [checkpoint](current.md).
+Keep deployment, automatic merging and scheduling deferred; product milestones live in each registered repository's `ROADMAP.md` (starting with `repo/osrs-market-suite`). See [backlog](backlog.md) and [checkpoint](current.md).
