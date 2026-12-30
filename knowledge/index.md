@@ -18,6 +18,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
 - [Lessons](lessons/) capture symptoms, cause, fix and a repeatable check.
   - [GitHub Actions maintenance](../docs/principles.md#github-actions-maintenance) covers release pins, update cadence and runner deprecations.
   - [Reassess inherited architecture when the product changes](lessons/LES-001-product-pivot.md) gives a quick check for reuse decisions and handoffs.
+  - [Separate sandbox failures from code defects](lessons/LES-002-sandbox-environment-failures.md) covers rerunning environment-shaped tool failures outside the sandbox before reporting them.
 - [References](references/) record source, access date, relevance and when to recheck.
   - [Future ideas](../planning/future-ideas.md) keeps pre-repo concepts (such as the standalone crawler) separate until a repository is created.
   - Product roadmaps, specs, ADRs and research live in each owning repository (`ROADMAP.md` and flat `docs/`): `repo/switchboard`, `repo/osrs-market-suite` and `repo/agentdash`. See [product boundaries](../docs/principles.md#product-boundaries-and-repository-layout).
