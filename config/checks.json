@@ -18,6 +18,7 @@
     },
     "agentdash": {
       "lint": [
+        ["go", "mod", "tidy", "-diff"],
         ["go", "vet", "./..."]
       ],
       "types": [
@@ -48,7 +49,7 @@
         ["ruff", "check", "."]
       ],
       "types": [
-        ["mypy", "wiki.py"]
+        ["mypy", "wiki.py", "app.py", "catalogue.py"]
       ],
       "test": [
         ["$PYTHON", "-m", "unittest"]

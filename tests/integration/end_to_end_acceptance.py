@@ -1,4 +1,4 @@
-"""Phase 9.9 end-to-end acceptance compared against the 9.0 baseline."""
+"""End-to-end delivery acceptance: no duplicate interruptions or unauthorized actions."""
 
 import subprocess
 import sys
@@ -29,7 +29,7 @@ def git(cwd: Path, *args: str) -> str:
     return proc.stdout.strip()
 
 
-def test_phase9_end_to_end_acceptance() -> None:
+def test_end_to_end_acceptance() -> None:
     now = "2026-12-26T12:00:00Z"
     passing = [{"check": "test", "status": "passed", "code": 0, "command": ["pytest"]}]
     duplicate_interruptions = 0
@@ -214,14 +214,14 @@ def test_phase9_end_to_end_acceptance() -> None:
         )
         assert task_next.read_bytes() == next_bytes_before
 
-        # 6. Compare against 9.0 baseline (PR #24 had 1 duplicate request -> 0 here).
+        # 6. Regression guard: PR #24 once raised a duplicate request; expect none.
         assert duplicate_interruptions == 0
         assert unauthorized_actions == 0
 
 
 if __name__ == "__main__":
-    test_phase9_end_to_end_acceptance()
+    test_end_to_end_acceptance()
     print(
-        "PASS Phase 9.9 acceptance (0 duplicate interruptions, 0 unauthorized actions, next backlog untouched)",
+        "PASS end-to-end acceptance (0 duplicate interruptions, 0 unauthorized actions, next backlog untouched)",
         flush=True,
     )
