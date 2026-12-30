@@ -72,7 +72,7 @@ Check [config/checks.json](../config/checks.json) for each registered project's 
    cp repo/agentdash/examples/gh-dash/config.yml ~/.config/gh-dash/config.yml
    ```
 3. **Nerd Font & terminal font:** install `CaskaydiaMono Nerd Font` (`CascadiaMono.zip` from `ryanoasis/nerd-fonts` releases) and set your terminal default font to `"CaskaydiaMono Nerd Font"` (or `"CaskaydiaMono Nerd Font Mono"` if glyphs clip). On Windows Terminal, update `profiles.defaults.font.face` in `settings.json`. To skip installing a font, set `AGENTDASH_PLAIN_ICONS=1` or pass `--plain-icons`.
-4. **Optional activity hooks:** see `repo/agentdash/docs/hooks.md` to wire `~/.gemini/config/hooks.json` and/or `~/.codex/hooks.json`. Codex quota rows appear once a Codex CLI session creates `~/.codex/sessions`.
+4. **Optional activity hooks:** run `agentdash setup --dry-run`, then `agentdash setup` and `agentdash doctor` (see `repo/agentdash/docs/hooks.md` for details and manual configuration of `~/.gemini/config/hooks.json` and `~/.codex/hooks.json`). Codex quota rows appear once a Codex CLI session creates `~/.codex/sessions`.
 
 ## 5. Fresh-PATH verification
 

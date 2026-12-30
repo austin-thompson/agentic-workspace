@@ -7,7 +7,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
 - [Preferences](preferences/) document confirmed, non-sensitive working habits and scope.
   - [Keep dependencies shallow](preferences/PREF-002-shallow-dependencies.md) covers MVP scope, replaceable components and when to revisit scaling.
   - [Collaboration preferences](preferences/PREF-001-collaboration.md) cover planning discussions, implementation reports, conciseness norms, command examples, review and handoffs.
-  - [Release tags and notes](preferences/PREF-003-release-tags.md) cover annotated tags, version alignment and concise release-note messages across repositories.
+  - [Release tags and notes](preferences/PREF-003-release-tags.md) cover SemVer bump defaults, annotated tags, version alignment and concise release-note messages across repositories.
 - [Decisions](decisions/) use the [decision template](../templates/decision.md). Link replacements both ways and mark old records superseded.
   - [Phase 9 decisions](../planning/phase-9.md) record human initiation, scoped delivery and product ownership agreed on 2026-12-24.
   - [Phase 8 design](../planning/phase-8.md) records the merged tiered verification, type safety and extensible discovery design.
