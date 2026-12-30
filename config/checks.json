@@ -49,7 +49,7 @@
         ["ruff", "check", "."]
       ],
       "types": [
-        ["mypy", "wiki.py", "app.py", "catalogue.py"]
+        ["mypy", "wiki.py", "app.py", "catalogue.py", "store.py"]
       ],
       "test": [
         ["$PYTHON", "-m", "unittest"]
