@@ -27,7 +27,7 @@ ws morning
 - Bare `python scripts/bootstrap.py` stays strictly offline (local directories + root `fetch.prune` only) when you prefer to clone registered projects manually.
 - Without `setup_ws.py`, replace `ws` with `python scripts/ws.py` (`python3` on Linux) or `bash scripts/ws` from the workspace root. Run `python scripts/health_check.py` directly if `ws` is not installed.
 - Install GitHub CLI (`gh`) and sign in with `gh auth login` only when asking an agent to inspect, open, check or merge hosted pull requests (or when using `gh-dash`).
-- Optional per-repo toolchains for native checks (`.venv` with `requirements-checks.txt`, Go, Rust/Cargo) are cataloged in [config/checks.json](config/checks.json) and covered in [docs/setup.md](docs/setup.md).
+- Optional per-repo toolchains for native checks (such as `.venv` with `requirements-checks.txt`) are cataloged in [config/checks.json](config/checks.json) and covered in [docs/setup.md](docs/setup.md).
 - On Windows, `setup_ws.py` installs PowerShell (`ws.ps1`), Command Prompt (`ws.cmd`) and Bash (`ws`) launchers under `%LOCALAPPDATA%\agentic-workspace\bin`. Linux/WSL installs `~/.local/bin/ws` (must be on PATH; install WSL separately from Windows). See [setup and removal](docs/commands.md#setup-and-removal) before moving the checkout.
 
 ### Launching agents and resuming work

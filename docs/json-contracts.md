@@ -22,14 +22,14 @@ Every `ws --json` command returns a single schema 1 JSON envelope. Workspace is 
 
 ## Reader / writer ownership matrix
 
-| Command (`ws --json ...`) | Required `data` fields | Writer | AgentDash | Switchboard |
-| --- | --- | --- | --- | --- |
-| `context` | `workspace`, `kind`, `project`, `projects`, `repository`, `branch`, `revision`, `dirty` | Workspace CLI | Read-only (project/branch context) | Read-only (project/root selection) |
-| `tasks` (`task list`) | List of task summary rows (`id`, `title`, `stage`, `group`, `next`, `outcome`, `checkpoint_present`) | Workspace CLI | Read-only (queue/status display) | Read-only (task picker) |
-| `handoff ID` / `task show ID` | `id`, `stage`, `group`, `next`, `acceptance`, `failures`, `checkpoint_present`, `outcome`, `evidence`, `repository`, `revision`, `pending_approval`, `recorded_next`, `warnings`, `record`, `handoff`, `history` | Workspace CLI (task Markdown + local checkpoint) | Read-only (progress, warnings, blockers) | Interactive caller (displays gate/next step; invokes `ws` CLI only with owner instruction) |
-| `housekeeping [--remote]` | `repositories`, `online`, `complete`, `scratch_entries`, `findings`, `finding_count` | Workspace CLI | Read-only (health & drift indicators) | Read-only (pre-session health hint) |
-| `lint` / `types` / `test` / `check --project ID` | `target`, `status`, `code`, `checks` (list of `{command, code, status, check}`) | Workspace CLI (`scripts/native.py`) | Read-only (check status) | Read-only (verification feedback) |
+| Command (`ws --json ...`) | Required `data` fields | Writer | External clients |
+| --- | --- | --- | --- |
+| `context` | `workspace`, `kind`, `project`, `projects`, `repository`, `branch`, `revision`, `dirty` | Workspace CLI | Read-only (project/branch context) |
+| `tasks` (`task list`) | List of task summary rows (`id`, `title`, `stage`, `group`, `next`, `outcome`, `checkpoint_present`) | Workspace CLI | Read-only (queue/status display) |
+| `handoff ID` / `task show ID` | `id`, `stage`, `group`, `next`, `acceptance`, `failures`, `checkpoint_present`, `outcome`, `evidence`, `repository`, `revision`, `pending_approval`, `recorded_next`, `warnings`, `record`, `handoff`, `history` | Workspace CLI (task Markdown + local checkpoint) | Read-only view (progress, warnings, blockers, gate/next step; invokes `ws` CLI only with owner instruction) |
+| `housekeeping [--remote]` | `repositories`, `online`, `complete`, `scratch_entries`, `findings`, `finding_count` | Workspace CLI | Read-only (health & drift indicators) |
+| `lint` / `types` / `test` / `check --project ID` | `target`, `status`, `code`, `checks` (list of `{command, code, status, check}`) | Workspace CLI (`scripts/native.py`) | Read-only (verification status) |
 
 ## Verification
 
-Run `python -B tests/integration/json_contract.py` (included in `tests/integration/verify.py full` and `acceptance`) to validate live `ws --json` outputs and confirm both AgentDash and Switchboard client parsers handle synthetic tasks, extra optional fields, malformed envelopes and unknown schema versions safely.
+Run `python -B tests/integration/json_contract.py` (included in `tests/integration/verify.py full` and `acceptance`) to validate live `ws --json` outputs and confirm `parse_handoff_view` handles synthetic tasks, extra optional fields, malformed envelopes and unknown schema versions safely.

@@ -30,9 +30,7 @@ Complete the [manual scenarios](../tests/scenarios/acceptance.md) before declari
 Use trusted checkouts only. Activate an environment with the tools in
 `requirements-checks.txt` on PATH. Use the project's own development environment
 for the market service (market/.venv supplies Python and Ruff when present).
-Go and Cargo use their normal toolchains. Run `ws lint`, `ws types` or `ws test`
-inside a checkout. Use `ws --json check --project agentdash` from elsewhere.
-Other targets are osrs-market-suite, switchboard and a dot for the workspace.
+Run `ws lint`, `ws types` or `ws test` inside a checkout. Use `ws --json check --project osrs-market-suite` from elsewhere, or `.` for the workspace itself.
 Bare `ws check` retains live preflight and acceptance.
 
 The [command catalog](../config/checks.json) loaded by [native.py](../scripts/native.py) is explicit. Schema 1 includes the target,

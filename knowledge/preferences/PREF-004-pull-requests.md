@@ -2,7 +2,7 @@
 
 Confirmed 2026-12-30 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
 
-Applies across owned repositories (`agentic-workspace`, `agentdash`, `osrs-market-suite`, `switchboard`, and future projects).
+Applies across owned repositories (`agentic-workspace`, `osrs-market-suite`, and future projects).
 
 - Keep PR titles concise and imperative (for example, `feat: add brief export` or `docs: standardize PR format`).
 - Scale body detail to the risk:

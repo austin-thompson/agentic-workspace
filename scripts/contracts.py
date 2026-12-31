@@ -153,19 +153,16 @@ def validate_command_payload(command: str, raw: object) -> dict[str, Any]:
     return env
 
 
-def parse_client_view(client: str, raw: object) -> dict[str, Any]:
-    """Safely interpret a handoff JSON envelope for AgentDash or Switchboard.
+def parse_handoff_view(raw: object) -> dict[str, Any]:
+    """Safely interpret a schema 1 handoff JSON envelope for read-only clients.
 
-    Both clients fail closed on unknown schema versions or malformed payloads
+    Clients fail closed on unknown schema versions or malformed payloads
     and never grant authority or mutate workspace state.
     """
-    if client not in ("agentdash", "switchboard"):
-        raise ValueError(f"Unsupported client: {client}")
     try:
         env = validate_command_payload("handoff", raw)
     except UnsupportedSchemaError as err:
         return {
-            "client": client,
             "supported": False,
             "read_only": True,
             "reason": str(err),
@@ -173,7 +170,6 @@ def parse_client_view(client: str, raw: object) -> dict[str, Any]:
         }
     except ContractError as err:
         return {
-            "client": client,
             "supported": False,
             "read_only": True,
             "reason": str(err),
@@ -184,29 +180,16 @@ def parse_client_view(client: str, raw: object) -> dict[str, Any]:
     blocked = bool(
         data["warnings"] or data["pending_approval"] or data["stage"] == "blocked"
     )
-    if client == "agentdash":
-        return {
-            "client": "agentdash",
-            "supported": True,
-            "read_only": True,
-            "task_id": data["id"],
-            "stage": data["stage"],
-            "group": data["group"],
-            "repository": data["repository"],
-            "blocked": blocked,
-            "warnings": list(data["warnings"]),
-            "pending_approval": data["pending_approval"],
-            "next": data["next"],
-        }
     return {
-        "client": "switchboard",
         "supported": True,
         "read_only": True,
         "task_id": data["id"],
+        "stage": data["stage"],
+        "group": data["group"],
         "repository": data["repository"],
         "revision": data["revision"],
-        "group": data["group"],
         "blocked": blocked,
+        "warnings": list(data["warnings"]),
         "pending_approval": data["pending_approval"],
         "action": "present-gate" if blocked else "ready-for-owner-instruction",
         "next": data["next"],

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from contracts import (
     ContractError,
     UnsupportedSchemaError,
-    parse_client_view,
+    parse_handoff_view,
     validate_command_payload,
     validate_envelope,
 )
@@ -131,7 +131,7 @@ def test_client_interpretation_and_unknown_versions() -> None:
             "checkpoint_present": False,
             "outcome": "active",
             "evidence": "synthetic fixture passed",
-            "repository": "repo/switchboard",
+            "repository": "repo/demo",
             "revision": "a" * 40,
             "pending_approval": "Confirm live call gate",
             "recorded_next": "Run synthetic discovery",
@@ -145,17 +145,14 @@ def test_client_interpretation_and_unknown_versions() -> None:
     }
     validate_command_payload("handoff", synthetic_handoff)
 
-    dash = parse_client_view("agentdash", synthetic_handoff)
-    assert dash["supported"] is True and dash["read_only"] is True
-    assert dash["task_id"] == "P9-999" and dash["blocked"] is True
-    assert dash["pending_approval"] == "Confirm live call gate"
+    view = parse_handoff_view(synthetic_handoff)
+    assert view["supported"] is True and view["read_only"] is True
+    assert view["task_id"] == "P9-999" and view["blocked"] is True
+    assert view["pending_approval"] == "Confirm live call gate"
+    assert view["repository"] == "repo/demo"
+    assert view["action"] == "present-gate"
 
-    swb = parse_client_view("switchboard", synthetic_handoff)
-    assert swb["supported"] is True and swb["read_only"] is True
-    assert swb["repository"] == "repo/switchboard"
-    assert swb["action"] == "present-gate"
-
-    # Unknown schema versions must fail closed for both clients.
+    # Unknown schema versions must fail closed.
     for bad_schema in (2, 0, -1, "1", True, None):
         bad_env = dict(synthetic_handoff, schema=bad_schema)
         try:
@@ -164,10 +161,9 @@ def test_client_interpretation_and_unknown_versions() -> None:
             pass
         else:
             raise AssertionError(f"Expected UnsupportedSchemaError for {bad_schema!r}")
-        for client in ("agentdash", "switchboard"):
-            view = parse_client_view(client, bad_env)
-            assert view["supported"] is False and view["read_only"] is True
-            assert view["action"] == "stop-unsupported-schema"
+        bad_view = parse_handoff_view(bad_env)
+        assert bad_view["supported"] is False and bad_view["read_only"] is True
+        assert bad_view["action"] == "stop-unsupported-schema"
 
     # Malformed payloads must also fail closed.
     bad_payload = dict(synthetic_handoff, data={"id": "P9-999"})
@@ -177,9 +173,11 @@ def test_client_interpretation_and_unknown_versions() -> None:
         pass
     else:
         raise AssertionError("Expected ContractError for incomplete handoff data")
-    for client in ("agentdash", "switchboard"):
-        view = parse_client_view(client, bad_payload)
-        assert view["supported"] is False and view["action"] == "stop-invalid-payload"
+    invalid_view = parse_handoff_view(bad_payload)
+    assert (
+        invalid_view["supported"] is False
+        and invalid_view["action"] == "stop-invalid-payload"
+    )
 
 
 if __name__ == "__main__":

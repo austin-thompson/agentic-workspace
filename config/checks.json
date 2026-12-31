@@ -16,31 +16,6 @@
         ["$PYTHON", "-B", "tests/integration/verify.py", "full"]
       ]
     },
-    "agentdash": {
-      "lint": [
-        ["go", "mod", "tidy", "-diff"],
-        ["go", "vet", "./..."]
-      ],
-      "types": [
-        ["go", "build", "./..."]
-      ],
-      "test": [
-        ["go", "test", "./..."]
-      ]
-    },
-    "switchboard": {
-      "lint": [
-        ["cargo", "fmt", "--check"],
-        ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"]
-      ],
-      "types": [
-        ["cargo", "check", "--locked", "--all-targets"]
-      ],
-      "test": [
-        ["cargo", "test", "--locked"],
-        ["$PYTHON", "-B", "src/test_bridge.py"]
-      ]
-    },
     "osrs-market-suite": {
       "cwd": "market",
       "venv": true,

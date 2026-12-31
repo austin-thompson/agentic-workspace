@@ -54,7 +54,7 @@ def test_scope_stop_points_expiry_and_revocation() -> None:
         evaluate_action(
             grant,
             action="local-commit",
-            repository="repo/agentdash",
+            repository="repo/demo",
             task="P9-003",
             now=now,
         )["code"]
@@ -122,7 +122,7 @@ def test_scope_stop_points_expiry_and_revocation() -> None:
     )
     for kwargs in (
         {"stop_point": "merge"},
-        {"repositories": (".", "repo/switchboard")},
+        {"repositories": (".", "repo/demo")},
         {"tasks": ("P9-002", "P9-003")},
     ):
         try:
@@ -146,34 +146,34 @@ def test_scope_stop_points_expiry_and_revocation() -> None:
     )
 
 
-def test_switchboard_offline_vs_live_split() -> None:
-    swb_grant = DelegationGrant(
-        instruction_id="owner-swb-offline",
-        repositories=("repo/switchboard",),
-        tasks=("SWB-004", "SWB-005"),
+def test_offline_vs_live_inference_split() -> None:
+    demo_grant = DelegationGrant(
+        instruction_id="owner-demo-offline",
+        repositories=("repo/demo",),
+        tasks=("DEMO-004", "DEMO-005"),
         stop_point="local-commit",
         expires_at="2026-12-26T06:00:00Z",
         allow_live_inference=False,
     )
     now = "2026-12-26T04:00:00Z"
 
-    # SWB-004 offline synthetic discovery proceeds.
+    # DEMO-004 offline synthetic discovery proceeds.
     offline = evaluate_action(
-        swb_grant,
+        demo_grant,
         action="local-commit",
-        repository="repo/switchboard",
-        task="SWB-004",
+        repository="repo/demo",
+        task="DEMO-004",
         now=now,
         live_inference=False,
     )
     assert offline["allowed"] is True
 
-    # SWB-005 live provider validation stays blocked without explicit approval.
+    # DEMO-005 live provider validation stays blocked without explicit approval.
     live = evaluate_action(
-        swb_grant,
+        demo_grant,
         action="local-commit",
-        repository="repo/switchboard",
-        task="SWB-005",
+        repository="repo/demo",
+        task="DEMO-005",
         now=now,
         live_inference=True,
     )
@@ -182,7 +182,7 @@ def test_switchboard_offline_vs_live_split() -> None:
 
 if __name__ == "__main__":
     test_scope_stop_points_expiry_and_revocation()
-    test_switchboard_offline_vs_live_split()
+    test_offline_vs_live_inference_split()
     print(
         "PASS delegation scope, stop points, PR checks and live-call gate", flush=True
     )
