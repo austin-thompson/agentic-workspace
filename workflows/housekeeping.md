@@ -39,12 +39,12 @@ without editing files, and check [config/checks.json](../config/checks.json)
 against each repository's CI workflow for lint/type command drift.
 
 For a closer look, run these commands from the workspace root in Git Bash.
-This example uses Switchboard.
+This example uses `osrs-market-suite`.
 
 ```bash
 python scripts/ws.py doctor
 python scripts/health_check.py
-for root in . repo/switchboard; do
+for root in . repo/osrs-market-suite; do
   git -C "$root" status --short --branch
   git -C "$root" branch -vv
   git -C "$root" worktree list
@@ -71,8 +71,8 @@ actual unpublished work. Preserve local commits and unrelated worktrees.
   code. A runner allocation failure can justify retrying only the failed job.
   Record the actual retry result in the task. Follow [release conventions](../knowledge/preferences/PREF-003-release-tags.md).
 - **Builds** — Check the executable people actually launch. Use
-  `git ls-files -- '*.exe'` and `git check-ignore -v -- target/debug/swb.exe`
-  in Switchboard. Keep generated binaries out of source commits. Publish
+  `git ls-files -- '*.exe'` and `git check-ignore -v -- <build-output>`
+  in repositories with compiled outputs. Keep generated binaries out of source commits. Publish
   distributables as release assets with checksums. An ignored debug build
   can lag behind a verified release. Prefer a fresh locked build or the
   verified release. Update launch instructions before retiring stale copies.

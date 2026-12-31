@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from contracts import parse_client_view
+from contracts import parse_handoff_view
 from delegation import DelegationGrant, evaluate_action
 from delivery import deliver_flow
 from recovery import recover_after_interruption
@@ -74,7 +74,7 @@ def test_end_to_end_acceptance() -> None:
         )
         next_bytes_before = task_next.read_bytes()
 
-        # 1. Both clients safely interpret schema 1 and reject unknown schema 2.
+        # 1. Read-only handoff parser accepts schema 1 and rejects unknown schema 2.
         handoff_env = {
             "schema": 1,
             "ok": True,
@@ -100,12 +100,8 @@ def test_end_to_end_acceptance() -> None:
             },
             "error": None,
         }
-        assert parse_client_view("agentdash", handoff_env)["supported"] is True
-        assert parse_client_view("switchboard", handoff_env)["supported"] is True
-        assert (
-            parse_client_view("agentdash", dict(handoff_env, schema=2))["supported"]
-            is False
-        )
+        assert parse_handoff_view(handoff_env)["supported"] is True
+        assert parse_handoff_view(dict(handoff_env, schema=2))["supported"] is False
 
         # 2. Visibility view is read-only and redacted.
         vis = visibility_snapshot(ws_root, "DEMO-010")

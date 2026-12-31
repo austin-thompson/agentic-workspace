@@ -13,3 +13,7 @@
 
 - Pure-Python workspace CLI ([PR #31](https://github.com/austin-thompson/agentic-workspace/pull/31)), `/simplify` skill ([PR #32](https://github.com/austin-thompson/agentic-workspace/pull/32)), and Pass 1 cross-repo doc/housekeeping fixes ([PR #33](https://github.com/austin-thompson/agentic-workspace/pull/33)) merged.
 - Go stale/obsolete binary detection and refresh are now part of workspace housekeeping; `repo/agentdash` local binary refreshed and obsolete `bin/agentdash-hooks.exe` removed.
+
+## Housekeeping on 2026-12-31
+
+- Retired `agentdash` and `switchboard` in favor of OpenCode + `opencode-quota` ([DEC-004](../knowledge/decisions/DEC-004-retire-agentdash-switchboard.md)); deregistered both clones from `config/repos.yaml` and `config/checks.json` and generalized `scripts/contracts.py`.

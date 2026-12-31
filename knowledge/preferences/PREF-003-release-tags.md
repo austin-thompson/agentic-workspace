@@ -2,7 +2,7 @@
 
 Confirmed 2026-12-22 · Updated 2026-12-30 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
 
-Applies across owned repositories (`agentic-workspace`, `agentdash`, `osrs-market-suite`, and future projects).
+Applies across owned repositories (`agentic-workspace`, `osrs-market-suite`, and future projects).
 
 - Use **annotated tags**. Save the Markdown notes to `release-notes.md` and run `git tag -a --cleanup=verbatim -F release-notes.md vX.Y.Z` to preserve the headings.
 - Match the tag version to the repository's version source when one exists (for example, `VERSION` in `scripts/ws.py`).

@@ -11,14 +11,14 @@ Check what is already available before changing anything:
 - **Environment:** OS, shell and terminal app (for example Windows Terminal, Git Bash, macOS Terminal or Linux/WSL).
 - **Core runtimes:** `git`, `python` / `python3` (3.10+; on Windows confirm `python --version` resolves to a real interpreter rather than the Microsoft Store `WindowsApps` alias), `ws` launcher and `gh` (`gh auth status`).
 - **Workspace state:** clean Git status, local directories (`repo/`, `worktrees/`, `scratch/`, `private/`), registered clones listed in [config/repos.yaml](../config/repos.yaml) and optional `.venv` static-check tools.
-- **Optional toolchains & companions:** Go (1.26+ for `agentdash`), Rust/Cargo (for `switchboard`), `agentdash`, `gh-dash` + `~/.config/gh-dash/config.yml`, Nerd Font + terminal font setting and optional agent hooks.
+- **Optional toolchains & companions:** project-specific virtual environments from [config/checks.json](../config/checks.json), `gh-dash` + `~/.config/gh-dash/config.yml`, and Nerd Font + terminal font setting.
 
 ## 2. Grouped approval checkpoint (for agents)
 
 Summarize **Ready** vs. **Missing** items in two groups and ask once for authorization before installing or modifying machine config:
 
 1. **Core workspace:** missing Python 3.10+, `bootstrap.py --clone`, `setup_ws.py`, Windows PowerShell `RemoteSigned` policy (optional), workspace `.venv` (`requirements-checks.txt`) and `gh`.
-2. **Optional companion bundle:** Go / Rust toolchains, `agentdash` build/install, `gh-dash` extension + starter config, `CaskaydiaMono Nerd Font` + terminal default font and optional `agentdash` hooks.
+2. **Optional companions:** per-project virtual environments, `gh-dash` extension, and `CaskaydiaMono Nerd Font` + terminal default font.
 
 ## 3. Core workspace setup
 
@@ -54,25 +54,15 @@ Run from the workspace root in Git Bash on Windows or Bash on macOS and Linux (u
 
 ## 4. Optional per-repo toolchains & companion tools
 
-Check [config/checks.json](../config/checks.json) for each registered project's native check commands (Python `.venv` for workspace and `osrs-market-suite`, Go for `agentdash`, Rust/Cargo for `switchboard`).
+Check [config/checks.json](../config/checks.json) for each registered project's native check commands (Python `.venv` for the workspace and `osrs-market-suite`).
 
-### Companion TUI bundle (`agentdash` + `gh-dash` + Nerd Font)
+### Optional companion tools (`gh-dash` + Nerd Font)
 
-1. **`agentdash`:** requires Go 1.26+ (`winget install --id GoLang.Go --exact` on Windows). Follow `repo/agentdash/README.md` to build the local repo binary and install to `go/bin`:
-   ```bash
-   cd repo/agentdash
-   CGO_ENABLED=0 go build -trimpath -o bin/agentdash.exe ./cmd/agentdash   # macOS/Linux: bin/agentdash
-   CGO_ENABLED=0 go install -trimpath ./cmd/agentdash
-   ```
-   Ensure `$(go env GOPATH)/bin` (or `GOBIN`) is on PATH.
-2. **`gh-dash`:** requires an authenticated `gh` CLI.
+1. **`gh-dash`:** requires an authenticated `gh` CLI.
    ```bash
    gh extension install dlvhdr/gh-dash
-   mkdir -p ~/.config/gh-dash
-   cp repo/agentdash/examples/gh-dash/config.yml ~/.config/gh-dash/config.yml
    ```
-3. **Nerd Font & terminal font:** install `CaskaydiaMono Nerd Font` (`CascadiaMono.zip` from `ryanoasis/nerd-fonts` releases) and set your terminal default font to `"CaskaydiaMono Nerd Font"` (or `"CaskaydiaMono Nerd Font Mono"` if glyphs clip). On Windows Terminal, update `profiles.defaults.font.face` in `settings.json`. To skip installing a font, set `AGENTDASH_PLAIN_ICONS=1` or pass `--plain-icons`.
-4. **Optional activity hooks:** run `agentdash setup --dry-run`, then `agentdash setup` and `agentdash doctor` (see `repo/agentdash/docs/hooks.md` for details and manual configuration of `~/.gemini/config/hooks.json` and `~/.codex/hooks.json`). Codex quota rows appear once a Codex CLI session creates `~/.codex/sessions`.
+2. **Nerd Font & terminal font:** install `CaskaydiaMono Nerd Font` (`CascadiaMono.zip` from `ryanoasis/nerd-fonts` releases) and set your terminal default font to `"CaskaydiaMono Nerd Font"` (or `"CaskaydiaMono Nerd Font Mono"` if glyphs clip). On Windows Terminal, update `profiles.defaults.font.face` in `settings.json`.
 
 ## 5. Fresh-PATH verification
 
@@ -83,10 +73,9 @@ ws doctor
 ws morning
 ```
 
-If you installed the companion TUI bundle, also verify:
+If you installed `gh-dash`, also verify:
 
 ```bash
-agentdash --demo --once
 gh dash --version
 ```
 

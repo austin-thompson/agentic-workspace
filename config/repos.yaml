@@ -2,9 +2,3 @@ repositories:
   - path: repo/osrs-market-suite
     remote: origin
     default_branch: main
-  - path: repo/agentdash
-    remote: origin
-    default_branch: main
-  - path: repo/switchboard
-    remote: origin
-    default_branch: main
