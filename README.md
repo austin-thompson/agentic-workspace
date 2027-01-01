@@ -99,9 +99,10 @@ In a fresh Codex session at this root, request `$deliver` with the goal and boun
 - Check a single registered child repository with [repo-audit](.agents/skills/repo-audit/SKILL.md) (`/repo-audit` in Claude Code or `$repo-audit` in Codex).
 - Run [simplify](.agents/skills/simplify/SKILL.md) (`/simplify` in Claude Code or `$simplify` in Codex) before closing new features or PRs and read-only during audits.
 - Run [autopsy](.agents/skills/autopsy/SKILL.md) (`/autopsy` in Claude Code or `$autopsy` in Codex) for a read-only retrospective on a completed task, delivery or incident.
+- Run [diagnose](.agents/skills/diagnose/SKILL.md) (`/diagnose`) for an independent read-only root-cause diagnosis on a persistent bug or stuck debugging loop, and [critique](.agents/skills/critique/SKILL.md) (`/critique`) to challenge a proposed design or plan before building.
 - Run [recall](.agents/skills/recall/SKILL.md) (`/recall` in Claude Code or `$recall` in Codex) to summarize recent conversations, decisions and active work across a configurable lookback window (default `2d`, accepts hours or days).
 - Follow [task execution](workflows/execution.md) and use [session-handoff](.agents/skills/session-handoff/SKILL.md) to resume later.
-- Use [project-bootstrap](.agents/skills/project-bootstrap/SKILL.md) to onboard projects. Run project commands inside their own roots. Use [code-review](.agents/skills/code-review/SKILL.md) for a diff or follow [parallel review](workflows/parallel-review.md) for multiple reviewers.
+- Use [project-bootstrap](.agents/skills/project-bootstrap/SKILL.md) to onboard projects. Run project commands inside their own roots. Use [code-review](.agents/skills/code-review/SKILL.md) for a diff or follow [parallel review](workflows/parallel-review.md) for multiple reviewers and workspace-owned OpenCode slash commands (`.opencode/commands/`).
 - Use [research](.agents/skills/research/SKILL.md) for a sourced report. Link reusable conclusions in the [knowledge index](knowledge/index.md). The knowledge folder can later serve as an Obsidian vault. Links outside it may require opening the workspace root.
 - Keep repeatable commands in scripts and describe triggers in [automations](automations/README.md). Nothing runs on a schedule by default.
 

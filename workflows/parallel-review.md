@@ -4,13 +4,16 @@ Agree on scope and authorization. Record the repository, base SHA, target SHA an
 
 ## Role tiers and model routing
 
-Keep role definitions provider- and harness-agnostic. Keep concrete pool-to-role choices informal or in local `config/local.yaml` rather than committed workflow docs.
+Keep role definitions provider- and harness-agnostic. Keep concrete pool-to-role choices in local OpenCode configuration (`~/.config/opencode/`) or local `config/local.yaml` rather than committed workflow docs.
+
+- **Workspace-owned (committed here):** Shared skills (`.agents/skills/`), review and research workflows (`workflows/`), and model-agnostic OpenCode engineering commands (`.opencode/commands/`: `/research`, `/xreview`, `/creview`, `/deepreview`, `/diagnose`, `/critique`).
+- **Machine-local (outside this repository):** Global session defaults (`/build`, `/plan`), agent-to-model routing (`~/.config/opencode/agents/`), provider authentication and quota settings.
 
 | Role tier | Typical agents | Scope |
 | --- | --- | --- |
 | Triage / scan | 1–3 fast read-only subagents | Codebase search, link/doc audits, test-log triage, narrow lookups |
 | Builder | 1 writer per worktree | Approved implementation, refactoring, test writing |
-| Adversary / architect | High-reasoning tier | Architecture/planning, boundary changes, adversarial diff review |
+| Adversary / architect | High-reasoning tier | Architecture/planning, boundary changes, adversarial diff review, diagnosis and design critique |
 
 Skip subagents for small single-file tasks where coordination overhead outweighs the speedup.
 

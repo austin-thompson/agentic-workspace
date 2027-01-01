@@ -92,6 +92,8 @@ def validate(root):
         "simplify",
         "autopsy",
         "recall",
+        "diagnose",
+        "critique",
     }
     automatic = {"code-review", "session-handoff", "research"}
     discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
@@ -150,6 +152,35 @@ def validate(root):
         require(
             re.search(rf"\b{re.escape(name)}\b", explicit_line),
             "DEC-003 explicit list missing " + name,
+        )
+    expected_commands = {
+        "research",
+        "xreview",
+        "creview",
+        "deepreview",
+        "diagnose",
+        "critique",
+    }
+    command_files = {p.stem: p for p in (root / ".opencode/commands").glob("*.md")}
+    require(
+        expected_commands.issubset(command_files),
+        "missing workspace commands "
+        + str(sorted(expected_commands - set(command_files))),
+    )
+    for name, path in sorted(command_files.items()):
+        text = path.read_text(encoding="utf8")
+        parts = text.split("---\n", 2)
+        require(
+            len(parts) == 3 and parts[0] == "" and bool(parts[2].strip()),
+            "command frontmatter " + name,
+        )
+        fm = parts[1]
+        require(
+            re.search(r"^description:\s+\S", fm, re.MULTILINE)
+            and re.search(r"^agent:\s+\S", fm, re.MULTILINE)
+            and re.search(r"^subagent:\s+true\s*$", fm, re.MULTILINE)
+            and not re.search(r"^model:", fm, re.MULTILINE),
+            "workspace command contract " + name,
         )
     for path in root.rglob("*.md"):
         if path.relative_to(root).parts[0] in (
@@ -932,6 +963,7 @@ if __name__ == "__main__":
             not in [
                 ".agents",
                 ".github",
+                ".opencode",
                 "config",
                 "scripts",
                 "docs",
