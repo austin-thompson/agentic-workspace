@@ -601,6 +601,35 @@ def check_branch_and_pr(
     return findings
 
 
+def check_clean_working_tree(repo: Path) -> list[dict[str, Any]]:
+    """Block pre-merge readiness when uncommitted changes exist outside scratch/."""
+    findings: list[dict[str, Any]] = []
+    if not (repo / ".git").exists():
+        return findings
+    proc = git_run(repo, "status", "--porcelain=v1", "-uall")
+    if proc.returncode != 0:
+        return findings
+    dirty = [
+        line[3:].strip().replace("\\", "/")
+        for line in proc.stdout.splitlines()
+        if line.strip()
+        and not line[3:].strip().replace("\\", "/").startswith("scratch/")
+    ]
+    if dirty:
+        preview = ", ".join(dirty[:5])
+        suffix = f" (+{len(dirty) - 5} more)" if len(dirty) > 5 else ""
+        findings.append(
+            make_finding(
+                "git.dirty-tree",
+                "error",
+                f"Working tree has uncommitted changes: {preview}{suffix}.",
+                "Commit, stash, or discard local changes and re-run verification before merging.",
+                path=dirty[0],
+            )
+        )
+    return findings
+
+
 def _matches_protected(rel_posix: str, protected_paths: list[str]) -> bool:
     norm = normalize_rel_path(rel_posix)
     return any(

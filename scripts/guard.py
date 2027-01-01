@@ -10,6 +10,7 @@ from typing import Any
 from guard_docs import check_context_budgets, check_docs_integrity
 from guard_git import (
     check_branch_and_pr,
+    check_clean_working_tree,
     check_protected_policy,
     check_repo_security,
     check_staged,
@@ -18,7 +19,7 @@ from guard_git import (
 from lifecycle import check_verification_freshness, validate_task_delivery
 from native import load_checks, validate_checks_config
 from skills import validate_skills
-from ws_io import require_safe_path, require_schema_v1
+from ws_io import git_run, require_safe_path, require_schema_v1
 
 GUARD_CONFIG_PATH = Path("config/guard.json")
 DEFAULT_BUDGETS = {
@@ -308,12 +309,66 @@ def run_guard(
                     passed,
                     findings,
                 )
+    elif mode == "merge":
+        effective_base = base_ref or "origin/main"
+        _run_group(
+            "branch.pr-rules",
+            check_branch_and_pr(
+                target_repo,
+                base_ref=effective_base,
+                pr_title=pr_title,
+                pr_body=pr_body,
+                allow_default_branch=allow_default_branch,
+                branch_override=branch_override,
+            ),
+            passed,
+            findings,
+        )
+        _run_group(
+            "git.clean",
+            check_clean_working_tree(target_repo),
+            passed,
+            findings,
+        )
+        if target_repo == root.resolve():
+            _run_group(
+                "policy.protected",
+                check_protected_policy(
+                    root,
+                    base_ref=effective_base,
+                    protected_paths=config["protected_paths"],
+                ),
+                passed,
+                findings,
+            )
+        rel_repo = (
+            "."
+            if target_repo == root.resolve()
+            else target_repo.relative_to(root.resolve()).as_posix()
+        )
+        _run_group(
+            "delivery.verification",
+            check_verification_freshness(
+                root,
+                repository=rel_repo,
+                required_actions=("lint", "types", "test"),
+            ),
+            passed,
+            findings,
+        )
+        if task:
+            _run_group(
+                "delivery.lifecycle",
+                validate_task_delivery(root, task),
+                passed,
+                findings,
+            )
     else:
         raise ValueError(f"Unsupported guard mode: {mode!r}")
 
     error_count = sum(1 for item in findings if item["severity"] == "error")
     warn_count = sum(1 for item in findings if item["severity"] == "warning")
-    return {
+    report: dict[str, Any] = {
         "mode": mode,
         "ok": error_count == 0,
         "code": 0 if error_count == 0 else 1,
@@ -322,6 +377,15 @@ def run_guard(
         "passed": passed,
         "findings": findings,
     }
+    if mode == "merge" and (target_repo / ".git").exists():
+        head_proc = git_run(target_repo, "rev-parse", "--verify", "HEAD")
+        if head_proc.returncode == 0:
+            head_sha = head_proc.stdout.strip()
+            report["head_sha"] = head_sha
+            report["merge_command"] = (
+                f"gh pr merge <PR> --squash --match-head-commit {head_sha}"
+            )
+    return report
 
 
 def format_guard_report(report: dict[str, Any]) -> str:
@@ -348,4 +412,7 @@ def format_guard_report(report: dict[str, Any]) -> str:
     lines.append(
         f"Result: {status} - {report['errors']} {err_word}, {report['warnings']} {warn_word}"
     )
+    if report.get("ok") and report.get("head_sha"):
+        lines.append(f"Head:  {report['head_sha']}")
+        lines.append(f"Merge: {report['merge_command']}")
     return "\n".join(lines)

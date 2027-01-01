@@ -172,7 +172,15 @@ def check_verification_freshness(
         return findings
 
     checks = receipt.get("checks", {})
+    check_all = checks.get("check") if isinstance(checks, dict) else None
+    all_passed = (
+        isinstance(check_all, dict)
+        and check_all.get("status") == "passed"
+        and check_all.get("executed_count", 0) > 0
+    )
     for action in required_actions:
+        if all_passed and action in ("lint", "types", "test"):
+            continue
         entry = checks.get(action) if isinstance(checks, dict) else None
         if (
             not isinstance(entry, dict)
@@ -184,7 +192,7 @@ def check_verification_freshness(
                     "delivery.missing-verification",
                     "error",
                     f"Missing passing verification receipt for required action '{action}' on current tree.",
-                    f"Run `ws {action}` on the current working tree before delivery.",
+                    f"Run `ws {action}` (or `ws check`) on the current working tree before delivery.",
                 )
             )
     return findings

@@ -38,7 +38,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 | `ws visibility ID` | Show a read-only, redacted task progress and blocker summary (supports `--json`). |
 | `ws brief [--base REF]` | Generate a 1-screen risk-ranked Markdown PR Brief for the current branch diff (default `origin/main`). |
 | `ws lint`, `ws types`, `ws test` | Run [native checks](verification.md) for the caller or add `--project ID`. |
-| `ws guard [--staged \| --delivery \| --pr] [--base REF]` | Run deterministic [workspace guardrails](verification.md#workspace-guardrails) (skills, checks, Git/branch/PR rules, security, docs, context budgets and lifecycle evidence). |
+| `ws guard [--staged \| --delivery \| --pr \| --merge] [--base REF] [--repo PATH]` | Run deterministic [workspace guardrails](verification.md#workspace-guardrails) (skills, checks, Git/branch/PR rules, security, docs, context budgets, lifecycle evidence and pre-merge readiness with exact 40-char SHA). |
 | `ws check [--project ID \| --changed [--base SHA]]` | Run live preflight and acceptance, one project suite, or changed-path checks. |
 | `ws run check` | Run live preflight, then acceptance in disposable repositories. |
 | `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
