@@ -93,3 +93,7 @@ Repeat the health checks, inspect `git diff --check` and confirm relative links.
 For publication, verify the intended PR file list and exact head, then the
 post-merge run. Report outstanding local work, skipped checks and remaining
 risks separately from repository health.
+
+## Audit finding repairs
+
+End every read-only workspace or repository audit with a dedicated **Finding repairs** section so every actionable repair is visually scannable at a glance. List each repair in priority order (High, Medium, Low) as a compact Markdown table with columns `Priority | Finding | Target | Minimal repair`, keeping cells short and adding an empty spacer row (`| | | |`) between data rows so wrapped lines stay clearly separated. When there are no findings, state `None.` under that heading.
