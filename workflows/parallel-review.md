@@ -4,13 +4,17 @@ Agree on scope and authorization. Record the repository, base SHA, target SHA an
 
 ## Role tiers and model routing
 
-Keep role definitions provider- and harness-agnostic. Keep concrete pool-to-role choices informal or in local `config/local.yaml` rather than committed workflow docs.
+Keep role definitions provider- and harness-agnostic. Keep concrete pool-to-role choices in local OpenCode configuration (`~/.config/opencode/`) or local `config/local.yaml` rather than committed workflow docs.
+
+- **Workspace-owned (committed here):** Canonical skills (`.agents/skills/`), skill registry ([config/skills.json](../config/skills.json)), OpenCode explicit-invocation adapters (`.opencode/skills/`), workflows (`workflows/`), and provider-neutral OpenCode slash commands (`.opencode/commands/`: current-session commands including `/autopsy`, `/deliver`, `/recall`, `/simplify`, `/project-bootstrap`, `/repo-audit`, `/workspace-audit`, plus background role commands `/research`, `/xreview`, `/creview`, `/deepreview`, `/diagnose`, `/critique`).
+- **Machine-local (outside this repository):** Global session defaults (`/build`, `/plan`), provider-neutral role agents (`~/.config/opencode/agents/{research,reviewer,routine-reviewer,specialist}.md`) bound to local model choices, provider authentication and quota settings.
+- **Read-only permission boundary:** Background review, research, diagnosis and critique agents should start from default-deny (`* -> deny`), explicitly allow only `read` (denying `.env*`), `glob`, `grep`, `skill`, narrow read-only `git` inspection (explicitly denying `--output`, `--ext-diff`, `--textconv`, redirections), and deny `external_directory`, `edit`, `execute` and `subagent` (allowing `webfetch`/`websearch` only for `research`). Treat read-only shell rules as defense-in-depth alongside workflow review because `shell` runs with host user authority.
 
 | Role tier | Typical agents | Scope |
 | --- | --- | --- |
 | Triage / scan | 1–3 fast read-only subagents | Codebase search, link/doc audits, test-log triage, narrow lookups |
 | Builder | 1 writer per worktree | Approved implementation, refactoring, test writing |
-| Adversary / architect | High-reasoning tier | Architecture/planning, boundary changes, adversarial diff review |
+| Adversary / architect | High-reasoning tier | Architecture/planning, boundary changes, adversarial diff review, diagnosis and design critique |
 
 Skip subagents for small single-file tasks where coordination overhead outweighs the speedup.
 

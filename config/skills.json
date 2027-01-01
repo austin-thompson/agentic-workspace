@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "skills": {
+    "autopsy": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "current"
+    },
+    "code-review": {
+      "invocation": "automatic",
+      "access": "read-only",
+      "execution": "background"
+    },
+    "critique": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "background",
+      "role": "specialist"
+    },
+    "deliver": {
+      "invocation": "explicit",
+      "access": "read-write",
+      "execution": "current"
+    },
+    "diagnose": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "background",
+      "role": "specialist"
+    },
+    "project-bootstrap": {
+      "invocation": "explicit",
+      "access": "read-write",
+      "execution": "current"
+    },
+    "recall": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "current"
+    },
+    "repo-audit": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "current"
+    },
+    "research": {
+      "invocation": "automatic",
+      "access": "read-only",
+      "execution": "background",
+      "role": "research"
+    },
+    "session-handoff": {
+      "invocation": "automatic",
+      "access": "read-write",
+      "execution": "current"
+    },
+    "simplify": {
+      "invocation": "explicit",
+      "access": "read-write",
+      "execution": "current"
+    },
+    "workspace-audit": {
+      "invocation": "explicit",
+      "access": "read-only",
+      "execution": "current"
+    }
+  },
+  "commands": {
+    "autopsy": {
+      "skill": "autopsy",
+      "execution": "current"
+    },
+    "creview": {
+      "skill": "code-review",
+      "execution": "background",
+      "role": "routine-reviewer"
+    },
+    "critique": {
+      "skill": "critique",
+      "execution": "background",
+      "role": "specialist"
+    },
+    "deepreview": {
+      "skill": "code-review",
+      "execution": "background",
+      "role": "specialist"
+    },
+    "deliver": {
+      "skill": "deliver",
+      "execution": "current"
+    },
+    "diagnose": {
+      "skill": "diagnose",
+      "execution": "background",
+      "role": "specialist"
+    },
+    "project-bootstrap": {
+      "skill": "project-bootstrap",
+      "execution": "current"
+    },
+    "recall": {
+      "skill": "recall",
+      "execution": "current"
+    },
+    "repo-audit": {
+      "skill": "repo-audit",
+      "execution": "current"
+    },
+    "research": {
+      "skill": "research",
+      "execution": "background",
+      "role": "research"
+    },
+    "simplify": {
+      "skill": "simplify",
+      "execution": "current"
+    },
+    "workspace-audit": {
+      "skill": "workspace-audit",
+      "execution": "current"
+    },
+    "xreview": {
+      "skill": "code-review",
+      "execution": "background",
+      "role": "reviewer"
+    }
+  }
+}

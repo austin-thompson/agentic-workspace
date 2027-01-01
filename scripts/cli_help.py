@@ -73,6 +73,10 @@ COMMANDS = {
         "Print a shell completion script for this session.",
     ),
     "deliver": ("", "Read the delivery skill without executing it."),
+    "skills": (
+        "[list | check | new NAME --description TEXT ...]",
+        "List registered skills, validate client adapters offline, or scaffold a new skill.",
+    ),
 }
 
 TASK_ACTIONS = "list create show next start fail block resume verify review accept"
@@ -80,6 +84,7 @@ TASK_ACTIONS = "list create show next start fail block resume verify review acce
 SUBCOMMAND_COMPLETIONS: dict[tuple[str, ...], str] = {
     ("task",): TASK_ACTIONS,
     ("tasks",): "--all",
+    ("skills",): "list check new",
     ("run",): "morning check handoff",
     ("completion",): "bash powershell",
     ("check",): "--project --changed --base",

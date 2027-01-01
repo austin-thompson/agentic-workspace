@@ -42,6 +42,7 @@ Optional completion for a trusted session uses `source <(ws completion bash)` in
 | `ws run check` | Run live preflight, then acceptance in disposable repositories. |
 | `ws remote ID REVISION` | Read the committed task heading locally if the full SHA matches HEAD. Try `ws remote P3-001 "$(git rev-parse HEAD)"`. |
 | `ws combine BASE LEFT RIGHT` | Merge two trusted writer commits in a temporary clone and run full verification. Supply three full commit SHAs. |
+| `ws skills [list \| check \| new NAME ...]` | List registered workspace skills, validate cross-client adapters offline, or scaffold a new skill from [config/skills.json](../config/skills.json). |
 
 - No arguments show a dashboard with usage hints, even if health is degraded. `help`, `-h` and `--help` print usage. Invalid commands, arguments and IDs return 2. Operational failures return 1. Success returns 0.
 - The caller directory selects project context only. Registration requires an exact Git root match. All workspace commands stay anchored to this checkout.

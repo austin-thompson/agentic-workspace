@@ -93,7 +93,8 @@ Verified baseline (2026-12-31): OpenCode `v2.7.0`, `@anthonyhaussman/opencode-ag
    ```bash
    opencode
    ```
-   - Confirm workspace skills load (for example `/recall`, `/simplify`, `/deliver`) and the `opencode-quota` sidebar shows both `openai` and `google-agy-acp`.
+   - Confirm workspace skills and slash commands load (for example `/autopsy`, `/recall`, `/simplify`, `/deliver`) and run `ws skills check` to verify cross-client skill registration offline. Check that the `opencode-quota` sidebar shows both `openai` and `google-agy-acp`.
+   - Background role commands (`/research`, `/xreview`, `/creview`, `/deepreview`, `/diagnose`, `/critique`) route through machine-local provider-neutral agents under `~/.config/opencode/agents/` (`research`, `reviewer`, `routine-reviewer`, `specialist`). Fresh clones without personal OpenCode agent config still support all current-session skills and `ws` commands cleanly.
 
 ## 5. Optional per-repo toolchains & companion tools
 

@@ -84,73 +84,11 @@ def validate(root):
     if os.name != "nt":
         for path in (root / "scripts").glob("*.sh"):
             run(root, "bash", "-n", str(path))
-    manual = {
-        "workspace-audit",
-        "repo-audit",
-        "project-bootstrap",
-        "deliver",
-        "simplify",
-        "autopsy",
-        "recall",
-    }
-    automatic = {"code-review", "session-handoff", "research"}
-    discovered = {p.parent.name for p in (root / ".agents/skills").glob("*/SKILL.md")}
-    for name in sorted(manual | automatic | discovered):
-        require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), "skill name " + name)
-        skill = root / ".agents/skills" / name / "SKILL.md"
-        require(
-            skill.is_file()
-            and re.fullmatch(
-                rf"---\nname: {name}\ndescription: [^\n:#+]+?\n---\n\s*\S[\s\S]*",
-                skill.read_text(encoding="utf8"),
-            ),
-            "skill " + name,
-        )
-        config = skill.parent / "agents/openai.yaml"
-        entry = root / ".claude/skills" / name / "SKILL.md"
-        explicit = (
-            config.is_file()
-            and "policy:\n  allow_implicit_invocation: false\n"
-            in ("\n" + config.read_text(encoding="utf8") + "\n")
-        )
-        if name in manual | automatic:
-            require(explicit == (name in manual), "Codex invocation " + name)
-        if explicit:
-            header = skill.read_text(encoding="utf8").split("\n---")[0]
-            require(
-                entry.is_file()
-                and entry.read_text(encoding="utf8").startswith(
-                    header + "\ndisable-model-invocation: true\n---\n"
-                )
-                and f"../../../.agents/skills/{name}/SKILL.md"
-                in entry.read_text(encoding="utf8"),
-                "Claude invocation " + name,
-            )
-    dec003 = (root / "knowledge/decisions/DEC-003-skill-invocation.md").read_text(
-        encoding="utf8"
-    )
-    auto_line = next(
-        (
-            line
-            for line in dec003.splitlines()
-            if line.startswith("- Automatic where discovered — ")
-        ),
-        "",
-    )
-    explicit_line = next(
-        (line for line in dec003.splitlines() if line.startswith("- Explicit — ")),
-        "",
-    )
-    for name in sorted(automatic):
-        require(
-            re.search(rf"\b{re.escape(name)}\b", auto_line),
-            "DEC-003 automatic list missing " + name,
-        )
-    for name in sorted(manual):
-        require(
-            re.search(rf"\b{re.escape(name)}\b", explicit_line),
-            "DEC-003 explicit list missing " + name,
-        )
+    sys.path.insert(0, str(root / "scripts"))
+    from skills import validate_skills
+
+    skill_errors = validate_skills(root)
+    require(not skill_errors, "; ".join(skill_errors))
     for path in root.rglob("*.md"):
         if path.relative_to(root).parts[0] in (
             ".git",
@@ -558,25 +496,54 @@ def maintenance_contract(root, project, other, target):
     )
     require(before == snapshot(root), "doctor mutated fixture")
     extra = root / ".agents/skills/fixture-discovery/SKILL.md"
+    reg_path = root / "config/skills.json"
+    dec_path = root / "knowledge/decisions/DEC-003-skill-invocation.md"
+    saved_reg = reg_path.read_text(encoding="utf8")
+    saved_dec = dec_path.read_text(encoding="utf8")
     extra.parent.mkdir()
     extra.write_text(
-        "---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me."
+        "---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.",
+        encoding="utf8",
     )
-    validate(root)
-    expect_invalid(root, extra, "bad", "skill fixture-discovery")
-    for report in (
-        doctor(),
-        json.loads(ws(root, "--json", "doctor"))["data"]["output"],
-    ):
-        listed = next(
-            line for line in report.splitlines() if line.startswith("Skills: ")
+    try:
+        try:
+            validate(root)
+        except SystemExit as error:
+            require("Unregistered skill" in str(error), str(error))
+        else:
+            raise SystemExit("FAIL unregistered skill accepted")
+        reg = json.loads(saved_reg)
+        reg["skills"]["fixture-discovery"] = {
+            "invocation": "automatic",
+            "access": "read-only",
+            "execution": "current",
+        }
+        reg_path.write_text(json.dumps(reg, indent=2) + "\n", encoding="utf8")
+        dec_path.write_text(
+            saved_dec.replace(
+                "code-review, research and session-handoff.",
+                "code-review, fixture-discovery, research and session-handoff.",
+            ),
+            encoding="utf8",
         )
-        require(
-            listed[8:].split(", ") == sorted(names + ["fixture-discovery"]),
-            "skill discovery",
-        )
-    extra.unlink()
-    extra.parent.rmdir()
+        validate(root)
+        expect_invalid(root, extra, "bad", "skill fixture-discovery")
+        for report in (
+            doctor(),
+            json.loads(ws(root, "--json", "doctor"))["data"]["output"],
+        ):
+            listed = next(
+                line for line in report.splitlines() if line.startswith("Skills: ")
+            )
+            require(
+                listed[8:].split(", ") == sorted(names + ["fixture-discovery"]),
+                "skill discovery",
+            )
+    finally:
+        reg_path.write_text(saved_reg, encoding="utf8")
+        dec_path.write_text(saved_dec, encoding="utf8")
+        extra.unlink(missing_ok=True)
+        extra.parent.rmdir()
     require(
         "'link' matches" not in output and "'retired' matches" not in output,
         "mistook symlink or ignored replacement for a duplicate",
@@ -861,6 +828,12 @@ def suite(temp, level, files):
         "disable-model-invocation: false",
         "Claude invocation deliver",
     )
+    expect_invalid(
+        root,
+        root / ".opencode/skills/deliver/SKILL.md",
+        "opencode/autoinvoke: true",
+        "OpenCode invocation deliver",
+    )
 
     def event(action, error=None):
         result = run(
@@ -894,7 +867,9 @@ def suite(temp, level, files):
     working_day(root, ENV, snapshot, project)
     caller_contract(root, ENV, project, snapshot)
     from parallel_day import parallel_day
+    from skills_contract import skills_contract
 
+    skills_contract(root, ENV)
     parallel_day(root, ENV, git, snapshot)
 
 
@@ -932,6 +907,7 @@ if __name__ == "__main__":
             not in [
                 ".agents",
                 ".github",
+                ".opencode",
                 "config",
                 "scripts",
                 "docs",

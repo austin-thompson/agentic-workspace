@@ -11,6 +11,13 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from cli_help import COMMANDS, catalog, completion, help_text
+from skills import (
+    list_skills,
+    scaffold_skill,
+    skill_inventory_summary,
+    validate_skills,
+)
+from skills import load_registry as load_skills_registry
 from task_state import (
     NEXT,
     PHASE_ID,
@@ -33,32 +40,97 @@ CURRENT: list[str] = []
 
 
 def skill_inventory(root):
-    skills = sorted((root / ".agents/skills").glob("*/SKILL.md"))
-    descriptions = bodies = manual = 0
-    for path in skills:
-        header, _, body = path.read_text(encoding="utf8").partition("\n---\n")
-        descriptions += sum(
-            len(line.removeprefix("description: "))
-            for line in header.splitlines()
-            if line.startswith("description: ")
+    return skill_inventory_summary(root)
+
+
+def skills_command(subargs):
+    if not subargs or subargs == ["list"]:
+        rows = list_skills(ROOT)
+        for row in rows:
+            cmds = ", ".join(f"/{c}" for c in row["commands"]) or "-"
+            role = row["role"] or "-"
+            adapters = row["adapters"]
+            coverage = (
+                "/".join(
+                    label
+                    for label, ok in (
+                        ("codex", adapters["codex"]),
+                        ("claude", adapters["claude"]),
+                        ("opencode", adapters["opencode"]),
+                    )
+                    if ok
+                )
+                or "auto"
+            )
+            print(
+                f"{row['id']:<18} {row['invocation']:<9} {row['access']:<10} "
+                f"{row['execution']:<10} role={role:<16} cmds={cmds:<24} adapters={coverage}"
+            )
+        return {"skills": rows}
+    if subargs == ["check"]:
+        errors = validate_skills(ROOT)
+        if errors:
+            for item in errors:
+                print(f"FAIL {item}", file=sys.stderr)
+            raise ValueError(f"{len(errors)} skill validation error(s)")
+        registry = load_skills_registry(ROOT)
+        print(
+            f"OK skills registry and client adapters "
+            f"({len(registry['skills'])} skills, {len(registry['commands'])} commands)"
         )
-        bodies += len(body.strip())
-        config = path.parent / "agents/openai.yaml"
-        if config.exists() and re.search(
-            r"(?m)^policy:\n  allow_implicit_invocation: false$",
-            config.read_text(encoding="utf8"),
-        ):
-            manual += 1
-    startup = sum(
-        len((root / name).read_text(encoding="utf8"))
-        for name in ("AGENTS.md", "knowledge/preferences/PREF-001-collaboration.md")
-    )
-    return (
-        f"Workspace skills: {len(skills)} ({manual} explicit in Codex). "
-        f"Characters: descriptions {descriptions}, on-demand bodies {bodies}, "
-        f"AGENTS.md + preferences {startup}\n"
-        "Skills: " + ", ".join(path.parent.name for path in skills)
-    )
+        return {
+            "skills": len(registry["skills"]),
+            "commands": len(registry["commands"]),
+            "errors": [],
+        }
+    if subargs[0] == "new" and len(subargs) >= 2:
+        name = subargs[1]
+        invocation = "explicit"
+        access = "read-only"
+        execution = "current"
+        role = None
+        description = ""
+        idx = 2
+        while idx < len(subargs):
+            flag = subargs[idx]
+            if flag == "--explicit":
+                invocation = "explicit"
+            elif flag == "--automatic":
+                invocation = "automatic"
+            elif flag == "--read-only":
+                access = "read-only"
+            elif flag == "--read-write":
+                access = "read-write"
+            elif flag == "--current":
+                execution = "current"
+            elif flag == "--background":
+                execution = "background"
+            elif flag == "--role" and idx + 1 < len(subargs):
+                idx += 1
+                role = subargs[idx]
+            elif flag == "--description" and idx + 1 < len(subargs):
+                idx += 1
+                description = subargs[idx]
+            else:
+                usage()
+            idx += 1
+        if not description:
+            usage()
+        result = scaffold_skill(
+            ROOT,
+            name,
+            description=description,
+            invocation=invocation,
+            access=access,
+            execution=execution,
+            role=role,
+        )
+        print("Created skill", result["skill"])
+        for rel in result["created"]:
+            print(" ", rel)
+        print("Updated", result["registry"])
+        return result
+    usage()
 
 
 TASKS = ROOT / "tasks"
@@ -79,7 +151,7 @@ HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
   debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
   lint | types | test | check [--project ID] | handoff ID | visibility ID | brief [--base REF]
-  context | commands | deliver
+  context | commands | deliver | skills [list | check | new NAME ...]
   help TOPIC | completion bash|powershell
   help | status
   remote ID REVISION
@@ -467,6 +539,8 @@ def main(args):
             )
             print(skill)
             return {"skill": "deliver", "instructions": skill}
+        case ["skills", *subargs]:
+            return skills_command(subargs)
         case ["version" | "--version"]:
             print("ws", VERSION)
             return {"version": VERSION}
