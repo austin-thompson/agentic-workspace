@@ -1,12 +1,13 @@
 # Release tags and notes
 
-Confirmed 2026-12-22 · Updated 2026-12-30 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
+Confirmed 2026-12-22 · Updated 2027-01-01 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
 
 Applies across owned repositories (`agentic-workspace`, `osrs-market-suite`, and future projects).
 
 - Use **annotated tags**. Save the Markdown notes to `release-notes.md` and run `git tag -a --cleanup=verbatim -F release-notes.md vX.Y.Z` to preserve the headings.
 - Match the tag version to the repository's version source when one exists (for example, `VERSION` in `scripts/ws.py`).
-- Write tag messages like concise release notes so they work both in `git tag -l -n99` / `git show` and verbatim as GitHub Release notes (`gh release create vX.Y.Z --verify-tag --notes-from-tag`).
+- Set the **GitHub Release title** to match the Git tag exactly, including the leading `v` and any prerelease suffix (for example `v0.7.1`, `v0.4.0-alpha`, `v1.0.0-rc.1`). Omit repository names, Markdown formatting and descriptive text.
+- Write tag messages like concise release notes so they work both in `git tag -l -n99` / `git show` and verbatim as GitHub Release notes (`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-from-tag`).
 - Skip a separate `CHANGELOG.md` until a repository needs richer release history than tag notes and GitHub Releases provide.
 
 ## Version bump defaults (SemVer)
