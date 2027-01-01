@@ -14,10 +14,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - run: python3 -m venv .venv
       - run: .venv/bin/python -m pip install -r requirements-checks.txt
       - run: PATH="$PWD/.venv/bin:$PATH" python3 -B scripts/ws.py lint
       - run: PATH="$PWD/.venv/bin:$PATH" python3 -B scripts/ws.py types
+      - run: python3 -B scripts/ws.py skills check
+      - run: python3 -B scripts/ws.py guard
+      - name: Enforce branch, PR and protected-policy guardrails
+        if: github.event_name == 'pull_request'
+        env:
+          WS_PR_TITLE: ${{ github.event.pull_request.title }}
+          WS_PR_BODY: ${{ github.event.pull_request.body }}
+          WS_BRANCH_NAME: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 -B scripts/ws.py guard --pr --base "origin/$BASE_REF" --pr-env
   integration:
     strategy:
       fail-fast: false

@@ -6,7 +6,7 @@
       "lint": [
         ["ruff", "check", "--isolated", "scripts", "tests"],
         ["ruff", "format", "--isolated", "--check", "scripts", "tests"],
-        ["shellcheck", "scripts/ws", "scripts/verify.sh"]
+        ["shellcheck", "scripts/ws", "scripts/verify.sh", ".githooks/pre-commit"]
       ],
       "types": [
         ["mypy", "--check-untyped-defs", "scripts"],

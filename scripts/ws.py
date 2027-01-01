@@ -43,6 +43,82 @@ def skill_inventory(root):
     return skill_inventory_summary(root)
 
 
+def guard_command(subargs):
+    from guard import format_guard_report, run_guard
+
+    mode = "default"
+    mode_set = False
+    base_ref = None
+    task = None
+    pr_title = None
+    pr_body = None
+    branch_override = None
+    allow_default_branch = False
+    idx = 0
+    while idx < len(subargs):
+        flag = subargs[idx]
+        if flag in ("--staged", "--delivery", "--pr"):
+            if mode_set:
+                usage()
+            mode = flag.lstrip("-")
+            mode_set = True
+        elif flag == "--allow-default-branch":
+            allow_default_branch = True
+        elif flag == "--pr-env":
+            pr_title = os.environ.get("WS_PR_TITLE") or pr_title
+            pr_body = os.environ.get("WS_PR_BODY") or pr_body
+            branch_override = os.environ.get("WS_BRANCH_NAME") or branch_override
+        elif flag == "--branch" and idx + 1 < len(subargs):
+            idx += 1
+            branch_override = subargs[idx]
+        elif flag == "--base" and idx + 1 < len(subargs):
+            idx += 1
+            base_ref = subargs[idx]
+        elif flag == "--task" and idx + 1 < len(subargs):
+            idx += 1
+            task = short_id(subargs[idx])
+        elif flag == "--pr-title" and idx + 1 < len(subargs):
+            idx += 1
+            pr_title = subargs[idx]
+        elif flag == "--pr-body" and idx + 1 < len(subargs):
+            idx += 1
+            body_arg = subargs[idx]
+            if body_arg == "-":
+                pr_body = sys.stdin.read()
+            else:
+                body_path = Path(body_arg)
+                if not body_path.is_file():
+                    raise ValueError(f"Missing PR body file: {body_arg}")
+                pr_body = body_path.read_text(encoding="utf8")
+        else:
+            usage()
+        idx += 1
+
+    ctx = context()
+    if ctx["kind"] == "registered":
+        target_repo = ROOT / ctx["project"]
+    elif ctx["kind"] == "workspace":
+        target_repo = ROOT
+    elif ctx["kind"] == "unregistered" and ctx["repository"]:
+        target_repo = Path(ctx["repository"])
+    else:
+        target_repo = ROOT
+
+    report = run_guard(
+        ROOT,
+        mode=mode,
+        repo=target_repo,
+        base_ref=base_ref,
+        task=task,
+        pr_title=pr_title,
+        pr_body=pr_body,
+        allow_default_branch=allow_default_branch,
+        branch_override=branch_override,
+    )
+    print(format_guard_report(report))
+    return report
+
+
 def skills_command(subargs):
     if not subargs or subargs == ["list"]:
         rows = list_skills(ROOT)
@@ -150,7 +226,8 @@ HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
   debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
-  lint | types | test | check [--project ID] | handoff ID | visibility ID | brief [--base REF]
+  lint | types | test | check [--project ID] | guard [--staged|--delivery|--pr] [--base REF]
+  handoff ID | visibility ID | brief [--base REF]
   context | commands | deliver | skills [list | check | new NAME ...]
   help TOPIC | completion bash|powershell
   help | status
@@ -474,6 +551,7 @@ def main(args):
             print(key, json.dumps(value))
         return report
     if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
+        from lifecycle import record_verification_receipt
         from native import native
 
         if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
@@ -488,6 +566,19 @@ def main(args):
         print(report["target"], args[0], report["status"])
         for item in report["checks"]:
             print(item["status"], *item["command"])
+        if report["status"] == "passed" and report.get("executed_count", 0) > 0:
+            repo_rel = "." if report["target"] == "." else "repo/" + report["target"]
+            try:
+                record_verification_receipt(
+                    ROOT,
+                    repository=repo_rel,
+                    action=args[0],
+                    status=report["status"],
+                    code=report["code"],
+                    executed_count=report["executed_count"],
+                )
+            except (OSError, ValueError):
+                pass
         return report
     if args[0] in ALIASES:
         args = ALIASES[args[0]] + args[1:]
@@ -541,6 +632,8 @@ def main(args):
             return {"skill": "deliver", "instructions": skill}
         case ["skills", *subargs]:
             return skills_command(subargs)
+        case ["guard", *subargs]:
+            return guard_command(subargs)
         case ["version" | "--version"]:
             print("ws", VERSION)
             return {"version": VERSION}
@@ -641,8 +734,21 @@ def main(args):
         case ["run", "morning"]:
             return {"context": status(), "tasks": list_tasks()}
         case ["run", "check"]:
+            from lifecycle import record_verification_receipt
+
             script("tests/integration/verify.py", "preflight")
             script("tests/integration/verify.py", "acceptance")
+            try:
+                record_verification_receipt(
+                    ROOT,
+                    repository=".",
+                    action="check",
+                    status="passed",
+                    code=0,
+                    executed_count=2,
+                )
+            except (OSError, ValueError):
+                pass
         case ["run", "handoff", task]:
             return task_command("handoff", short_id(task))
         case _:
@@ -652,7 +758,11 @@ def main(args):
 def run():
     try:
         data = main(CURRENT)
-        if isinstance(data, dict) and "checks" in data and "code" in data:
+        if (
+            isinstance(data, dict)
+            and "code" in data
+            and ("checks" in data or "findings" in data)
+        ):
             return data["code"], data
         return 0, data
     except subprocess.CalledProcessError as error:
@@ -672,7 +782,7 @@ def run():
                 "Check the registry and restore missing clones. See README.md.",
                 file=sys.stderr,
             )
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, TypeError) as error:
         print(f"ws: {error}", file=sys.stderr)
     except SystemExit as error:
         return error.code, None

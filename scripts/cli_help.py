@@ -77,6 +77,10 @@ COMMANDS = {
         "[list | check | new NAME --description TEXT ...]",
         "List registered skills, validate client adapters offline, or scaffold a new skill.",
     ),
+    "guard": (
+        "[--staged | --delivery | --pr] [--base REF] [--task ID] [--pr-title TEXT] [--pr-body FILE] [--allow-default-branch]",
+        "Run deterministic workspace guardrails (skills, checks, Git/branch/PR rules, security, lifecycle, docs, budgets).",
+    ),
 }
 
 TASK_ACTIONS = "list create show next start fail block resume verify review accept"
@@ -85,6 +89,9 @@ SUBCOMMAND_COMPLETIONS: dict[tuple[str, ...], str] = {
     ("task",): TASK_ACTIONS,
     ("tasks",): "--all",
     ("skills",): "list check new",
+    (
+        "guard",
+    ): "--staged --delivery --pr --base --task --branch --pr-title --pr-body --pr-env --allow-default-branch",
     ("run",): "morning check handoff",
     ("completion",): "bash powershell",
     ("check",): "--project --changed --base",

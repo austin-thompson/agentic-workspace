@@ -6,14 +6,74 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from ws_io import require_safe_path, require_schema_v1
 
 ACTIONS = ("lint", "types", "test")
 TOKENS = {"$PYTHON": lambda: sys.executable}
+ALLOWED_SPEC_KEYS = frozenset({"cwd", "venv", *ACTIONS})
 
 
-def load_checks(root):
+def _validate_command_list(action: str, commands: object) -> list[list[str]]:
+    if not isinstance(commands, list):
+        raise TypeError(f"Invalid {action} check configuration: expected a list")
+    validated: list[list[str]] = []
+    for cmd in commands:
+        if (
+            not isinstance(cmd, list)
+            or not cmd
+            or not all(isinstance(part, str) and part.strip() for part in cmd)
+        ):
+            raise ValueError(
+                f"Invalid {action} check command: expected non-empty list of strings"
+            )
+        validated.append(cmd)
+    return validated
+
+
+def validate_checks_config(projects: object) -> list[str]:
+    """Validate config/checks.json project entries without executing commands."""
+    errors: list[str] = []
+    if not isinstance(projects, dict) or not projects:
+        return ["config/checks.json requires a non-empty 'projects' object"]
+    for proj_id, specs in sorted(projects.items()):
+        if not isinstance(proj_id, str) or not proj_id.strip():
+            errors.append(f"Invalid project key in config/checks.json: {proj_id!r}")
+            continue
+        if not isinstance(specs, dict):
+            errors.append(f"Project {proj_id!r} checks spec must be an object")
+            continue
+        extra = sorted(set(specs) - ALLOWED_SPEC_KEYS)
+        if extra:
+            errors.append(
+                f"Project {proj_id!r} has unknown checks key(s): {', '.join(extra)}"
+            )
+        sub = specs.get("cwd")
+        if sub is not None and (
+            not isinstance(sub, str)
+            or not sub.strip()
+            or Path(sub).is_absolute()
+            or ".." in Path(sub).parts
+        ):
+            errors.append(f"Project {proj_id!r} has unsafe cwd: {sub!r}")
+        for action in ACTIONS:
+            if action not in specs:
+                errors.append(f"Project {proj_id!r} missing required {action!r} suite")
+                continue
+            try:
+                cmds = _validate_command_list(action, specs[action])
+            except (TypeError, ValueError) as exc:
+                errors.append(f"Project {proj_id!r}: {exc}")
+                continue
+            if not cmds:
+                errors.append(
+                    f"Project {proj_id!r} required {action!r} suite contains no commands"
+                )
+    return errors
+
+
+def load_checks(root: Path) -> dict[str, Any]:
     path = root / "config/checks.json"
     if not path.is_file():
         return {}
@@ -27,12 +87,12 @@ def load_checks(root):
     return data["projects"]
 
 
-def expand(cmd):
+def expand(cmd: list[str]) -> list[str]:
     return [TOKENS[part]() if part in TOKENS else part for part in cmd]
 
 
-def execute(cwd, cmd, verbose=False):
-    result = {"command": [Path(cmd[0]).name, *cmd[1:]], "code": None}
+def execute(cwd: Path, cmd: list[str], verbose: bool = False) -> dict[str, Any]:
+    result: dict[str, Any] = {"command": [Path(cmd[0]).name, *cmd[1:]], "code": None}
     try:
         proc = subprocess.run(cmd, cwd=cwd, capture_output=True, check=False)
     except OSError:
@@ -46,7 +106,7 @@ def execute(cwd, cmd, verbose=False):
     )
 
 
-def resolve_tool(cmd, cwd, use_venv):
+def resolve_tool(cmd: list[str], cwd: Path, use_venv: bool) -> list[str]:
     """Prefer project .venv executables when present, and fall back to ~/.cargo/bin for cargo."""
     exe = cmd[0]
     suffix = ".exe" if os.name == "nt" else ""
@@ -63,7 +123,14 @@ def resolve_tool(cmd, cwd, use_venv):
     return cmd
 
 
-def native(root, context, action, project=None, verbose=False, checks_override=None):
+def native(
+    root: Path,
+    context: dict[str, Any],
+    action: str,
+    project: str | None = None,
+    verbose: bool = False,
+    checks_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     if project is None:
         if context["kind"] == "workspace":
             project = "."
@@ -73,11 +140,13 @@ def native(root, context, action, project=None, verbose=False, checks_override=N
             raise ValueError("Choose a registered target with --project ID")
     if project != "." and "repo/" + project not in context["projects"]:
         raise ValueError("Unregistered project")
-    report = {"target": project, "checks": []}
+    report: dict[str, Any] = {"target": project, "checks": [], "executed_count": 0}
     catalog = {**load_checks(root), **(checks_override or {})}
     if project not in catalog:
         return dict(report, status="unsupported", code=2)
     specs = catalog[project]
+    if not isinstance(specs, dict):
+        raise TypeError("Invalid checks project specification")
     base = root if project == "." else root / "repo" / project
     sub = specs.get("cwd")
     if sub:
@@ -93,11 +162,39 @@ def native(root, context, action, project=None, verbose=False, checks_override=N
     if cwd.resolve() != cwd or not cwd.is_dir() or not (base / ".git").exists():
         return dict(report, status="unavailable", code=1)
     use_venv = bool(specs.get("venv"))
-    for name in ACTIONS if action == "check" else (action,):
-        for raw in specs.get(name, []):
-            cmd = resolve_tool(expand(raw), cwd, use_venv)
-            entry = execute(cwd, cmd, verbose=verbose)
-            report["checks"].append(dict(entry, check=name))
-            if entry["status"] != "passed":
-                return dict(report, code=entry["code"] or 127, status=entry["status"])
+    requested_actions = ACTIONS if action == "check" else (action,)
+    planned: list[tuple[str, list[str]]] = []
+    for name in requested_actions:
+        if name not in specs:
+            report["checks"].append(
+                {
+                    "check": name,
+                    "command": [],
+                    "code": 2,
+                    "status": "failed",
+                    "error": f"Required {name} suite is not configured",
+                }
+            )
+            return dict(report, code=2, status="failed")
+        commands = _validate_command_list(name, specs[name])
+        if not commands:
+            report["checks"].append(
+                {
+                    "check": name,
+                    "command": [],
+                    "code": 2,
+                    "status": "failed",
+                    "error": f"Required {name} suite contains no commands",
+                }
+            )
+            return dict(report, code=2, status="failed")
+        for raw in commands:
+            planned.append((name, raw))
+    for name, raw in planned:
+        cmd = resolve_tool(expand(raw), cwd, use_venv)
+        entry = execute(cwd, cmd, verbose=verbose)
+        report["checks"].append(dict(entry, check=name))
+        report["executed_count"] += 1
+        if entry["status"] != "passed":
+            return dict(report, code=entry["code"] or 127, status=entry["status"])
     return dict(report, code=0, status="passed")

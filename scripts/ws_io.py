@@ -2,11 +2,35 @@
 
 import json
 import os
+import re
 import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Literal, overload
+
+PERSONAL_PATH_RE = re.compile(
+    r"(?:[A-Za-z]:[/\\]Users[/\\][^/\\\s<>`\"']+)"
+    r"|(?:(?<![A-Za-z0-9_])/(?:Users|home)/[^/\s<>`\"']+)"
+)
+
+
+def normalize_rel_path(rel_posix: str) -> str:
+    """Normalize slashes and strip leading './' segments without corrupting dotfiles."""
+    norm = rel_posix.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm
+
+
+def find_personal_path(text: str) -> str | None:
+    """Return the first non-placeholder personal absolute path in text, if any."""
+    for match in PERSONAL_PATH_RE.finditer(text):
+        found = match.group(0)
+        if "<" in found or "$" in found or "%" in found:
+            continue
+        return found
+    return None
 
 
 @overload

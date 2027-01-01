@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from native import native, resolve_tool
+from native import native, resolve_tool, validate_checks_config
 
 
 def contract():
@@ -34,7 +34,49 @@ def contract():
         )
         caller = {"kind": "workspace", "projects": ["repo/unknown", "repo/custom"]}
         assert native(root, caller, "test", "unknown")["status"] == "unsupported"
-        assert native(root, caller, "check", "custom")["status"] == "passed"
+        passed_check = native(root, caller, "check", "custom")
+        assert passed_check["status"] == "passed"
+        assert passed_check["executed_count"] == 3
+
+        # Empty or missing required suites MUST fail, never silently pass.
+        for action in ("lint", "types", "test", "check"):
+            empty_missing = native(root, caller, action, checks_override={".": {}})
+            assert empty_missing["status"] == "failed" and empty_missing["code"] == 2, (
+                action,
+                empty_missing,
+            )
+            empty_list = native(
+                root,
+                caller,
+                action,
+                checks_override={".": {"lint": [], "types": [], "test": []}},
+            )
+            assert empty_list["status"] == "failed" and empty_list["code"] == 2, (
+                action,
+                empty_list,
+            )
+
+        # Malformed command definition must be rejected before execution.
+        try:
+            native(
+                root,
+                caller,
+                "test",
+                checks_override={".": {"test": ["not-a-list"]}},
+            )
+        except ValueError as exc:
+            assert "Invalid test check command" in str(exc)
+        else:
+            raise AssertionError("Expected ValueError for malformed command")
+
+        # Static config validator catches empty suites and unknown keys.
+        cfg_errors = validate_checks_config(
+            {".": {"lint": [], "types": [["mypy"]], "extra": True}}
+        )
+        assert any("missing required 'test'" in err for err in cfg_errors), cfg_errors
+        assert any("contains no commands" in err for err in cfg_errors), cfg_errors
+        assert any("unknown checks key" in err for err in cfg_errors), cfg_errors
+
         for cmd, status, code in [
             ([sys.executable, "-c", "pass"], "passed", 0),
             ([sys.executable, "-c", "raise SystemExit(9)"], "failed", 9),

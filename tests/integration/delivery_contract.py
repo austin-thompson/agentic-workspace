@@ -215,6 +215,28 @@ def test_local_only_and_through_merge_flows() -> None:
         assert git(bare4, "rev-parse", "main") != origin4_before
         assert "feat/ship-it" not in git(work4, "branch", "--list")
 
+        # 6. Pre-existing staged file outside explicit paths must stop before committing.
+        _, work5 = make_disposable_repo(tmp, "preexisting-staged")
+        git(work5, "checkout", "-q", "-b", "feat/staged-guard")
+        (work5 / "wanted.txt").write_text("wanted\n", encoding="utf8")
+        (work5 / "unrelated.txt").write_text("unrelated\n", encoding="utf8")
+        git(work5, "add", "--", "unrelated.txt")
+        res_pre = deliver_flow(
+            work5,
+            grant=grant_local,
+            task="P9-005",
+            repository="repo/demo",
+            branch="feat/staged-guard",
+            base_branch="main",
+            commit_message="feat: should not include unrelated staged file",
+            paths=["wanted.txt"],
+            check_results=passing,
+            now=now,
+        )
+        assert res_pre["status"] == "stopped", res_pre
+        assert res_pre["code"] == "preexisting-staged-files", res_pre
+        assert "unrelated.txt" in res_pre["reason"], res_pre
+
 
 if __name__ == "__main__":
     test_local_only_and_through_merge_flows()

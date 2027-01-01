@@ -4,8 +4,8 @@ Accepted 2026-12-24 · [Knowledge index](../index.md)
 
 Allow automatic selection for focused guidance that helps with the current request. Require explicit invocation when a skill starts a separate workflow, expands scope or depends on the user's timing. If a mistaken activation would be costly, default to explicit. Invocation never grants permission for external changes.
 
-- Automatic where discovered — code-review, research and session-handoff.
-- Explicit — autopsy, critique, deliver, diagnose, project-bootstrap, recall, repo-audit, simplify and workspace-audit. Use `$deliver` in Codex or `/deliver` in Claude Code, substituting the skill name.
+- **Canonical inventory:** [config/skills.json](../../config/skills.json) is the single source of truth for each skill's `invocation` (`automatic` vs. `explicit`), `access`, `execution`, and `role`. Run `ws skills list` to inspect active skills and `ws skills check` to validate client adapters.
+- **Invocation syntax:** Explicit skills require deliberate invocation (for example `$deliver` in Codex or `/deliver` in Claude Code / OpenCode, substituting the skill name).
 
 ## Adding a skill
 

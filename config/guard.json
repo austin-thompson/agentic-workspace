@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "context_budgets": {
+    "startup_chars_baseline": 7230,
+    "startup_warn_pct": 10,
+    "startup_max_chars": 9500,
+    "skill_description_max_chars": 220,
+    "total_descriptions_max_chars": 2200,
+    "adapter_max_chars": 450
+  },
+  "protected_paths": [
+    "AGENTS.md",
+    "knowledge/preferences/",
+    "config/checks.json",
+    "config/skills.json",
+    "config/guard.json",
+    ".github/workflows/",
+    ".githooks/",
+    "scripts/skills.py",
+    "scripts/health_check.py",
+    "scripts/native.py",
+    "scripts/guard.py",
+    "scripts/guard_git.py",
+    "scripts/guard_docs.py",
+    "tests/integration/verify.py"
+  ]
+}

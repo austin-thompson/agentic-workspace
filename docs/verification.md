@@ -59,6 +59,25 @@ exception with its fix. A stale record or a new dependency fails the test.
 Changes to exceptions require human review. These records cover the selected
 import boundaries only. Unavailable and untracked targets have unknown debt.
 
+## Workspace guardrails
+
+Run `ws guard` (or `ws --json guard`) for fast, offline, deterministic policy checks configured in [config/guard.json](../config/guard.json):
+
+| Command | Scope |
+| --- | --- |
+| `ws guard` | Skills/command policies, non-empty `config/checks.json` suites, unregistered integration test modules, repository security & Actions pinning, Markdown links/anchors/command drift, knowledge indexing, client imports and context budgets |
+| `ws guard --staged` | Staged pre-commit checks: Git root boundary, default-branch protection, feature branch naming, whitespace/conflict markers, nested repos, private/secret paths, credential patterns, personal paths, large deletions and binary additions |
+| `ws guard --pr --base origin/main` | Branch naming, default-branch protection, Conventional Commit subjects, PR title/body Brief validation (`--pr-title`, `--pr-body`, or `--pr-env`), and protected-policy baseline checks against `--base` |
+| `ws guard --delivery [--task ID]` | Full guardrails plus branch/PR rules, local verification receipt freshness (`scratch/runs/_verify/`), and task lifecycle/handoff gates |
+
+Activate the version-controlled repository-local pre-commit hook (`.githooks/pre-commit`, strictly `--local` without touching global Git config) with:
+
+```bash
+python scripts/bootstrap.py --install-hooks
+```
+
+Passing `ws lint`, `ws types`, `ws test` and `ws check --project` runs record local verification receipts under ignored `scratch/runs/_verify/` keyed by HEAD and working-tree fingerprint so subsequent edits invalidate stale evidence before delivery.
+
 ## Contract and library validators
 
 Phase 9 contract modules (`scripts/contracts.py`, `scripts/delegation.py`,
