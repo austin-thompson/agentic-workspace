@@ -22,13 +22,15 @@
       "lint": [
         ["$PYTHON", "-m", "pip", "check"],
         ["ruff", "format", "--check", "."],
-        ["ruff", "check", "."]
+        ["ruff", "check", "."],
+        ["node", "--check", "market.js"]
       ],
       "types": [
         ["mypy", "wiki.py", "app.py", "catalogue.py", "store.py"]
       ],
       "test": [
-        ["$PYTHON", "-m", "unittest"]
+        ["$PYTHON", "-m", "unittest"],
+        ["node", "--test", "test_market_js.mjs"]
       ]
     }
   }
