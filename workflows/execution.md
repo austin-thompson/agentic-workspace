@@ -4,7 +4,7 @@ For product and architecture work, consult the [collaboration preferences](../kn
 
 1. Pick a [task](../templates/task.md) in `tasks/`. Set the next action, target repository and observable completion criteria. Mark blocked work with the missing input.
 2. For a transfer, read the [portable handoff](../docs/commands.md#portable-handoffs). Verify both Git roots, revisions, staged and unstaged diffs and untracked paths. Confirm who owns the next edit and reproduce a relevant check. For multi-step changes use a [plan](../templates/plan.md). Capture baseline failures.
-3. Fetch the default branch (`git fetch origin`) when online and default changes to a new feature branch off `origin/<default>` in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. Before closing a feature or PR, run deterministic lint/type checks (`ws lint`, `ws types`), then run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
+3. Fetch the default branch (`git fetch origin`) when online and default changes to a new feature branch off `origin/<default>` in every affected repository rather than editing directly on the default branch. Make one reversible change at a time. Test the changed path and a failure case. At each verified milestone, stage explicit paths, inspect the staged diff, verify relevant checks pass and commit locally following [Git commit guidance](../knowledge/preferences/PREF-005-git-commits.md); keep pushes, PRs, merges and history rewrites opt-in. Before closing a feature or PR, run deterministic lint/type checks (`ws lint`, `ws types`), then run [simplify](../.agents/skills/simplify/SKILL.md) across the complete body of work and re-verify. Review staged, unstaged and untracked paths in each affected repository.
 4. Record results against each criterion. Close the task or write a [handoff](../templates/handoff.md). Promote lasting insights to the [index](../knowledge/index.md).
 
 ## Close the work
@@ -19,7 +19,7 @@ For periodic checks across projects, use the [housekeeping guide](housekeeping.m
 
 ## Required merge checks
 
-Before an authorized merge, check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule (for example, `gh pr checks --watch --required`) and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge.
+Before an authorized merge, check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule (for example, `gh pr checks --watch --required`) and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge. Default to squash merging with a curated commit message per [Git commit guidance](../knowledge/preferences/PREF-005-git-commits.md).
 
 ## After an authorized merge
 
