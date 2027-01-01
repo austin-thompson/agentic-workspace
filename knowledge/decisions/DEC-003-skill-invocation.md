@@ -9,9 +9,9 @@ Allow automatic selection for focused guidance that helps with the current reque
 
 ## Adding a skill
 
-Keep one source in `.agents/skills/<name>/SKILL.md`. Give it a concise trigger description. Keep routine instructions together and link lengthy optional procedures where needed. Reserve startup instructions for guidance needed across tasks.
+Follow [authoring and registering workspace skills](../../workflows/skills.md) and register every skill in [config/skills.json](../../config/skills.json). Keep one canonical, tool-agnostic source in `.agents/skills/<name>/SKILL.md` with a concise trigger description. Reserve startup instructions for guidance needed across tasks.
 
-For automatic skills, omit invocation flags. For explicit skills, follow the [Codex policy file](../../.agents/skills/deliver/agents/openai.yaml) and [Claude entry point](../../.claude/skills/deliver/SKILL.md). Keep Claude-specific fields out of shared front matter. Update the expected groups in [verification](../../tests/integration/verify.py). Clients without discovery can read the shared file directly on request.
+For automatic skills, omit explicit invocation adapters. For explicit skills, generate the [Codex policy file](../../.agents/skills/deliver/agents/openai.yaml), [Claude entry point](../../.claude/skills/deliver/SKILL.md), [OpenCode policy adapter](../../.opencode/skills/deliver/SKILL.md), and [OpenCode slash command](../../.opencode/commands/deliver.md) via `ws skills new`, then validate with `ws skills check`. Keep client-specific fields and model IDs out of canonical front matter. Clients without discovery can read the shared file directly on request.
 
 ## Reviewing context growth
 

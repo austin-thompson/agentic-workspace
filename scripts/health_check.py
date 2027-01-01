@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
+from skills import required_skill_paths
 from task_state import load_registry
 from ws_io import git_run
 
@@ -15,20 +16,10 @@ REQUIRED_FILES = (
     "AGENTS.md",
     "knowledge/index.md",
     "config/repos.yaml",
+    "config/skills.json",
     "scripts/bootstrap.py",
     "scripts/health_check.py",
-    ".agents/skills/research/SKILL.md",
-    ".agents/skills/project-bootstrap/SKILL.md",
-    ".agents/skills/code-review/SKILL.md",
-    ".agents/skills/session-handoff/SKILL.md",
-    ".agents/skills/workspace-audit/SKILL.md",
-    ".agents/skills/repo-audit/SKILL.md",
-    ".agents/skills/deliver/SKILL.md",
-    ".agents/skills/simplify/SKILL.md",
-    ".agents/skills/autopsy/SKILL.md",
-    ".agents/skills/recall/SKILL.md",
-    ".agents/skills/diagnose/SKILL.md",
-    ".agents/skills/critique/SKILL.md",
+    "scripts/skills.py",
 )
 REQUIRED_DIRS = (
     "tasks",
@@ -72,7 +63,11 @@ def check_root(rel):
 
 def main():
     check_root(".")
-    for rel in REQUIRED_FILES:
+    try:
+        skill_files = required_skill_paths(ROOT)
+    except ValueError as error:
+        fail(str(error))
+    for rel in (*REQUIRED_FILES, *skill_files):
         path = ROOT / rel
         if not path.is_file() or path.stat().st_size == 0:
             fail(f"{rel} missing or empty")

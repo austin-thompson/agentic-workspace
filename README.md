@@ -49,6 +49,7 @@ Running `ws` (or `python scripts/ws.py`) with no arguments shows the dashboard w
 | `ws tasks` | List tasks and their current stages. |
 | `ws handoff ID` | Recover progress and the next step for a task. |
 | `ws doctor` | Check dependencies and run preflight. |
+| `ws skills [check]` | List registered skills or validate cross-client adapters offline. |
 | `ws housekeeping` | Review local cleanup candidates across registered clones. |
 
 See the [full command reference](docs/commands.md#commands-and-agent-interface).
