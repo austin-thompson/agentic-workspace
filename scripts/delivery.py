@@ -186,8 +186,42 @@ def deliver_flow(
             "merged": False,
         }
 
-    git_ok(repo, "add", "--", *paths)
-    git_ok(repo, "commit", "-m", commit_message)
+    normalized_paths = [p.replace("\\", "/").lstrip("./") for p in paths]
+    if any(
+        not p or ".." in Path(p).parts or Path(p).is_absolute()
+        for p in normalized_paths
+    ):
+        return {
+            "status": "stopped",
+            "code": "unsafe-paths",
+            "reason": "Explicit paths must be relative paths inside the repository.",
+            "pushed": False,
+            "merged": False,
+        }
+
+    # Refuse to silently commit unrelated pre-existing staged changes.
+    cached = git_run(repo, "diff", "--cached", "--name-only")
+    if cached.returncode == 0:
+        existing_staged = [
+            line.strip().replace("\\", "/")
+            for line in cached.stdout.splitlines()
+            if line.strip()
+        ]
+        unexpected = [p for p in existing_staged if p not in set(normalized_paths)]
+        if unexpected:
+            return {
+                "status": "stopped",
+                "code": "preexisting-staged-files",
+                "reason": (
+                    "Pre-existing staged files outside explicit paths: "
+                    + ", ".join(unexpected)
+                ),
+                "pushed": False,
+                "merged": False,
+            }
+
+    git_ok(repo, "add", "--", *normalized_paths)
+    git_ok(repo, "commit", "-m", commit_message, "--", *normalized_paths)
     head_sha = git_ok(repo, "rev-parse", "HEAD")
     evidence = evidence_from_results(
         check_results, revision=head_sha, repository=repository

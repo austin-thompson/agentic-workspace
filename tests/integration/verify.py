@@ -497,9 +497,7 @@ def maintenance_contract(root, project, other, target):
     require(before == snapshot(root), "doctor mutated fixture")
     extra = root / ".agents/skills/fixture-discovery/SKILL.md"
     reg_path = root / "config/skills.json"
-    dec_path = root / "knowledge/decisions/DEC-003-skill-invocation.md"
     saved_reg = reg_path.read_text(encoding="utf8")
-    saved_dec = dec_path.read_text(encoding="utf8")
     extra.parent.mkdir()
     extra.write_text(
         "---\nname: fixture-discovery\ndescription: Temporary example\n---\nRead me.",
@@ -519,13 +517,6 @@ def maintenance_contract(root, project, other, target):
             "execution": "current",
         }
         reg_path.write_text(json.dumps(reg, indent=2) + "\n", encoding="utf8")
-        dec_path.write_text(
-            saved_dec.replace(
-                "code-review, research and session-handoff.",
-                "code-review, fixture-discovery, research and session-handoff.",
-            ),
-            encoding="utf8",
-        )
         validate(root)
         expect_invalid(root, extra, "bad", "skill fixture-discovery")
         for report in (
@@ -541,7 +532,6 @@ def maintenance_contract(root, project, other, target):
             )
     finally:
         reg_path.write_text(saved_reg, encoding="utf8")
-        dec_path.write_text(saved_dec, encoding="utf8")
         extra.unlink(missing_ok=True)
         extra.parent.rmdir()
     require(

@@ -3,15 +3,29 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
+
+from ws_io import atomic_write_json
 
 REGISTRY_PATH = Path("config/skills.json")
 SKILL_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 VALID_INVOCATIONS = frozenset({"automatic", "explicit"})
 VALID_ACCESS = frozenset({"read-only", "read-write"})
 VALID_EXECUTIONS = frozenset({"current", "background"})
+REGISTRY_TOP_KEYS = frozenset({"schema", "skills", "commands"})
+SKILL_META_KEYS = frozenset({"invocation", "access", "execution", "role"})
+COMMAND_META_KEYS = frozenset({"skill", "execution", "role"})
+COMMAND_FM_KEYS = frozenset({"description", "agent", "subagent"})
+SHELL_BLOCK_RE = re.compile(r"!`[^`\n]+`|^\s*!`", re.MULTILINE)
+PERSONAL_PATH_RE = re.compile(
+    r"(?:[A-Za-z]:[/\\]Users[/\\][^/\\\s<>`\"']+)"
+    r"|(?:(?<![A-Za-z0-9_])/(?:Users|home)/[^/\s<>`\"']+)"
+)
+SCAFFOLD_TODO_RE = re.compile(r"(?m)^\s*TODO:\s")
 PROVIDER_TOKENS = (
     "claude",
     "anthropic",
@@ -33,16 +47,42 @@ def _has_provider_token(value: str) -> bool:
     return any(token in tokens for token in PROVIDER_TOKENS)
 
 
+def _has_personal_path(text: str) -> str | None:
+    for match in PERSONAL_PATH_RE.finditer(text):
+        found = match.group(0)
+        if "<" in found or "$" in found or "%" in found:
+            continue
+        return found
+    return None
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"Duplicate JSON key in {REGISTRY_PATH.as_posix()}: {key}")
+        obj[key] = value
+    return obj
+
+
 def load_registry(root: Path) -> dict[str, Any]:
     path = root / REGISTRY_PATH
     if not path.is_file():
         raise ValueError(f"Missing skill registry: {REGISTRY_PATH.as_posix()}")
     try:
-        data = json.loads(path.read_text(encoding="utf8"))
+        data = json.loads(
+            path.read_text(encoding="utf8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid JSON in {REGISTRY_PATH.as_posix()}: {exc}") from exc
     if not isinstance(data, dict) or data.get("schema") != 1:
         raise ValueError("Skill registry must be a JSON object with schema: 1")
+    extra_top = sorted(set(data) - REGISTRY_TOP_KEYS)
+    if extra_top:
+        raise ValueError(
+            f"Unknown top-level key(s) in {REGISTRY_PATH.as_posix()}: {', '.join(extra_top)}"
+        )
     skills = data.get("skills")
     commands = data.get("commands")
     if not (isinstance(skills, dict) and isinstance(commands, dict)) or not skills:
@@ -62,21 +102,52 @@ def _parse_frontmatter(text: str) -> tuple[str, str] | None:
     return parts[1], parts[2]
 
 
-def _extract_canonical(path: Path, expected_name: str) -> tuple[str | None, list[str]]:
+def _parse_command_frontmatter(
+    cmd_name: str, fm: str
+) -> tuple[dict[str, str], list[str]]:
+    fields: dict[str, str] = {}
+    errors: list[str] = []
+    for raw_line in fm.splitlines():
+        if not raw_line.strip():
+            continue
+        match = re.match(r"^([a-zA-Z0-9_-]+):\s*(.*?)\s*$", raw_line)
+        if not match:
+            errors.append(
+                f"Command {cmd_name} has malformed frontmatter line: {raw_line!r}"
+            )
+            continue
+        key, value = match.group(1), match.group(2)
+        if key in fields:
+            errors.append(f"Command {cmd_name} has duplicate frontmatter key: {key}")
+            continue
+        if key == "model":
+            errors.append(f"Command {cmd_name} must not hardcode model in workspace")
+            fields[key] = value
+            continue
+        if key not in COMMAND_FM_KEYS:
+            errors.append(f"Command {cmd_name} has unsupported frontmatter key: {key}")
+            continue
+        fields[key] = value
+    return fields, errors
+
+
+def _extract_canonical(
+    path: Path, expected_name: str
+) -> tuple[str | None, str, list[str]]:
     errors: list[str] = []
     if not path.is_file():
-        return None, [f"Missing canonical skill: {path.as_posix()}"]
+        return None, "", [f"Missing canonical skill: {path.as_posix()}"]
     text = path.read_text(encoding="utf8").replace("\r\n", "\n")
     match = re.fullmatch(
-        rf"---\nname: {re.escape(expected_name)}\ndescription: ([^\n:#+]+?)\n---\n\s*\S[\s\S]*",
+        rf"---\nname: {re.escape(expected_name)}\ndescription: ([^\n:#+]+?)\n---\n(\s*\S[\s\S]*)",
         text,
     )
     if not match:
         errors.append(
             f"Canonical skill {expected_name} must use minimal tool-agnostic frontmatter (name + description only) and non-empty body"
         )
-        return None, errors
-    return match.group(1).strip(), errors
+        return None, "", errors
+    return match.group(1).strip(), match.group(2), errors
 
 
 def _codex_explicit(root: Path, name: str) -> bool:
@@ -131,15 +202,16 @@ def list_skills(root: Path) -> list[dict[str, Any]]:
     commands = registry["commands"]
     cmds_by_skill: dict[str, list[str]] = {name: [] for name in skills}
     for cmd_name, meta in sorted(commands.items()):
-        skill_id = meta.get("skill")
-        if skill_id in cmds_by_skill:
-            cmds_by_skill[skill_id].append(cmd_name)
+        if isinstance(meta, dict):
+            skill_id = meta.get("skill")
+            if skill_id in cmds_by_skill:
+                cmds_by_skill[skill_id].append(cmd_name)
 
     rows: list[dict[str, Any]] = []
     for name in sorted(skills):
-        meta = skills[name]
+        meta = skills[name] if isinstance(skills[name], dict) else {}
         canonical = root / ".agents/skills" / name / "SKILL.md"
-        desc, _ = _extract_canonical(canonical, name)
+        desc, _, _ = _extract_canonical(canonical, name)
         rows.append(
             {
                 "id": name,
@@ -186,9 +258,17 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
         if not SKILL_ID_RE.fullmatch(name):
             errors.append(f"Invalid skill ID (must be lowercase kebab-case): {name}")
             continue
+        if name not in skills:
+            continue
         meta = skills.get(name)
         if not isinstance(meta, dict):
+            errors.append(f"Skill {name} registration must be an object")
             continue
+        extra_keys = sorted(set(meta) - SKILL_META_KEYS)
+        if extra_keys:
+            errors.append(
+                f"Skill {name} has unknown registry key(s): {', '.join(extra_keys)}"
+            )
         invocation = meta.get("invocation")
         access = meta.get("access")
         execution = meta.get("execution")
@@ -199,17 +279,28 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
             errors.append(f"Skill {name} has invalid access: {access!r}")
         if execution not in VALID_EXECUTIONS:
             errors.append(f"Skill {name} has invalid execution: {execution!r}")
-        if role is not None:
+        if execution == "current" and role is not None:
+            errors.append(f"Current-session skill {name} must not declare a role")
+        elif role is not None:
             if not isinstance(role, str) or not SKILL_ID_RE.fullmatch(role):
                 errors.append(f"Skill {name} has invalid role: {role!r}")
             elif _has_provider_token(role):
                 errors.append(f"Skill {name} uses provider-specific role name: {role}")
 
         canonical = root / ".agents/skills" / name / "SKILL.md"
-        desc, canonical_errors = _extract_canonical(canonical, name)
+        desc, canonical_body, canonical_errors = _extract_canonical(canonical, name)
         errors.extend(canonical_errors)
         if desc is None:
             continue
+        if SCAFFOLD_TODO_RE.search(canonical_body):
+            errors.append(
+                f"Canonical skill {name} still contains unfinished TODO scaffold placeholder"
+            )
+        personal_hit = _has_personal_path(canonical_body)
+        if personal_hit:
+            errors.append(
+                f"Canonical skill {name} contains personal absolute path: {personal_hit}"
+            )
 
         codex_flag = _codex_explicit(root, name)
         claude_path = root / ".claude/skills" / name / "SKILL.md"
@@ -270,13 +361,34 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
         if not isinstance(meta, dict):
             errors.append(f"Command {cmd_name} registration must be an object")
             continue
+        extra_cmd_keys = sorted(set(meta) - COMMAND_META_KEYS)
+        if extra_cmd_keys:
+            errors.append(
+                f"Command {cmd_name} has unknown registry key(s): {', '.join(extra_cmd_keys)}"
+            )
         skill_id = meta.get("skill")
         execution = meta.get("execution")
         role = meta.get("role")
-        if skill_id not in skills:
+        skill_meta = skills.get(skill_id) if isinstance(skill_id, str) else None
+        if skill_id not in skills or not isinstance(skill_meta, dict):
             errors.append(f"Command {cmd_name} references unknown skill: {skill_id!r}")
         if execution not in VALID_EXECUTIONS:
             errors.append(f"Command {cmd_name} has invalid execution: {execution!r}")
+        if isinstance(skill_meta, dict):
+            skill_exec = skill_meta.get("execution")
+            skill_role = skill_meta.get("role")
+            if (
+                execution in VALID_EXECUTIONS
+                and skill_exec in VALID_EXECUTIONS
+                and execution != skill_exec
+            ):
+                errors.append(
+                    f"Command {cmd_name} execution ({execution}) disagrees with skill {skill_id} execution ({skill_exec})"
+                )
+            if skill_role is not None and role != skill_role:
+                errors.append(
+                    f"Command {cmd_name} role ({role!r}) disagrees with skill {skill_id} role ({skill_role!r})"
+                )
         if execution == "background":
             if not isinstance(role, str) or not SKILL_ID_RE.fullmatch(role):
                 errors.append(
@@ -295,42 +407,72 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
             errors.append(f"Command {cmd_name} missing valid YAML frontmatter")
             continue
         fm, body = parsed
-        if not re.search(r"^description:\s+\S", fm, re.MULTILINE):
+        fm_fields, fm_errors = _parse_command_frontmatter(cmd_name, fm)
+        errors.extend(fm_errors)
+        if not fm_fields.get("description"):
             errors.append(f"Command {cmd_name} missing frontmatter description")
-        if re.search(r"^model:", fm, re.MULTILINE):
-            errors.append(f"Command {cmd_name} must not hardcode model in workspace")
 
-        agent_match = re.search(r"^agent:\s+(\S+)\s*$", fm, re.MULTILINE)
-        subagent_match = re.search(r"^subagent:\s+(\S+)\s*$", fm, re.MULTILINE)
+        agent_val = fm_fields.get("agent")
+        subagent_val = fm_fields.get("subagent")
 
         if execution == "background":
-            if not agent_match or agent_match.group(1) != role:
+            if not agent_val or agent_val != role:
                 errors.append(
                     f"Background command {cmd_name} agent must match registered role {role!r}"
                 )
-            if not subagent_match or subagent_match.group(1) != "true":
+            if subagent_val != "true":
                 errors.append(f"Background command {cmd_name} must set subagent: true")
         elif execution == "current":
-            if agent_match:
+            if agent_val is not None:
                 errors.append(f"Current-session command {cmd_name} must not set agent:")
-            if subagent_match:
+            if subagent_val is not None:
                 errors.append(
                     f"Current-session command {cmd_name} must not set subagent:"
                 )
 
         if not body.strip():
             errors.append(f"Command {cmd_name} body is empty")
-        if "$ARGUMENTS" not in body:
+        arg_count = body.count("$ARGUMENTS")
+        if arg_count == 0:
             errors.append(f"Command {cmd_name} missing $ARGUMENTS forwarding")
+        elif arg_count > 1:
+            errors.append(
+                f"Command {cmd_name} has duplicate $ARGUMENTS forwarding ({arg_count} occurrences)"
+            )
+        if SHELL_BLOCK_RE.search(body):
+            errors.append(
+                f"Command {cmd_name} must not embed shell execution blocks (!`...`)"
+            )
+        personal_cmd_hit = _has_personal_path(body)
+        if personal_cmd_hit:
+            errors.append(
+                f"Command {cmd_name} contains personal absolute path: {personal_cmd_hit}"
+            )
         if "../../.agents/skills/" in body or "../../workflows/" in body:
             errors.append(
                 f"Command {cmd_name} must not use fragile command-relative ../../ links"
             )
         if isinstance(skill_id, str) and skill_id in skills:
             expected_path = f".agents/skills/{skill_id}/SKILL.md"
-            if f"`{skill_id}`" not in body or expected_path not in body:
+            canonical_target = root / expected_path
+            if (
+                f"`{skill_id}`" not in body
+                or expected_path not in body
+                or not (
+                    "`skill` tool" in body
+                    or f"Load the `{skill_id}` skill" in body
+                    or f"Read `{expected_path}`" in body
+                )
+            ):
                 errors.append(
-                    f"Command {cmd_name} must explicitly invoke `{skill_id}` and reference {expected_path}"
+                    f"Command {cmd_name} must explicitly invoke `{skill_id}` via the `skill` tool and reference {expected_path}"
+                )
+            if (
+                not canonical_target.is_file()
+                or not canonical_target.resolve().is_relative_to(root.resolve())
+            ):
+                errors.append(
+                    f"Command {cmd_name} canonical skill path does not resolve inside workspace: {expected_path}"
                 )
 
     if check_dec003:
@@ -339,28 +481,10 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
             errors.append("Missing knowledge/decisions/DEC-003-skill-invocation.md")
         else:
             dec003 = dec003_path.read_text(encoding="utf8")
-            auto_line = next(
-                (
-                    line
-                    for line in dec003.splitlines()
-                    if line.startswith("- Automatic where discovered — ")
-                ),
-                "",
-            )
-            explicit_line = next(
-                (
-                    line
-                    for line in dec003.splitlines()
-                    if line.startswith("- Explicit — ")
-                ),
-                "",
-            )
-            for name in sorted(automatic_skills):
-                if not re.search(rf"\b{re.escape(name)}\b", auto_line):
-                    errors.append(f"DEC-003 automatic list missing {name}")
-            for name in sorted(explicit_skills):
-                if not re.search(rf"\b{re.escape(name)}\b", explicit_line):
-                    errors.append(f"DEC-003 explicit list missing {name}")
+            if "config/skills.json" not in dec003:
+                errors.append(
+                    "DEC-003 must reference config/skills.json as the canonical skill inventory"
+                )
 
     return errors
 
@@ -395,6 +519,20 @@ def skill_inventory_summary(root: Path) -> str:
         f"AGENTS.md + preferences {startup}\n"
         "Skills: " + ", ".join(path.parent.name for path in skills)
     )
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        tmp = Path(out.name)
+    try:
+        with tmp.open("w", encoding="utf8", newline="\n") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def scaffold_skill(
@@ -480,34 +618,56 @@ def scaffold_skill(
     if invocation == "explicit" and name in registry["commands"]:
         raise ValueError(f"Command already registered: {name}")
 
-    created: list[str] = []
-    for target, content in planned:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf8")
-        created.append(target.relative_to(root).as_posix())
+    created_paths: list[Path] = []
+    created_dirs: list[Path] = []
+    try:
+        for target, content in planned:
+            # Record newly created parent directories so rollback removes only what we created.
+            missing_parents: list[Path] = []
+            cur = target.parent
+            while not cur.exists() and cur != root:
+                missing_parents.append(cur)
+                cur = cur.parent
+            for folder in reversed(missing_parents):
+                folder.mkdir(exist_ok=True)
+                created_dirs.append(folder)
+            _atomic_write_text(target, content)
+            created_paths.append(target)
 
-    skill_entry: dict[str, Any] = {
-        "invocation": invocation,
-        "access": access,
-        "execution": execution,
-    }
-    if role is not None:
-        skill_entry["role"] = role
-    registry["skills"][name] = skill_entry
-    registry["skills"] = dict(sorted(registry["skills"].items()))
-
-    if invocation == "explicit":
-        cmd_entry: dict[str, Any] = {"skill": name, "execution": execution}
+        skill_entry: dict[str, Any] = {
+            "invocation": invocation,
+            "access": access,
+            "execution": execution,
+        }
         if role is not None:
-            cmd_entry["role"] = role
-        registry["commands"][name] = cmd_entry
-        registry["commands"] = dict(sorted(registry["commands"].items()))
+            skill_entry["role"] = role
+        registry["skills"][name] = skill_entry
+        registry["skills"] = dict(sorted(registry["skills"].items()))
 
-    (root / REGISTRY_PATH).write_text(
-        json.dumps(registry, indent=2) + "\n", encoding="utf8"
-    )
+        if invocation == "explicit":
+            cmd_entry: dict[str, Any] = {"skill": name, "execution": execution}
+            if role is not None:
+                cmd_entry["role"] = role
+            registry["commands"][name] = cmd_entry
+            registry["commands"] = dict(sorted(registry["commands"].items()))
+
+        atomic_write_json(root / REGISTRY_PATH, registry)
+    except BaseException:
+        for path in reversed(created_paths):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        for folder in reversed(created_dirs):
+            try:
+                if folder.exists() and not any(folder.iterdir()):
+                    folder.rmdir()
+            except OSError:
+                pass
+        raise
+
     return {
         "skill": name,
         "registry": REGISTRY_PATH.as_posix(),
-        "created": created,
+        "created": [p.relative_to(root).as_posix() for p in created_paths],
     }
