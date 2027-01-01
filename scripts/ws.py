@@ -734,8 +734,21 @@ def main(args):
         case ["run", "morning"]:
             return {"context": status(), "tasks": list_tasks()}
         case ["run", "check"]:
+            from lifecycle import record_verification_receipt
+
             script("tests/integration/verify.py", "preflight")
             script("tests/integration/verify.py", "acceptance")
+            try:
+                record_verification_receipt(
+                    ROOT,
+                    repository=".",
+                    action="check",
+                    status="passed",
+                    code=0,
+                    executed_count=2,
+                )
+            except (OSError, ValueError):
+                pass
         case ["run", "handoff", task]:
             return task_command("handoff", short_id(task))
         case _:

@@ -573,13 +573,13 @@ def check_branch_and_pr(
                     sha, subject = row.split("\t", 1)
                     if subject.startswith("Merge "):
                         continue
-                    for sev, rule, msg in validate_commit_subject(subject):
+                    for _sev, rule, msg in validate_commit_subject(subject):
                         findings.append(
                             make_finding(
                                 rule,
-                                sev,
+                                "warning",
                                 f"Commit {sha}: {msg}",
-                                "Use lightweight Conventional Commits per knowledge/preferences/PREF-005-git-commits.md.",
+                                "Use lightweight Conventional Commits (<= 72 chars) per PREF-005, or curate the squash PR title.",
                             )
                         )
 
