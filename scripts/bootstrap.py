@@ -46,6 +46,32 @@ def enable_fetch_prune(repo_root: Path) -> None:
     )
 
 
+def install_git_hooks(repo_root: Path) -> None:
+    """Point repository-local core.hooksPath at version-controlled .githooks."""
+    hooks_dir = repo_root / ".githooks"
+    if not (repo_root / ".git").exists() or not hooks_dir.is_dir():
+        raise ValueError("Missing .git or .githooks directory in repository root")
+    current = git_run(
+        repo_root,
+        "config",
+        "--local",
+        "--get",
+        "core.hooksPath",
+        no_optional_locks=False,
+    )
+    if current.returncode == 0 and current.stdout.strip() == ".githooks":
+        return
+    git_run(
+        repo_root,
+        "config",
+        "--local",
+        "core.hooksPath",
+        ".githooks",
+        no_optional_locks=False,
+        check=True,
+    )
+
+
 def _replace_repo_segment(path: str, repo_name: str, origin: str) -> str:
     parent, sep, leaf = path.rstrip("/").rpartition("/")
     if not sep or not parent or not leaf:
@@ -152,6 +178,11 @@ def main(argv: list[str] | None = None) -> None:
             "using workspace origin"
         ),
     )
+    parser.add_argument(
+        "--install-hooks",
+        action="store_true",
+        help="Configure repository-local core.hooksPath=.githooks (no global Git changes)",
+    )
     args = parser.parse_args(argv)
 
     if not (ROOT / ".git").is_dir() or not (ROOT / "config/repos.yaml").is_file():
@@ -160,6 +191,13 @@ def main(argv: list[str] | None = None) -> None:
     for rel in DIRS:
         (ROOT / rel).mkdir(parents=True, exist_ok=True)
     enable_fetch_prune(ROOT)
+    if args.install_hooks:
+        try:
+            install_git_hooks(ROOT)
+        except ValueError as error:
+            print(str(error), file=sys.stderr)
+            raise SystemExit(1) from error
+        print("Installed repository-local Git hooks (.githooks).")
     if args.clone:
         try:
             cloned = clone_missing_repos(ROOT)

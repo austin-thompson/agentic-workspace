@@ -186,7 +186,7 @@ def deliver_flow(
             "merged": False,
         }
 
-    normalized_paths = [p.replace("\\", "/").lstrip("./") for p in paths]
+    normalized_paths = [p.replace("\\", "/").removeprefix("./") for p in paths]
     if any(
         not p or ".." in Path(p).parts or Path(p).is_absolute()
         for p in normalized_paths

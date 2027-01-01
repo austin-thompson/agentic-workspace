@@ -90,8 +90,15 @@ def make_finding(
     }
 
 
+def _norm_rel(rel_posix: str) -> str:
+    norm = rel_posix.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm
+
+
 def _is_private_or_secret_path(rel_posix: str) -> bool:
-    norm = rel_posix.replace("\\", "/").lstrip("./")
+    norm = _norm_rel(rel_posix)
     if norm in PRIVATE_EXACT or norm.startswith(PRIVATE_PREFIXES):
         return True
     name = Path(norm).name.lower()
@@ -103,7 +110,7 @@ def _is_private_or_secret_path(rel_posix: str) -> bool:
 
 
 def _is_shared_doc_or_config(rel_posix: str) -> bool:
-    norm = rel_posix.replace("\\", "/").lstrip("./")
+    norm = _norm_rel(rel_posix)
     return norm in SHARED_ROOT_FILES or norm.startswith(SHARED_PATH_PREFIXES)
 
 
@@ -138,20 +145,27 @@ def _parse_added_diff_lines(diff_text: str) -> list[tuple[str, int, str]]:
 
 
 def _check_branch_rules(
-    repo: Path, *, allow_default_branch: bool = False, strict_default: bool = True
+    repo: Path,
+    *,
+    allow_default_branch: bool = False,
+    strict_default: bool = True,
+    branch_override: str | None = None,
 ) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
-    proc = git_run(repo, "rev-parse", "--abbrev-ref", "HEAD")
-    if proc.returncode != 0:
-        return [
-            make_finding(
-                "git.root-boundary",
-                "error",
-                "Unable to determine current Git branch.",
-                "Run from a valid Git repository checkout with an initialized HEAD.",
-            )
-        ]
-    branch = proc.stdout.strip()
+    if branch_override:
+        branch = branch_override.strip()
+    else:
+        proc = git_run(repo, "rev-parse", "--abbrev-ref", "HEAD")
+        if proc.returncode != 0:
+            return [
+                make_finding(
+                    "git.root-boundary",
+                    "error",
+                    "Unable to determine current Git branch.",
+                    "Run from a valid Git repository checkout with an initialized HEAD.",
+                )
+            ]
+        branch = proc.stdout.strip()
     env_allow = os.environ.get("WS_ALLOW_DEFAULT_BRANCH") == "1"
     if branch in DEFAULT_BRANCHES:
         if strict_default and not (allow_default_branch or env_allow):
@@ -550,10 +564,14 @@ def check_branch_and_pr(
     pr_title: str | None = None,
     pr_body: str | None = None,
     allow_default_branch: bool = False,
+    branch_override: str | None = None,
 ) -> list[dict[str, Any]]:
     """Enforce branch naming, default-branch protection, commit format and PR Brief rules."""
     findings = _check_branch_rules(
-        repo, allow_default_branch=allow_default_branch, strict_default=True
+        repo,
+        allow_default_branch=allow_default_branch,
+        strict_default=True,
+        branch_override=branch_override,
     )
 
     changed_files: list[str] = []
@@ -604,7 +622,7 @@ def check_branch_and_pr(
 
 
 def _matches_protected(rel_posix: str, protected_paths: list[str]) -> bool:
-    norm = rel_posix.replace("\\", "/").lstrip("./")
+    norm = _norm_rel(rel_posix)
     return any(
         norm == entry or (entry.endswith("/") and norm.startswith(entry))
         for entry in protected_paths

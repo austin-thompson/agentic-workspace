@@ -35,6 +35,9 @@ Run from the workspace root in Git Bash on Windows or Bash on macOS and Linux (u
 
    # Or also clone missing repos listed in config/repos.yaml using workspace origin:
    python scripts/bootstrap.py --clone
+
+   # Optional: activate repository-local pre-commit guardrails (.githooks/pre-commit; no global Git config):
+   python scripts/bootstrap.py --install-hooks
    ```
    `--clone` preserves SSH vs. HTTPS from the workspace's `origin` remote, enables `fetch.prune` on newly cloned child repositories, skips existing clones and refuses to overwrite non-empty directories. If a registered repository lives under a different GitHub owner or host, clone it manually into `repo/<name>` first.
 3. **Install the global `ws` launcher (optional, once per environment):**

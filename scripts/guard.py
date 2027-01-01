@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import ast
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -122,6 +122,21 @@ def check_checks_integrity(root: Path) -> list[dict[str, Any]]:
     return findings
 
 
+def _imported_stems(path: Path) -> set[str]:
+    try:
+        tree = ast.parse(path.read_text(encoding="utf8", errors="replace"))
+    except SyntaxError:
+        return set()
+    stems: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                stems.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            stems.add(node.module.split(".")[0])
+    return stems
+
+
 def check_unregistered_tests(root: Path) -> list[dict[str, Any]]:
     """Detect integration test modules under tests/integration/ never referenced by verify.py."""
     findings: list[dict[str, Any]] = []
@@ -129,17 +144,21 @@ def check_unregistered_tests(root: Path) -> list[dict[str, Any]]:
     verify_path = test_dir / "verify.py"
     if not verify_path.is_file():
         return findings
-    # Build reachability graph starting from verify.py across tests/integration/*.py.
+    # Build reachability graph starting from verify.py via Python AST imports + direct subprocess refs.
     modules = {p.stem: p for p in sorted(test_dir.glob("*.py"))}
     referenced: set[str] = {"verify"}
     queue = ["verify"]
     while queue:
         current = queue.pop()
-        text = modules[current].read_text(encoding="utf8", errors="replace")
+        path = modules[current]
+        text = path.read_text(encoding="utf8", errors="replace")
+        imported = _imported_stems(path)
         for candidate in modules:
             if candidate in referenced:
                 continue
-            if re.search(rf"\b{re.escape(candidate)}\b", text):
+            if candidate in imported or (
+                current == "verify" and f"{candidate}.py" in text
+            ):
                 referenced.add(candidate)
                 queue.append(candidate)
     for stem in sorted(set(modules) - referenced):
@@ -177,6 +196,7 @@ def run_guard(
     pr_title: str | None = None,
     pr_body: str | None = None,
     allow_default_branch: bool = False,
+    branch_override: str | None = None,
 ) -> dict[str, Any]:
     """Execute deterministic workspace guardrails and return a structured report."""
     target_repo = (repo or root).resolve()
@@ -212,6 +232,7 @@ def run_guard(
                 pr_title=pr_title,
                 pr_body=pr_body,
                 allow_default_branch=allow_default_branch,
+                branch_override=branch_override,
             ),
             passed,
             findings,

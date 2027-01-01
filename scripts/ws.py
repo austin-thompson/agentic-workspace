@@ -52,6 +52,7 @@ def guard_command(subargs):
     task = None
     pr_title = None
     pr_body = None
+    branch_override = None
     allow_default_branch = False
     idx = 0
     while idx < len(subargs):
@@ -66,6 +67,10 @@ def guard_command(subargs):
         elif flag == "--pr-env":
             pr_title = os.environ.get("WS_PR_TITLE") or pr_title
             pr_body = os.environ.get("WS_PR_BODY") or pr_body
+            branch_override = os.environ.get("WS_BRANCH_NAME") or branch_override
+        elif flag == "--branch" and idx + 1 < len(subargs):
+            idx += 1
+            branch_override = subargs[idx]
         elif flag == "--base" and idx + 1 < len(subargs):
             idx += 1
             base_ref = subargs[idx]
@@ -108,6 +113,7 @@ def guard_command(subargs):
         pr_title=pr_title,
         pr_body=pr_body,
         allow_default_branch=allow_default_branch,
+        branch_override=branch_override,
     )
     print(format_guard_report(report))
     return report

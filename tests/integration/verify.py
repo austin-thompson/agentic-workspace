@@ -856,10 +856,12 @@ def suite(temp, level, files):
     print("PASS negative controls, retry cap, restart and review gate")
     working_day(root, ENV, snapshot, project)
     caller_contract(root, ENV, project, snapshot)
+    from guard_contract import guard_contract
     from parallel_day import parallel_day
     from skills_contract import skills_contract
 
     skills_contract(root, ENV)
+    guard_contract(root, ENV, snapshot)
     parallel_day(root, ENV, git, snapshot)
 
 
@@ -896,6 +898,7 @@ if __name__ == "__main__":
             and p.parts[0]
             not in [
                 ".agents",
+                ".githooks",
                 ".github",
                 ".opencode",
                 "config",
