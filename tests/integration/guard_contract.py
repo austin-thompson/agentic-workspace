@@ -354,7 +354,16 @@ def guard_contract(root: Path, env: dict[str, str], snapshot) -> None:
             f"expected dirty-tree + missing-verification, got {dirty_rules}",
         )
         _git(case_merge, "add", "README.md")
-        _git(case_merge, "commit", "-m", "docs: touch readme")
+        _git(
+            case_merge,
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-m",
+            "docs: touch readme",
+        )
         # Record fresh `check` receipt matching exact HEAD.
         sys.path.insert(0, str(case_merge / "scripts"))
         from lifecycle import record_verification_receipt
