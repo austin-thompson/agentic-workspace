@@ -64,7 +64,7 @@ def skill_inventory(root):
 TASKS = ROOT / "tasks"
 EVENTS = {"start", "fail", "block", "resume", "verify", "review", "accept"}
 GROUPS = (*NEXT, "delivered", "recover", "review-needed")
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 ALIASES = {
     "tasks": ["task", "list"],
     "morning": ["run", "morning"],
