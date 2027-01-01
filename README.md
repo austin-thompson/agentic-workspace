@@ -40,7 +40,7 @@ Run `ws --json context`, `ws --json commands` and `ws --json handoff ID` to resu
 
 ## `ws` command reference
 
-Running `ws` (or `python scripts/ws.py`) with no arguments shows the dashboard with branch, workspace health, active project and task counts. Use `ws projects` to list registered clones. Tasks always belong to the workspace. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
+Running `ws` (or `python scripts/ws.py`) with no arguments shows the dashboard with branch, workspace health, active project and task counts. Use `ws projects` to list registered clones. Workspace and cross-repo tasks live in root `tasks/`; single-repo tasks may live in a registered project's own `tasks/` directory. The dashboard recognizes registered project subdirectories and labels unrelated Git repositories without registering them.
 
 | Command | What it does |
 | --- | --- |
