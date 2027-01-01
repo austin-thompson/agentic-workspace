@@ -19,7 +19,7 @@ For periodic checks across projects, use the [housekeeping guide](housekeeping.m
 
 ## Required merge checks
 
-Before an authorized merge, check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule (for example, `gh pr checks --watch --required`) and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge. Default to squash merging with a curated commit message per [Git commit guidance](../knowledge/preferences/PREF-005-git-commits.md).
+Before an authorized merge, run `ws guard --merge [--repo PATH]` to verify a clean feature branch and fresh local verification receipts on the exact 40-character `HEAD` revision, then check the live rules for the PR's target branch, including applicable rulesets and branch protection. Verify that every required status check has passed or otherwise satisfied the rule (for example, `gh pr checks --watch --required`) and that the PR meets the other merge requirements. A queued or running optional check does not delay the merge. Default to squash merging with a curated commit message per [Git commit guidance](../knowledge/preferences/PREF-005-git-commits.md) using the full 40-character `--match-head-commit` SHA emitted by `ws guard --merge`.
 
 ## After an authorized merge
 

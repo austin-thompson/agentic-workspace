@@ -49,6 +49,7 @@ def guard_command(subargs):
     mode = "default"
     mode_set = False
     base_ref = None
+    repo_override = None
     task = None
     pr_title = None
     pr_body = None
@@ -57,7 +58,7 @@ def guard_command(subargs):
     idx = 0
     while idx < len(subargs):
         flag = subargs[idx]
-        if flag in ("--staged", "--delivery", "--pr"):
+        if flag in ("--staged", "--delivery", "--pr", "--merge"):
             if mode_set:
                 usage()
             mode = flag.lstrip("-")
@@ -74,6 +75,9 @@ def guard_command(subargs):
         elif flag == "--base" and idx + 1 < len(subargs):
             idx += 1
             base_ref = subargs[idx]
+        elif flag == "--repo" and idx + 1 < len(subargs):
+            idx += 1
+            repo_override = subargs[idx]
         elif flag == "--task" and idx + 1 < len(subargs):
             idx += 1
             task = short_id(subargs[idx])
@@ -94,15 +98,23 @@ def guard_command(subargs):
             usage()
         idx += 1
 
-    ctx = context()
-    if ctx["kind"] == "registered":
-        target_repo = ROOT / ctx["project"]
-    elif ctx["kind"] == "workspace":
-        target_repo = ROOT
-    elif ctx["kind"] == "unregistered" and ctx["repository"]:
-        target_repo = Path(ctx["repository"])
+    if repo_override:
+        candidate = Path(repo_override)
+        target_repo = (
+            candidate.resolve()
+            if candidate.is_absolute()
+            else (ROOT / candidate).resolve()
+        )
     else:
-        target_repo = ROOT
+        ctx = context()
+        if ctx["kind"] == "registered":
+            target_repo = ROOT / ctx["project"]
+        elif ctx["kind"] == "workspace":
+            target_repo = ROOT
+        elif ctx["kind"] == "unregistered" and ctx["repository"]:
+            target_repo = Path(ctx["repository"])
+        else:
+            target_repo = ROOT
 
     report = run_guard(
         ROOT,
@@ -226,7 +238,7 @@ HELP = """Usage: ws [--json] COMMAND   (or bash scripts/ws COMMAND)
   morning | tasks | projects | doctor | housekeeping [--remote] | version
   add TITLE | start ID EVIDENCE | blocked ID REASON | done ID EVIDENCE
   debt | map [TOPIC] | impact [--base SHA] | check --changed [--base SHA]
-  lint | types | test | check [--project ID] | guard [--staged|--delivery|--pr] [--base REF]
+  lint | types | test | check [--project ID] | guard [--staged|--delivery|--pr|--merge] [--base REF] [--repo PATH]
   handoff ID | visibility ID | brief [--base REF]
   context | commands | deliver | skills [list | check | new NAME ...]
   help TOPIC | completion bash|powershell

@@ -325,4 +325,68 @@ def guard_contract(root: Path, env: dict[str, str], snapshot) -> None:
             f"expected core.hooksPath=.githooks, got {hooks_path!r}",
         )
 
+        # 6. Pre-merge readiness guard (`ws guard --merge`) enforces clean tree,
+        # fresh verification receipts on exact HEAD, and emits 40-char merge command.
+        case_merge = tmp / "merge"
+        _clone_workspace(root, case_merge)
+        _init_git_repo(case_merge, branch="main")
+        _git(case_merge, "checkout", "-b", "feat/merge-gate-demo")
+        (case_merge / "README.md").write_text(
+            (case_merge / "README.md").read_text(encoding="utf8") + "\n",
+            encoding="utf8",
+        )
+        # Dirty tree + missing verification receipt both block `--merge`.
+        merge_dirty = json.loads(
+            invoke(
+                case_merge,
+                env,
+                "--json",
+                "guard",
+                "--merge",
+                "--base",
+                "main",
+                code=1,
+            )
+        )["data"]
+        dirty_rules = {f["rule"] for f in merge_dirty["findings"]}
+        check(
+            {"git.dirty-tree", "delivery.missing-verification"} <= dirty_rules,
+            f"expected dirty-tree + missing-verification, got {dirty_rules}",
+        )
+        _git(case_merge, "add", "README.md")
+        _git(case_merge, "commit", "-m", "docs: touch readme")
+        # Record fresh `check` receipt matching exact HEAD.
+        sys.path.insert(0, str(case_merge / "scripts"))
+        from lifecycle import record_verification_receipt
+
+        record_verification_receipt(
+            case_merge,
+            repository=".",
+            action="check",
+            status="passed",
+            code=0,
+            executed_count=3,
+        )
+        merge_ok = json.loads(
+            invoke(
+                case_merge,
+                env,
+                "--json",
+                "guard",
+                "--merge",
+                "--base",
+                "main",
+                code=0,
+            )
+        )["data"]
+        expected_sha = _git(case_merge, "rev-parse", "HEAD").stdout.strip()
+        check(
+            merge_ok["ok"] and merge_ok.get("head_sha") == expected_sha,
+            f"expected ok merge report with 40-char head_sha, got {merge_ok}",
+        )
+        check(
+            f"--match-head-commit {expected_sha}" in merge_ok.get("merge_command", ""),
+            f"missing full-SHA merge command: {merge_ok}",
+        )
+
     print("PASS deterministic workspace guardrails, branch/PR rules, docs and hooks")
