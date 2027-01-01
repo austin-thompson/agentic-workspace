@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from pr_brief import should_generate_brief
-from ws_io import git_run
+from ws_io import find_personal_path, git_run, normalize_rel_path
 
 DEFAULT_BRANCHES = frozenset({"main", "master"})
 CONVENTIONAL_TYPES = (
@@ -42,10 +42,6 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "Private key block",
         re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
     ),
-)
-PERSONAL_PATH_RE = re.compile(
-    r"(?:[A-Za-z]:[/\\]Users[/\\][^/\\\s<>`\"']+)"
-    r"|(?:(?<![A-Za-z0-9_])/(?:Users|home)/[^/\s<>`\"']+)"
 )
 PRIVATE_PREFIXES = ("repo/", "worktrees/", "scratch/", "private/", "local/")
 PRIVATE_EXACT = frozenset({"config/local.yaml", "service.json", "auth.json"})
@@ -90,15 +86,8 @@ def make_finding(
     }
 
 
-def _norm_rel(rel_posix: str) -> str:
-    norm = rel_posix.replace("\\", "/")
-    while norm.startswith("./"):
-        norm = norm[2:]
-    return norm
-
-
 def _is_private_or_secret_path(rel_posix: str) -> bool:
-    norm = _norm_rel(rel_posix)
+    norm = normalize_rel_path(rel_posix)
     if norm in PRIVATE_EXACT or norm.startswith(PRIVATE_PREFIXES):
         return True
     name = Path(norm).name.lower()
@@ -110,17 +99,8 @@ def _is_private_or_secret_path(rel_posix: str) -> bool:
 
 
 def _is_shared_doc_or_config(rel_posix: str) -> bool:
-    norm = _norm_rel(rel_posix)
+    norm = normalize_rel_path(rel_posix)
     return norm in SHARED_ROOT_FILES or norm.startswith(SHARED_PATH_PREFIXES)
-
-
-def _find_personal_path(line: str) -> str | None:
-    for match in PERSONAL_PATH_RE.finditer(line):
-        found = match.group(0)
-        if "<" in found or "$" in found or "%" in found:
-            continue
-        return found
-    return None
 
 
 def _parse_added_diff_lines(diff_text: str) -> list[tuple[str, int, str]]:
@@ -324,7 +304,7 @@ def check_staged(
                             )
                         )
             if _is_shared_doc_or_config(rel_path):
-                hit = _find_personal_path(text)
+                hit = find_personal_path(text)
                 if hit:
                     findings.append(
                         make_finding(
@@ -409,7 +389,7 @@ def check_repo_security(root: Path) -> list[dict[str, Any]]:
             for lineno, line in enumerate(
                 file_path.read_text(encoding="utf8", errors="replace").splitlines(), 1
             ):
-                hit = _find_personal_path(line)
+                hit = find_personal_path(line)
                 if hit:
                     findings.append(
                         make_finding(
@@ -622,7 +602,7 @@ def check_branch_and_pr(
 
 
 def _matches_protected(rel_posix: str, protected_paths: list[str]) -> bool:
-    norm = _norm_rel(rel_posix)
+    norm = normalize_rel_path(rel_posix)
     return any(
         norm == entry or (entry.endswith("/") and norm.startswith(entry))
         for entry in protected_paths

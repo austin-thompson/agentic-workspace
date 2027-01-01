@@ -91,7 +91,7 @@ SUBCOMMAND_COMPLETIONS: dict[tuple[str, ...], str] = {
     ("skills",): "list check new",
     (
         "guard",
-    ): "--staged --delivery --pr --base --task --pr-title --pr-body --allow-default-branch",
+    ): "--staged --delivery --pr --base --task --branch --pr-title --pr-body --pr-env --allow-default-branch",
     ("run",): "morning check handoff",
     ("completion",): "bash powershell",
     ("check",): "--project --changed --base",

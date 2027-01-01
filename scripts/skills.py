@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-from ws_io import atomic_write_json
+from ws_io import atomic_write_json, find_personal_path
 
 REGISTRY_PATH = Path("config/skills.json")
 SKILL_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -21,10 +21,6 @@ SKILL_META_KEYS = frozenset({"invocation", "access", "execution", "role"})
 COMMAND_META_KEYS = frozenset({"skill", "execution", "role"})
 COMMAND_FM_KEYS = frozenset({"description", "agent", "subagent"})
 SHELL_BLOCK_RE = re.compile(r"!`[^`\n]+`|^\s*!`", re.MULTILINE)
-PERSONAL_PATH_RE = re.compile(
-    r"(?:[A-Za-z]:[/\\]Users[/\\][^/\\\s<>`\"']+)"
-    r"|(?:(?<![A-Za-z0-9_])/(?:Users|home)/[^/\s<>`\"']+)"
-)
 SCAFFOLD_TODO_RE = re.compile(r"(?m)^\s*TODO:\s")
 PROVIDER_TOKENS = (
     "claude",
@@ -45,15 +41,6 @@ PROVIDER_TOKENS = (
 def _has_provider_token(value: str) -> bool:
     tokens = set(re.split(r"[^a-z0-9]+", value.lower()))
     return any(token in tokens for token in PROVIDER_TOKENS)
-
-
-def _has_personal_path(text: str) -> str | None:
-    for match in PERSONAL_PATH_RE.finditer(text):
-        found = match.group(0)
-        if "<" in found or "$" in found or "%" in found:
-            continue
-        return found
-    return None
 
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -296,7 +283,7 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
             errors.append(
                 f"Canonical skill {name} still contains unfinished TODO scaffold placeholder"
             )
-        personal_hit = _has_personal_path(canonical_body)
+        personal_hit = find_personal_path(canonical_body)
         if personal_hit:
             errors.append(
                 f"Canonical skill {name} contains personal absolute path: {personal_hit}"
@@ -443,7 +430,7 @@ def validate_skills(root: Path, *, check_dec003: bool = True) -> list[str]:
             errors.append(
                 f"Command {cmd_name} must not embed shell execution blocks (!`...`)"
             )
-        personal_cmd_hit = _has_personal_path(body)
+        personal_cmd_hit = find_personal_path(body)
         if personal_cmd_hit:
             errors.append(
                 f"Command {cmd_name} contains personal absolute path: {personal_cmd_hit}"

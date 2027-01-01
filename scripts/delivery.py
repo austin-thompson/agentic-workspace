@@ -6,7 +6,7 @@ from typing import Any
 
 from delegation import DelegationGrant, evaluate_action
 from lifecycle import evidence_from_results
-from ws_io import git_ok, git_run
+from ws_io import git_ok, git_run, normalize_rel_path
 
 
 def prune_merged_branch(
@@ -186,7 +186,7 @@ def deliver_flow(
             "merged": False,
         }
 
-    normalized_paths = [p.replace("\\", "/").removeprefix("./") for p in paths]
+    normalized_paths = [normalize_rel_path(p) for p in paths]
     if any(
         not p or ".." in Path(p).parts or Path(p).is_absolute()
         for p in normalized_paths
