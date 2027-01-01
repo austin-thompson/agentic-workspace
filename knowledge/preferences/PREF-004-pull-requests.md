@@ -1,6 +1,6 @@
 # Pull request format
 
-Confirmed 2026-12-30 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md)
+Confirmed 2026-12-30 · Updated 2026-12-31 · [Knowledge index](../index.md) · [Collaboration preferences](PREF-001-collaboration.md) · [Git commit guidance](PREF-005-git-commits.md)
 
 Applies across owned repositories (`agentic-workspace`, `osrs-market-suite`, and future projects).
 
@@ -11,6 +11,7 @@ Applies across owned repositories (`agentic-workspace`, `osrs-market-suite`, and
 - Order changed files by risk (`high` → `medium` → `low`) rather than alphabetically on non-trivial PRs so reviewers inspect the highest-impact paths first.
 - Record actual verification checks and results. Omit `Remaining risk` only when there are no skipped checks, follow-ups or caveats worth surfacing; never invent checks or risks to fill a section.
 - Skip per-repo `.github/pull_request_template.md` files until a repository accepts external contributors or relies heavily on manual GitHub web-UI PR creation.
+- Default to squash merging with a curated commit message summarizing branch commits, final changes, rationale and verification per [Git commit guidance](PREF-005-git-commits.md); preserve individual commits only when their separate history has lasting standalone value.
 
 ## Trivial PR template
 

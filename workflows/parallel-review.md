@@ -29,4 +29,4 @@ For writers, check `git -C repo/NAME worktree list`. From the workspace root use
 git -C repo/NAME worktree add -b review/LABEL ../../worktrees/NAME-LABEL BASE_SHA
 ```
 
-Share file ownership, acceptance checks and a stop condition. Each writer returns paths, diff, test evidence and blockers. The owner reconciles overlaps, reviews the combined diff and reruns checks. Leave commits, merges and cleanup for explicit authorization. Verify clean status and retained work before removing any worktree.
+Share file ownership, acceptance checks and a stop condition. Each writer returns paths, diff, test evidence and blockers. The integration owner reconciles overlaps, reviews the combined diff, reruns checks and owns local milestone commits per [Git commit guidance](../knowledge/preferences/PREF-005-git-commits.md). Leave pushes, merges, history rewrites and worktree cleanup for explicit authorization. Verify clean status and retained work before removing any worktree.
