@@ -20,6 +20,7 @@
       "cwd": "market",
       "venv": true,
       "lint": [
+        ["$PYTHON", "-m", "pip", "check"],
         ["ruff", "format", "--check", "."],
         ["ruff", "check", "."]
       ],
