@@ -1,5 +1,9 @@
 # Workspace backlog
 
+## Phase 10 (proposed / deferred)
+
+[Phase 10](phase-10.md) captures deferred single-machine factory readiness items (OpenCode permission hardening, reproducible agent config, clean-machine recovery rehearsal, delivery metrics, parallel delivery and bounded unattended execution), retained hygiene items (require `static` CI on `main`, align `README.md` with OpenCode) and the future dedicated entry-level server direction (M4 Mac mini 16 GB, Tailscale, Sunshine/Moonlight, optional local 2.7B–4B model). Prioritize product work and pull items in only when friction justifies them.
+
 ## Phase 9
 
 [Phase 9](phase-9.md) (9.0–9.9) is complete across Workspace (P9-001–P9-009), AgentDash and Switchboard.

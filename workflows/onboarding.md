@@ -14,6 +14,10 @@
 7. Review the root README against the [README standard](../docs/principles.md#repository-readmes). Follow the first-run instructions from the standalone clone, confirm the expected result and locate the canonical verification command. Record prerequisites or environment limits that prevented verification.
 8. Add an optional `tasks/` directory (with a short `tasks/README.md` when no tasks are active) if the project tracks active work in Markdown alongside code so `ws tasks`, `ws morning` and `ws handoff` discover repo tasks automatically via `config/repos.yaml`. Omit `Repository:` or set `Repository: .` in repo task files so they stay standalone-friendly, and delete closed task files once merged.
 
+## Private repositories
+
+Private repositories (such as personal dotfiles or configuration backups) may live under `repo/` as standalone, Git-ignored clones without registering them in [config/repos.yaml](../config/repos.yaml). Keeping them unregistered avoids disclosing private repository names in a public workspace and keeps fresh-machine `bootstrap.py --clone` and `health_check.py` independently usable. Unregistered clones keep their own Git history and stricter project rules (for example opt-in commits/pushes and secret exclusions) and are excluded from `ws` discovery; no separate `repos.local.yaml` is maintained unless recurring private-repo automation justifies it.
+
 ## Find the first change
 
 From the workspace root, run `git grep -n -E 'TASK_ID|P12345-987' -- scripts tests`.
