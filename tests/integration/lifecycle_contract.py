@@ -10,9 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from lifecycle import (
+    check_verification_freshness,
     evidence_from_results,
     inspect_handoff,
+    record_verification_receipt,
     refresh_handoff_preserving_gates,
+    validate_task_delivery,
 )
 
 
@@ -189,9 +192,113 @@ def test_stale_handoff_unpublished_and_gate_preservation() -> None:
         assert report3["requires_owner_consent"] is True
 
 
+def test_verification_receipts_and_delivery_guards() -> None:
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        (root / "config").mkdir()
+        (root / "tasks").mkdir()
+        (root / "scratch/runs").mkdir(parents=True)
+        (root / "config/repos.yaml").write_text("repositories: []\n", encoding="utf8")
+        author = ("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid")
+        git(root, "init", "-q", "-b", "main")
+        (root / "file.txt").write_text("v1\n", encoding="utf8")
+        git(root, "add", "file.txt")
+        git(root, *author, "commit", "-qm", "feat: initial fixture")
+
+        # 1. Record passing receipts and verify freshness passes.
+        record_verification_receipt(
+            root,
+            repository=".",
+            action="lint",
+            status="passed",
+            code=0,
+            executed_count=2,
+        )
+        record_verification_receipt(
+            root,
+            repository=".",
+            action="types",
+            status="passed",
+            code=0,
+            executed_count=2,
+        )
+        assert (
+            check_verification_freshness(
+                root, repository=".", required_actions=("lint", "types")
+            )
+            == []
+        )
+
+        # 2. Mutating the working tree immediately invalidates the receipt.
+        (root / "file.txt").write_text("v2\n", encoding="utf8")
+        stale = check_verification_freshness(
+            root, repository=".", required_actions=("lint",)
+        )
+        assert any(f["rule"] == "delivery.stale-evidence" for f in stale), stale
+        (root / "file.txt").write_text("v1\n", encoding="utf8")
+        assert check_verification_freshness(root, repository=".") == []
+
+        # 3. Task missing observable criterion fails validate_task_delivery.
+        task_path = root / "tasks/P0-010.md"
+        task_path.write_text("# P0-010 Sample\n\nStatus: active\n", encoding="utf8")
+        findings = validate_task_delivery(root, "P0-010")
+        assert any(f["rule"] == "lifecycle.missing-criterion" for f in findings), (
+            findings
+        )
+
+        # 4. Adding concrete Done when and re-verifying clears all delivery findings.
+        task_path.write_text(
+            "# P0-010 Sample\n\nStatus: active\nDone when: ws guard passes\n",
+            encoding="utf8",
+        )
+        # Tree changed when task file was added, so receipt is stale until re-verified.
+        stale_task = validate_task_delivery(root, "P0-010")
+        assert any(f["rule"] == "delivery.stale-evidence" for f in stale_task), (
+            stale_task
+        )
+        record_verification_receipt(
+            root,
+            repository=".",
+            action="lint",
+            status="passed",
+            code=0,
+            executed_count=2,
+        )
+        record_verification_receipt(
+            root,
+            repository=".",
+            action="types",
+            status="passed",
+            code=0,
+            executed_count=2,
+        )
+        assert validate_task_delivery(root, "P0-010") == []
+
+        # 5. Agent actor is blocked from recording owner acceptance in checkpoint.py.
+        (root / "scripts").mkdir()
+        cp = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(ROOT / "scripts/checkpoint.py"),
+                "P0-010",
+                "accept",
+                "approved",
+                "--actor",
+                "agent",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert cp.returncode != 0
+        assert "Agents cannot record owner acceptance" in (cp.stderr + cp.stdout)
+
+
 if __name__ == "__main__":
     test_evidence_generation()
     test_stale_handoff_unpublished_and_gate_preservation()
+    test_verification_receipts_and_delivery_guards()
     print(
         "PASS task lifecycle evidence, stale handoffs and gate preservation", flush=True
     )

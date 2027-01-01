@@ -52,6 +52,12 @@ def main(argv: list[str] | None = None) -> None:
         ],
     )
     parser.add_argument("evidence", nargs="?", default="")
+    parser.add_argument(
+        "--actor",
+        choices=["owner", "agent"],
+        default="owner",
+        help="Identify caller role; agents cannot self-record owner acceptance.",
+    )
     args = parser.parse_args(argv)
     try:
         state = load_checkpoint(root, args.task)
@@ -63,6 +69,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.event != "status":
         if not args.evidence.strip():
             parser.error("Supply a short evidence reference")
+        if args.event == "accept" and args.actor == "agent":
+            parser.error("Agents cannot record owner acceptance")
         transitions = {
             ("ready", "start"): "working",
             ("working", "verify"): "verified",
