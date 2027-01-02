@@ -242,85 +242,27 @@ def append_jsonl(path: Path, record: dict[str, Any]) -> None:
 
 
 def generate_pilot_configs() -> list[Path]:
-    """Generate per-repo isolated root configs excluded via local `.git/info/exclude`."""
+    """Generate per-repo isolated root configs directly from config/checks.json."""
+    from hobglobin_config import render_hobglobin_toml
+
     if LEGACY_CONFIGS_DIR.exists():
         shutil.rmtree(LEGACY_CONFIGS_DIR, ignore_errors=True)
     written: list[Path] = []
 
-    # 1. agentic-workspace (root = WORKSPACE_ROOT -> isolated WORKSPACE_ROOT/.hobglobin/)
-    ws_ruff = WORKSPACE_ROOT / ".venv" / "Scripts" / "ruff.exe"
-    ws_mypy = WORKSPACE_ROOT / ".venv" / "Scripts" / "mypy.exe"
-    py = Path(sys.executable).resolve()
-    if ws_ruff.is_file() and ws_mypy.is_file():
-        ensure_git_info_exclude(WORKSPACE_ROOT, [PILOT_CONFIG_NAME, ".hobglobin/"])
-        ws_cfg = WORKSPACE_ROOT / PILOT_CONFIG_NAME
-        ws_cfg.write_text(
-            f"""[project]
-name = "agentic-workspace"
-
-[execution]
-timeout = 120
-max_parallel = 4
-
-[checks.ruff_check]
-command = ["{str(ws_ruff).replace(chr(92), "/")}", "check", "--isolated", "scripts", "tests"]
-
-[checks.ruff_format]
-command = ["{str(ws_ruff).replace(chr(92), "/")}", "format", "--isolated", "--check", "scripts", "tests"]
-
-[checks.mypy_scripts]
-command = ["{str(ws_mypy).replace(chr(92), "/")}", "--check-untyped-defs", "scripts"]
-
-[checks.health]
-command = ["{str(py).replace(chr(92), "/")}", "-B", "scripts/health_check.py"]
-""",
-            encoding="utf-8",
-            newline="\n",
-        )
-        written.append(ws_cfg)
-
-    # 2. osrs-market-suite (root = repo/osrs-market-suite -> isolated repo/osrs-market-suite/.hobglobin/)
-    osrs_root = WORKSPACE_ROOT / "repo" / "osrs-market-suite"
-    market = osrs_root / "market"
-    osrs_ruff = market / ".venv" / "Scripts" / "ruff.exe"
-    osrs_mypy = market / ".venv" / "Scripts" / "mypy.exe"
-    osrs_py = market / ".venv" / "Scripts" / "python.exe"
-    node = shutil.which("node")
-    if osrs_ruff.is_file() and osrs_mypy.is_file() and osrs_py.is_file() and node:
-        ensure_git_info_exclude(osrs_root, [PILOT_CONFIG_NAME, ".hobglobin/"])
-        osrs_cfg = osrs_root / PILOT_CONFIG_NAME
-        osrs_cfg.write_text(
-            f"""[project]
-name = "osrs-market-suite"
-
-[execution]
-timeout = 120
-max_parallel = 4
-
-[checks.ruff_format]
-command = ["{str(osrs_ruff).replace(chr(92), "/")}", "format", "--check", "."]
-cwd = "market"
-
-[checks.ruff_check]
-command = ["{str(osrs_ruff).replace(chr(92), "/")}", "check", "."]
-cwd = "market"
-
-[checks.mypy]
-command = ["{str(osrs_mypy).replace(chr(92), "/")}", "wiki.py", "app.py", "catalogue.py", "store.py", "portfolio.py", "portfolio_store.py"]
-cwd = "market"
-
-[checks.unittest]
-command = ["{str(osrs_py).replace(chr(92), "/")}", "-B", "-m", "unittest", "-v"]
-cwd = "market"
-
-[checks.node_test]
-command = ["{node.replace(chr(92), "/")}", "--test", "test_market_js.mjs", "test_portfolio_js.mjs"]
-cwd = "market"
-""",
-            encoding="utf-8",
-            newline="\n",
-        )
-        written.append(osrs_cfg)
+    for project_key, repo_root in (
+        (".", WORKSPACE_ROOT),
+        ("osrs-market-suite", WORKSPACE_ROOT / "repo" / "osrs-market-suite"),
+    ):
+        if not (repo_root / ".git").exists():
+            continue
+        try:
+            rendered = render_hobglobin_toml(WORKSPACE_ROOT, project_key)
+        except (KeyError, TypeError, ValueError):
+            continue
+        ensure_git_info_exclude(repo_root, [PILOT_CONFIG_NAME, ".hobglobin/"])
+        cfg_path = repo_root / PILOT_CONFIG_NAME
+        cfg_path.write_text(rendered, encoding="utf-8", newline="\n")
+        written.append(cfg_path)
 
     return written
 
