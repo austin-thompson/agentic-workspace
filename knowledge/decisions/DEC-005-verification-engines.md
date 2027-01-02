@@ -35,6 +35,6 @@ Adopt **user-selectable verification engines** in `agentic-workspace` with the f
 - **Implementation sequence (tracked in `tasks/P10-001.md`–`P10-003.md`):**
   1. Configuration parity between `config/checks.json` and generated Hobglobin TOML (`P10-001`).
   2. `native`, `hobglobin` and `shadow` execution modes in `ws` (`P10-002`).
-  3. Persistent machine-local engine preference (`ws config verification.engine`), engine-aware verification receipts and documentation (`P10-003`).
+  3. Persistent machine-local verification engine preference (planned configuration subcommand), engine-aware verification receipts and documentation (`P10-003`).
 - **Verification:** Cross-engine parity tests on passing and seeded-failing fixtures, receipt validation in `ws guard --merge`, and T5 live workflow observations fed back into Hobglobin's `v0.7.0` scope.
 - **Revisit trigger:** Revisit enabling `auto` mode during Hobglobin `v0.9.0` once explicit `hobglobin` and `shadow` runs accumulate sustained zero-regression live evidence, or revisit Hobglobin integration if Blood toolchain maintenance becomes unsustainable.
