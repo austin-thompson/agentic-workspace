@@ -1,4 +1,7 @@
 repositories:
+  - path: repo/hobglobin
+    remote: origin
+    default_branch: main
   - path: repo/osrs-market-suite
     remote: origin
     default_branch: main
