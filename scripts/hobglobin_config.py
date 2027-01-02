@@ -43,6 +43,7 @@ def build_hobglobin_checks(
     project: str,
     actions: tuple[str, ...] = ACTIONS,
     catalog: dict[str, Any] | None = None,
+    absolute_cwd: bool = False,
 ) -> tuple[str, Path, list[dict[str, Any]]]:
     """Resolve config/checks.json commands into deterministic Hobglobin check specs."""
     checks_catalog = load_checks(root) if catalog is None else catalog
@@ -67,6 +68,7 @@ def build_hobglobin_checks(
         rel_cwd = sub.replace("\\", "/")
     else:
         cwd = base
+    effective_cwd = str(cwd.resolve()).replace("\\", "/") if absolute_cwd else rel_cwd
 
     use_venv = bool(specs.get("venv"))
     project_name = root.name if project == "." else project
@@ -94,7 +96,7 @@ def build_hobglobin_checks(
                     "name": check_name,
                     "action": action,
                     "command": resolved,
-                    "cwd": rel_cwd,
+                    "cwd": effective_cwd,
                 }
             )
 
@@ -108,6 +110,7 @@ def render_hobglobin_toml(
     timeout: int = 120,
     max_parallel: int = 4,
     catalog: dict[str, Any] | None = None,
+    absolute_cwd: bool = False,
 ) -> str:
     """Render a deterministic Hobglobin TOML configuration from config/checks.json."""
     if timeout <= 0:
@@ -116,7 +119,7 @@ def render_hobglobin_toml(
         raise ValueError("max_parallel must be positive")
 
     project_name, _, checks = build_hobglobin_checks(
-        root, project, actions=actions, catalog=catalog
+        root, project, actions=actions, catalog=catalog, absolute_cwd=absolute_cwd
     )
     lines: list[str] = [
         "# Generated from config/checks.json by scripts/hobglobin_config.py (DEC-005).",

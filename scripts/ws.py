@@ -564,20 +564,30 @@ def main(args):
         return report
     if args[0] in ("lint", "types", "test") or (args[0] == "check" and len(args) > 1):
         from lifecycle import record_verification_receipt
-        from native import native
+        from verification_engine import parse_engine_args, run_verification
 
-        if len(args) != 1 and (len(args) != 3 or args[1] != "--project"):
+        try:
+            project, engine = parse_engine_args(args)
+        except ValueError:
             usage()
-        report = native(
+        report = run_verification(
             ROOT,
             context(),
             args[0],
-            args[2] if len(args) == 3 else None,
+            project=project,
+            engine=engine,
             verbose=not JSON_MODE,
         )
-        print(report["target"], args[0], report["status"])
+        engine_label = f" [{engine}]" if engine != "native" else ""
+        print(f"{report['target']} {args[0]}{engine_label} {report['status']}")
         for item in report["checks"]:
             print(item["status"], *item["command"])
+        if report.get("engine") == "shadow":
+            match_label = "match" if report.get("shadow_match") else "MISMATCH"
+            print(
+                f"shadow {match_label}: native={report.get('native_status')} "
+                f"hobglobin={report.get('hobglobin_status')}"
+            )
         if report["status"] == "passed" and report.get("executed_count", 0) > 0:
             repo_rel = "." if report["target"] == "." else "repo/" + report["target"]
             try:
