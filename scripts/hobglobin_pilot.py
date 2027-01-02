@@ -2,8 +2,9 @@
 """Optional Level 2 instrumented launcher for Hobglobin T5 live workflow testing.
 
 Wraps the native Hobglobin binary, preserves stdout/stderr/exit code verbatim,
-and records lightweight local-only invocation metrics under
-`scratch/hobglobin-pilot/` (Git-ignored).
+isolates per-repository pilot configs at each repository root (via local
+`.git/info/exclude`), and records lightweight local-only invocation metrics
+under `scratch/hobglobin-pilot/` (Git-ignored).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -25,7 +27,8 @@ HOBGLOBIN_REPO = WORKSPACE_ROOT / "repo" / "hobglobin"
 PILOT_DIR = WORKSPACE_ROOT / "scratch" / "hobglobin-pilot"
 INVOCATIONS_LOG = PILOT_DIR / "invocations.jsonl"
 TASKS_LOG = PILOT_DIR / "tasks.jsonl"
-CONFIGS_DIR = PILOT_DIR / "configs"
+LEGACY_CONFIGS_DIR = PILOT_DIR / "configs"
+PILOT_CONFIG_NAME = "hobglobin.pilot.toml"
 
 _CONFIG_SUBCOMMANDS = {
     "check",
@@ -39,6 +42,17 @@ _CONFIG_SUBCOMMANDS = {
     "log",
     "doctor",
 }
+
+_TOKEN_RE = re.compile(
+    r"""'s|'t|'re|'ve|'m|'ll|'d| ?[A-Za-z_][A-Za-z0-9_]*| ?[0-9]+| ?[^\sA-Za-z0-9_]+|\s+"""
+)
+_SHADOW_MISSED_RE = re.compile(r"Missed regressions:\s*(\d+)")
+_SHADOW_VERDICT_RE = re.compile(r"\b(SAFE|UNSAFE)\b")
+
+
+def estimate_tokens(text: str) -> int:
+    """Fast deterministic zero-dependency subword token estimate."""
+    return len(_TOKEN_RE.findall(text)) if text else 0
 
 
 def default_bin_dir() -> Path:
@@ -88,10 +102,56 @@ def detect_repo_root(cwd: Path) -> Path:
     return cwd.resolve()
 
 
+def detect_task_id(repo_root: Path) -> str:
+    """Return explicit HOBGLOBIN_TASK_ID or auto-correlate from active feature branch."""
+    explicit = os.environ.get("HOBGLOBIN_TASK_ID", "").strip()
+    if explicit:
+        return explicit
+    res = subprocess.run(
+        ["git", "branch", "--show-current"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    branch = res.stdout.strip() if res.returncode == 0 else ""
+    if branch and branch not in {"main", "master"}:
+        return f"branch:{branch}"
+    return ""
+
+
+def ensure_git_info_exclude(repo_root: Path, entries: list[str]) -> bool:
+    """Add local-only ignore entries to `.git/info/exclude` without touching tracked files."""
+    res = subprocess.run(
+        ["git", "rev-parse", "--git-path", "info/exclude"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return False
+    exclude_path = Path(res.stdout.strip())
+    if not exclude_path.is_absolute():
+        exclude_path = (repo_root / exclude_path).resolve()
+    exclude_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = (
+        exclude_path.read_text(encoding="utf-8") if exclude_path.is_file() else ""
+    )
+    existing_lines = {ln.strip() for ln in existing.splitlines()}
+    missing = [e for e in entries if e not in existing_lines]
+    if not missing:
+        return True
+    prefix = "" if (not existing or existing.endswith("\n")) else "\n"
+    with exclude_path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(prefix + "\n".join(missing) + "\n")
+    return True
+
+
 def resolve_pilot_config(
     cwd: Path, repo_root: Path, argv: list[str]
 ) -> tuple[list[str], Path | None]:
-    """Auto-inject pilot config when no local hobglobin.toml or --config is given."""
+    """Auto-inject repo-root pilot config when no local hobglobin.toml or --config is given."""
     if not argv or argv[0] not in _CONFIG_SUBCOMMANDS:
         return argv, None
     if "--config" in argv:
@@ -102,7 +162,10 @@ def resolve_pilot_config(
     local_cfg = cwd / "hobglobin.toml"
     if local_cfg.is_file():
         return argv, local_cfg.resolve()
-    pilot_cfg = CONFIGS_DIR / f"{repo_root.name}.toml"
+    root_cfg = repo_root / "hobglobin.toml"
+    if root_cfg.is_file():
+        return [argv[0], "--config", str(root_cfg), *argv[1:]], root_cfg.resolve()
+    pilot_cfg = repo_root / PILOT_CONFIG_NAME
     if pilot_cfg.is_file():
         return [argv[0], "--config", str(pilot_cfg), *argv[1:]], pilot_cfg.resolve()
     return argv, None
@@ -136,12 +199,41 @@ def extract_report_summary(
     return {k: data[k] for k in keys if k in data}
 
 
+def extract_shadow_summary(stdout_text: str, is_json: bool) -> dict[str, Any]:
+    """Extract shadow-mode missed_regressions and policy_safe from stdout."""
+    if not stdout_text.strip():
+        return {}
+    if is_json:
+        for line in stdout_text.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "policy_safe" in obj and "missed_regressions" in obj:
+                keys = (
+                    "predicted_checks",
+                    "actual_checks",
+                    "predicted_failures",
+                    "actual_failures",
+                    "missed_regressions",
+                    "policy_safe",
+                )
+                return {k: obj[k] for k in keys if k in obj}
+        return {}
+    m_missed = _SHADOW_MISSED_RE.search(stdout_text)
+    if not m_missed:
+        return {}
+    missed = int(m_missed.group(1))
+    m_verdict = _SHADOW_VERDICT_RE.search(stdout_text)
+    safe = (m_verdict.group(1) == "SAFE") if m_verdict else (missed == 0)
+    return {"missed_regressions": missed, "policy_safe": safe}
+
+
 def detect_flags(argv: list[str]) -> list[str]:
-    flags: list[str] = []
-    for tok in argv[1:]:
-        if tok.startswith("-"):
-            flags.append(tok)
-    return flags
+    return [tok for tok in argv[1:] if tok.startswith("-")]
 
 
 def append_jsonl(path: Path, record: dict[str, Any]) -> None:
@@ -151,17 +243,18 @@ def append_jsonl(path: Path, record: dict[str, Any]) -> None:
 
 
 def generate_pilot_configs() -> list[Path]:
-    """Generate local machine-specific pilot configs under scratch/hobglobin-pilot/configs/."""
-    CONFIGS_DIR.mkdir(parents=True, exist_ok=True)
+    """Generate per-repo isolated root configs excluded via local `.git/info/exclude`."""
+    if LEGACY_CONFIGS_DIR.exists():
+        shutil.rmtree(LEGACY_CONFIGS_DIR, ignore_errors=True)
     written: list[Path] = []
 
-    # 1. agentic-workspace
+    # 1. agentic-workspace (root = WORKSPACE_ROOT -> isolated WORKSPACE_ROOT/.hobglobin/)
     ws_ruff = WORKSPACE_ROOT / ".venv" / "Scripts" / "ruff.exe"
     ws_mypy = WORKSPACE_ROOT / ".venv" / "Scripts" / "mypy.exe"
     py = Path(sys.executable).resolve()
     if ws_ruff.is_file() and ws_mypy.is_file():
-        ws_cfg = CONFIGS_DIR / "agentic-workspace.toml"
-        ws_fwd = str(WORKSPACE_ROOT).replace("\\", "/")
+        ensure_git_info_exclude(WORKSPACE_ROOT, [PILOT_CONFIG_NAME, ".hobglobin/"])
+        ws_cfg = WORKSPACE_ROOT / PILOT_CONFIG_NAME
         ws_cfg.write_text(
             f"""[project]
 name = "agentic-workspace"
@@ -172,34 +265,31 @@ max_parallel = 4
 
 [checks.ruff_check]
 command = ["{str(ws_ruff).replace(chr(92), "/")}", "check", "--isolated", "scripts", "tests"]
-cwd = "{ws_fwd}"
 
 [checks.ruff_format]
 command = ["{str(ws_ruff).replace(chr(92), "/")}", "format", "--isolated", "--check", "scripts", "tests"]
-cwd = "{ws_fwd}"
 
 [checks.mypy_scripts]
 command = ["{str(ws_mypy).replace(chr(92), "/")}", "--check-untyped-defs", "scripts"]
-cwd = "{ws_fwd}"
 
 [checks.health]
 command = ["{str(py).replace(chr(92), "/")}", "-B", "scripts/health_check.py"]
-cwd = "{ws_fwd}"
 """,
             encoding="utf-8",
             newline="\n",
         )
         written.append(ws_cfg)
 
-    # 2. osrs-market-suite
-    market = WORKSPACE_ROOT / "repo" / "osrs-market-suite" / "market"
+    # 2. osrs-market-suite (root = repo/osrs-market-suite -> isolated repo/osrs-market-suite/.hobglobin/)
+    osrs_root = WORKSPACE_ROOT / "repo" / "osrs-market-suite"
+    market = osrs_root / "market"
     osrs_ruff = market / ".venv" / "Scripts" / "ruff.exe"
     osrs_mypy = market / ".venv" / "Scripts" / "mypy.exe"
     osrs_py = market / ".venv" / "Scripts" / "python.exe"
     node = shutil.which("node")
     if osrs_ruff.is_file() and osrs_mypy.is_file() and osrs_py.is_file() and node:
-        osrs_cfg = CONFIGS_DIR / "osrs-market-suite.toml"
-        m_fwd = str(market).replace("\\", "/")
+        ensure_git_info_exclude(osrs_root, [PILOT_CONFIG_NAME, ".hobglobin/"])
+        osrs_cfg = osrs_root / PILOT_CONFIG_NAME
         osrs_cfg.write_text(
             f"""[project]
 name = "osrs-market-suite"
@@ -210,23 +300,23 @@ max_parallel = 4
 
 [checks.ruff_format]
 command = ["{str(osrs_ruff).replace(chr(92), "/")}", "format", "--check", "."]
-cwd = "{m_fwd}"
+cwd = "market"
 
 [checks.ruff_check]
 command = ["{str(osrs_ruff).replace(chr(92), "/")}", "check", "."]
-cwd = "{m_fwd}"
+cwd = "market"
 
 [checks.mypy]
 command = ["{str(osrs_mypy).replace(chr(92), "/")}", "wiki.py", "app.py", "catalogue.py", "store.py", "portfolio.py", "portfolio_store.py"]
-cwd = "{m_fwd}"
+cwd = "market"
 
 [checks.unittest]
 command = ["{str(osrs_py).replace(chr(92), "/")}", "-B", "-m", "unittest", "-v"]
-cwd = "{m_fwd}"
+cwd = "market"
 
 [checks.node_test]
 command = ["{node.replace(chr(92), "/")}", "--test", "test_market_js.mjs", "test_portfolio_js.mjs"]
-cwd = "{m_fwd}"
+cwd = "market"
 """,
             encoding="utf-8",
             newline="\n",
@@ -266,9 +356,10 @@ def install_pilot(bin_dir: Path | None = None) -> int:
     py = str(Path(sys.executable).resolve())
 
     if os.name == "nt":
+        escaped = entry.replace("'", "'\"'\"'")
         (folder / "hobglobin").write_text(
             "#!/usr/bin/env sh\n"
-            f"entry='{entry.replace(chr(39), chr(39) + chr(34) + chr(39) + chr(34) + chr(39))}'\n"
+            f"entry='{escaped}'\n"
             "if command -v wslpath >/dev/null 2>&1; then\n"
             '  entry=$(wslpath -u "$entry")\n'
             '  exec python3 -B -X utf8 "$entry" "$@"\n'
@@ -304,7 +395,7 @@ def install_pilot(bin_dir: Path | None = None) -> int:
     cfgs = generate_pilot_configs()
     print(f"Installed hobglobin launchers in {folder}")
     print(
-        f"Generated {len(cfgs)} pilot configs under {CONFIGS_DIR}: {[c.name for c in cfgs]}"
+        f"Generated {len(cfgs)} isolated root pilot configs: {[str(c) for c in cfgs]}"
     )
     return 0
 
@@ -372,10 +463,18 @@ def print_report() -> int:
     for repo, rows in sorted(by_repo.items()):
         med_ms = round(statistics.median(r.get("wall_ms", 0.0) for r in rows), 1)
         tot_bytes = sum(int(r.get("stdout_bytes", 0)) for r in rows)
+        tot_tok = sum(int(r.get("stdout_tokens_est", 0)) for r in rows)
         cached_sum = sum(int(r.get("report", {}).get("cached", 0)) for r in rows)
+        shadow_rows = [r["shadow"] for r in rows if "shadow" in r]
+        shadow_missed = sum(int(s.get("missed_regressions", 0)) for s in shadow_rows)
+        shadow_str = (
+            f" | shadow={len(shadow_rows)} (missed={shadow_missed})"
+            if shadow_rows
+            else ""
+        )
         print(
             f"  {repo:20s}: {len(rows):3d} runs | median={med_ms:7.1f}ms | "
-            f"stdout_bytes={tot_bytes:6d} | cached_checks={cached_sum}"
+            f"stdout={tot_tok:5d} tok ({tot_bytes:6d} B) | cached={cached_sum}{shadow_str}"
         )
     return 0
 
@@ -415,22 +514,35 @@ def run_wrapped(
         sys.stderr.buffer.flush()
 
     subcmd = effective_argv[0] if effective_argv else ""
+    flags = detect_flags(effective_argv)
+    stdout_text = proc.stdout.decode("utf-8", errors="replace")
+    stderr_text = proc.stderr.decode("utf-8", errors="replace")
     report_summary = (
         extract_report_summary(cfg_path, started_wall) if subcmd == "check" else {}
     )
+    shadow_summary = (
+        extract_shadow_summary(stdout_text, "--json" in flags)
+        if subcmd == "check" and "--shadow" in flags
+        else {}
+    )
+
     record: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "repo": repo_root.name,
         "subcommand": subcmd,
-        "flags": detect_flags(effective_argv),
+        "flags": flags,
         "exit_code": proc.returncode,
         "wall_ms": elapsed_ms,
         "stdout_bytes": len(proc.stdout),
         "stderr_bytes": len(proc.stderr),
-        "task_id": os.environ.get("HOBGLOBIN_TASK_ID", ""),
+        "stdout_tokens_est": estimate_tokens(stdout_text),
+        "stderr_tokens_est": estimate_tokens(stderr_text),
+        "task_id": detect_task_id(repo_root),
     }
     if report_summary:
         record["report"] = report_summary
+    if shadow_summary:
+        record["shadow"] = shadow_summary
 
     try:
         append_jsonl(log_path or INVOCATIONS_LOG, record)
