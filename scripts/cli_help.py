@@ -24,13 +24,13 @@ COMMANDS = {
         "List workspace edits, inferred consumers and selection.",
     ),
     "check": (
-        "[--project ID | --changed [--base SHA]]",
+        "[--project ID] [--engine native|hobglobin|shadow] | --changed [--base SHA]",
         "Run live preflight and disposable acceptance or one project suite.",
     ),
     **{
         name: (
-            "[--project ID]",
-            f"Run native {name} checks in the caller repository or selected project.",
+            "[--project ID] [--engine native|hobglobin|shadow]",
+            f"Run {name} checks in the caller repository or selected project.",
         )
         for name in ("lint", "types", "test")
     },
