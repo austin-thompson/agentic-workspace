@@ -16,6 +16,18 @@
         ["$PYTHON", "-B", "tests/integration/verify.py", "full"]
       ]
     },
+    "hobglobin": {
+      "lint": [
+        ["bash", "-n", "verify.sh"],
+        ["sh", "-n", ".githooks/pre-commit"]
+      ],
+      "types": [
+        ["bash", "verify.sh"]
+      ],
+      "test": [
+        ["bash", "verify.sh"]
+      ]
+    },
     "osrs-market-suite": {
       "cwd": "market",
       "venv": true,
