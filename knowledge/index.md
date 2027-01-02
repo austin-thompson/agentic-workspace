@@ -15,6 +15,7 @@ Start with a question or decision. Use one topic per Markdown note, descriptive 
   - [Phase 8 design](../planning/phase-8.md) records the merged tiered verification, type safety and extensible discovery design.
   - [Skill invocation and context](decisions/DEC-003-skill-invocation.md) defines when new skills should require an explicit request.
   - [Retire AgentDash and Switchboard](decisions/DEC-004-retire-agentdash-switchboard.md) records the transition to OpenCode + `opencode-quota` and archival of both companion repositories.
+  - [User-selectable verification engines](decisions/DEC-005-verification-engines.md) keeps native Python permanently supported alongside optional Hobglobin acceleration over a single `config/checks.json` source of truth.
   - [Repository licensing convention](decisions/DEC-002-repository-licensing.md) records the root `LICENSE` and `README.md` standard (MIT default, Apache-2.0 for `osrs-market-suite`).
 - [Repository README standard](../docs/principles.md#repository-readmes) covers the first-run path, verification and licensing.
 - [Workspace housekeeping](../workflows/housekeeping.md) covers stale Git references, release checks, generated binaries, scratch files and completed handoffs.

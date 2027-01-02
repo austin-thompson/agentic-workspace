@@ -12,6 +12,6 @@
 | 7 | Scheduled operations | Bounded unattended run with evidence |
 | 8 | [Self-governing repositories](phase-8.md) | Reproduce a seeded failure through native and workspace checks, verify recovery and preserve full integration gates |
 | 9 | [Human-initiated workflows](phase-9.md) | Resume scoped work without duplicate actions and stop at the agreed boundary |
-| 10 | [Single-machine factory readiness](phase-10.md) *(proposed / deferred)* | Hardened permissions, proven recovery, delivery metrics and bounded unattended execution |
+| 10 | [User-selectable verification engines](../knowledge/decisions/DEC-005-verification-engines.md) & [factory readiness](phase-10.md) *(in progress — engine selection; factory items deferred)* | Native Python and optional Hobglobin execute identical `config/checks.json` checks with engine-independent receipts and guards |
 
 Keep deployment, automatic merging and scheduling deferred; product milestones live in each registered repository's `ROADMAP.md` (starting with `repo/osrs-market-suite`). See [backlog](backlog.md) and [checkpoint](current.md).
