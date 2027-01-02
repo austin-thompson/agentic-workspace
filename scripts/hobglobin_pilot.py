@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Optional Level 2 instrumented launcher for Hobglobin T5 live workflow testing.
 
 Wraps the native Hobglobin binary, preserves stdout/stderr/exit code verbatim,
