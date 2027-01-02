@@ -23,14 +23,15 @@
         ["$PYTHON", "-m", "pip", "check"],
         ["ruff", "format", "--check", "."],
         ["ruff", "check", "."],
-        ["node", "--check", "market.js"]
+        ["node", "--check", "market.js"],
+        ["node", "--check", "portfolio.js"]
       ],
       "types": [
-        ["mypy", "wiki.py", "app.py", "catalogue.py", "store.py"]
+        ["mypy", "wiki.py", "app.py", "catalogue.py", "store.py", "portfolio.py", "portfolio_store.py"]
       ],
       "test": [
         ["$PYTHON", "-m", "unittest"],
-        ["node", "--test", "test_market_js.mjs"]
+        ["node", "--test", "test_market_js.mjs", "test_portfolio_js.mjs"]
       ]
     }
   }
